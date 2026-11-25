@@ -387,26 +387,27 @@ class DataParser:
 
             # Uploads accept both TSV and CSV metadata; sep=None sniffs the
             # delimiter (the old hard-coded '\t' silently turned comma files
-            # into whole-line indexes: 30 samples, 0 variables).
-            if first_line.startswith('#NAME'):
-                df = pd.read_csv(
-                    file_path,
-                    sep=None,
-                    index_col=0,
-                    header=0,
-                    skiprows=1,
-                    comment='#',
-                    engine='python',
-                )
-            else:
-                df = pd.read_csv(
-                    file_path,
-                    sep=None,
-                    index_col=0,
-                    header=0,
-                    comment='#',
-                    engine='python',
-                )
+            # into whole-line indexes: 30 samples, 0 variables). Encoding
+            # falls back the same way -- Excel exports in GBK/CP1252 broke
+            # strict UTF-8 parsing (e.g. the column name "PPD≥3").
+            from app.utils.tabular import ENCODINGS
+            kwargs = dict(index_col=0, header=0, engine='python')
+            df = None
+            last_error = None
+            for encoding in ENCODINGS:
+                try:
+                    if first_line.startswith('#NAME'):
+                        df = pd.read_csv(file_path, sep=None, skiprows=1,
+                                         comment='#', encoding=encoding, **kwargs)
+                    else:
+                        df = pd.read_csv(file_path, sep=None,
+                                         comment='#', encoding=encoding, **kwargs)
+                    break
+                except UnicodeDecodeError as e:
+                    last_error = e
+                    continue
+            if df is None:
+                raise ValueError(f"Failed to decode metadata file: {last_error}")
 
             # Sample IDs must be strings: numeric IDs (1007, 1010...) parsed
             # as int64 never intersect the string column labels of feature
