@@ -1,0 +1,41 @@
+{
+  "id": "case_control_shotgun",
+  "title": "病例-对照宏基因组（物种谱）研究",
+  "title_en": "Case-control shotgun metagenomics study (species profiles)",
+  "study_type": "case_control_shotgun",
+  "article_archetype": "宏基因组物种谱（MetaPhlAn 类）两组或多组病例-对照设计，如结直肠癌跨队列研究",
+  "description": "适用于 shotgun 宏基因组物种/功能丰度表的两组（或多组）比较。覆盖：Alpha/Beta 多样性、群落结构检验（PERMANOVA/ANOSIM）、差异物种（CLR + Wilcoxon 与 ANCOM-BC 双方法互证）、组成与热图展示、随机森林生物标志物判别，以及组间共享/特有物种（UpSet）。shotgun 数据不做稀释曲线。",
+  "required_data": ["microbiome", "metadata"],
+  "required_columns": {
+    "group_column": "分组变量（如 Group / Diagnosis；两组或有序多组）"
+  },
+  "optional_columns": {
+    "reference_group": "差异分析的参考水平（缺省时取排序后的第一个水平，通常为对照组）"
+  },
+  "expected_outputs": [
+    "Alpha 多样性箱线图与检验",
+    "PCoA 排序图（按分组上色）",
+    "PERMANOVA 与 ANOSIM 统计表",
+    "差异物种火山图与显著特征表（CLR+Wilcoxon）",
+    "ANCOM-BC 组成感知差异分析（互证）",
+    "物种组成堆叠条形图与聚类热图",
+    "随机森林生物标志物与判别效能",
+    "UpSet 组间共享/特有物种",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {"id": "step1_validate", "module": "data_validator", "params": {}, "depends_on": [], "description": "校验数据格式、维度与样本对齐"},
+    {"id": "step2_alpha", "module": "microbiome_alpha", "params": {"metrics": ["richness", "shannon", "simpson"], "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "Alpha 多样性组间比较"},
+    {"id": "step3_pcoa", "module": "microbiome_pcoa", "params": {"distance_metric": "braycurtis", "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "PCoA 排序（按分组上色）"},
+    {"id": "step4_permanova", "module": "permanova", "params": {"data_type": "microbiome", "group_column": "{group_column}", "permutations": 999}, "depends_on": ["step3_pcoa"], "description": "PERMANOVA：群落结构组间差异"},
+    {"id": "step5_anosim", "module": "anosim", "params": {"group_column": "{group_column}"}, "depends_on": ["step3_pcoa"], "description": "ANOSIM：组间/组内相似性比较"},
+    {"id": "step6_marker", "module": "microbiome_marker", "params": {"group_column": "{group_column}", "reference_group": "{reference_group}"}, "depends_on": ["step1_validate"], "description": "差异物种分析（CLR + Wilcoxon，对照为参考）"},
+    {"id": "step7_ancombc", "module": "ancom_bc", "params": {"group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "ANCOM-BC：组成感知差异分析（与方法学互证）"},
+    {"id": "step8_volcano", "module": "volcano", "params": {"group_column": "{group_column}", "reference_group": "{reference_group}"}, "depends_on": ["step6_marker"], "description": "差异物种火山图"},
+    {"id": "step9_taxonomy_bar", "module": "taxonomy_bar", "params": {"group_column": "{group_column}", "tax_level": "species", "top_n": 15}, "depends_on": ["step1_validate"], "description": "物种水平组成堆叠条形图"},
+    {"id": "step10_heatmap", "module": "heatmap", "params": {"group_column": "{group_column}", "top_n": 50, "normalize": "zscore"}, "depends_on": ["step1_validate"], "description": "Top 变异特征聚类热图"},
+    {"id": "step11_random_forest", "module": "random_forest", "params": {"group_column": "{group_column}", "n_estimators": 500}, "depends_on": ["step1_validate"], "description": "随机森林生物标志物与判别效能"},
+    {"id": "step12_upset", "module": "upset", "params": {"group_column": "{group_column}", "prevalence_threshold": 0.25}, "depends_on": ["step1_validate"], "description": "UpSet：组间共享与特有物种"},
+    {"id": "step13_report", "module": "report_generator", "params": {"format": "pdf", "title": "病例-对照宏基因组分析报告"}, "depends_on": ["step2_alpha", "step3_pcoa", "step4_permanova", "step5_anosim", "step6_marker", "step7_ancombc", "step8_volcano", "step9_taxonomy_bar", "step10_heatmap", "step11_random_forest", "step12_upset"], "description": "汇总全部结果为 PDF 报告"}
+  ]
+}

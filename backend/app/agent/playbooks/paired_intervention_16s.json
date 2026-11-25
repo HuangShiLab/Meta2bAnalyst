@@ -1,0 +1,37 @@
+{
+  "id": "paired_intervention_16s",
+  "title": "配对干预前后 16S 微生物组研究",
+  "title_en": "Paired before-after intervention 16S study",
+  "study_type": "paired_intervention_16s",
+  "article_archetype": "同一受试者干预前后配对采样的 16S 研究（饮食/药物/抗生素/FMT 扰动响应）",
+  "description": "适用于每个受试者有干预前/后（或多时点）配对样本的 16S 设计。覆盖：稀释曲线、Alpha 多样性、PCoA、考虑个体配对的分层 PERMANOVA（strata=受试者）、配对差异菌检验（Wilcoxon 符号秩 / ALDEx2），以及组成与热图展示。",
+  "required_data": ["microbiome", "metadata"],
+  "required_columns": {
+    "group_column": "干预阶段变量（如 Timepoint / Treatment：Before vs After）",
+    "subject_column": "受试者/个体标识列（配对依据，如 Subject_ID）"
+  },
+  "optional_columns": {
+    "reference_group": "参考水平（通常为 Before / 干预前；缺省时取排序后的第一个水平）",
+    "comparison_group": "比较水平（通常为 After / 干预后；缺省时取排序后的最后一个水平）"
+  },
+  "expected_outputs": [
+    "稀释曲线（测序深度充分性）",
+    "Alpha 多样性干预前后比较",
+    "PCoA 排序图（按干预阶段上色）",
+    "分层 PERMANOVA（控制个体间差异）",
+    "配对差异菌检验结果与火山图",
+    "属水平组成与聚类热图",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {"id": "step1_validate", "module": "data_validator", "params": {}, "depends_on": [], "description": "校验数据格式、维度与样本对齐"},
+    {"id": "step2_rarefaction", "module": "rarefaction", "params": {"group_column": "{group_column}", "metrics": ["observed", "shannon"]}, "depends_on": ["step1_validate"], "description": "稀释曲线：评估测序深度是否充分"},
+    {"id": "step3_alpha", "module": "microbiome_alpha", "params": {"metrics": ["richness", "shannon", "simpson"], "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "Alpha 多样性干预前后比较"},
+    {"id": "step4_pcoa", "module": "microbiome_pcoa", "params": {"distance_metric": "braycurtis", "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "PCoA 排序（按干预阶段上色）"},
+    {"id": "step5_permanova_strata", "module": "permanova_strata", "params": {"group_column": "{group_column}", "strata_column": "{subject_column}", "distance_metric": "braycurtis", "n_permutations": 999}, "depends_on": ["step4_pcoa"], "description": "分层 PERMANOVA：控制个体差异后的干预效应"},
+    {"id": "step6_paired_marker", "module": "paired_differential_test", "params": {"group_column": "{group_column}", "subject_column": "{subject_column}", "groups": ["{reference_group}", "{comparison_group}"], "method": "paired_wilcoxon", "transformation": "clr"}, "depends_on": ["step1_validate"], "description": "配对差异菌检验（Wilcoxon 符号秩，CLR 转换，参考 vs 比较水平）"},
+    {"id": "step7_taxonomy_bar", "module": "taxonomy_bar", "params": {"group_column": "{group_column}", "tax_level": "genus", "top_n": 15}, "depends_on": ["step1_validate"], "description": "属水平组成堆叠条形图"},
+    {"id": "step8_heatmap", "module": "heatmap", "params": {"group_column": "{group_column}", "top_n": 50, "normalize": "zscore"}, "depends_on": ["step1_validate"], "description": "Top 变异特征聚类热图"},
+    {"id": "step9_report", "module": "report_generator", "params": {"format": "pdf", "title": "配对干预前后微生物组分析报告"}, "depends_on": ["step2_rarefaction", "step3_alpha", "step4_pcoa", "step5_permanova_strata", "step6_paired_marker", "step7_taxonomy_bar", "step8_heatmap"], "description": "汇总全部结果为 PDF 报告"}
+  ]
+}

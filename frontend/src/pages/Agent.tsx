@@ -133,7 +133,7 @@ interface MetadataColumnInfo {
 }
 
 /** Roles whose value is a metadata *level* of the group column, not a column. */
-const LEVEL_ROLES = new Set(["reference_level", "reference_group"]);
+const LEVEL_ROLES = new Set(["reference_level", "reference_group", "comparison_group"]);
 
 // ───────────────────────────────────────────────────────────────
 // TEMPLATES

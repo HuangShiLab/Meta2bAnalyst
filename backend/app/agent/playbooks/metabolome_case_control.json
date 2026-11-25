@@ -1,0 +1,28 @@
+{
+  "id": "metabolome_case_control",
+  "title": "病例-对照代谢组学研究",
+  "title_en": "Case-control metabolomics study",
+  "study_type": "metabolome_case_control",
+  "article_archetype": "代谢组单组学两组（或多组）病例-对照设计，如血清/粪便代谢标志物研究",
+  "description": "适用于 LC-MS/NMR 代谢组丰度表的两组（或多组）比较。覆盖：数据校验、代谢物多样性、PCA 降维与组间分离、差异代谢物（Pareto 转换 + 检验，对照为参考），以及综合报告。代谢组缺失值较多时建议先补全（imputation 模块）。",
+  "required_data": ["metabolome", "metadata"],
+  "required_columns": {
+    "group_column": "分组变量（如 Group / Diagnosis；两组或有序多组）"
+  },
+  "optional_columns": {
+    "reference_group": "差异分析的参考水平（缺省时取排序后的第一个水平，通常为对照组）"
+  },
+  "expected_outputs": [
+    "代谢物 Alpha 多样性比较",
+    "PCA 降维与组间分离图",
+    "差异代谢物显著特征表（含效应量与 FDR）",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {"id": "step1_validate", "module": "data_validator", "params": {}, "depends_on": [], "description": "校验数据格式、维度与样本对齐"},
+    {"id": "step2_alpha", "module": "metabolome_alpha", "params": {"metrics": ["richness", "shannon"], "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "代谢物 Alpha 多样性组间比较"},
+    {"id": "step3_pca", "module": "metabolome_pca", "params": {"transformation": "log", "n_components": 5, "group_column": "{group_column}"}, "depends_on": ["step1_validate"], "description": "PCA：代谢谱降维与组间分离"},
+    {"id": "step4_marker", "module": "metabolome_marker", "params": {"group_column": "{group_column}", "reference_group": "{reference_group}", "transformation": "log", "test_method": "welch", "pvalue_threshold": 0.05}, "depends_on": ["step1_validate"], "description": "差异代谢物分析（log 转换 + Welch t 检验，对照为参考）"},
+    {"id": "step5_report", "module": "report_generator", "params": {"format": "pdf", "title": "病例-对照代谢组分析报告"}, "depends_on": ["step2_alpha", "step3_pca", "step4_marker"], "description": "汇总全部结果为 PDF 报告"}
+  ]
+}

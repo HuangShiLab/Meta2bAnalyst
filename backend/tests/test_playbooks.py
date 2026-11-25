@@ -166,6 +166,37 @@ class TestCaseControlInstantiation:
             instantiate_playbook("case_control_16s", md)
 
 
+class TestPairedInterventionInstantiation:
+    def test_comparison_group_defaults_to_last_level(self, huang_like_metadata):
+        # Paired designs need [reference, comparison]: reference defaults to the
+        # first sorted level (baseline), comparison to the last (post-intervention).
+        result = instantiate_playbook(
+            "paired_intervention_16s", huang_like_metadata,
+            column_mapping={"group_column": "Timepoint", "subject_column": "Host_ID"})
+        roles = result["resolved_roles"]
+        assert roles["reference_group"] == "DAY0"
+        assert roles["comparison_group"] == "DAY14"
+        paired = next(s for s in result["plan"]["steps"]
+                      if s["module"] == "paired_differential_test")
+        assert paired["params"]["groups"] == ["DAY0", "DAY14"]
+
+    def test_comparison_group_user_mapping_wins(self, huang_like_metadata):
+        result = instantiate_playbook(
+            "paired_intervention_16s", huang_like_metadata,
+            column_mapping={"group_column": "Timepoint", "subject_column": "Host_ID",
+                            "reference_group": "DAY0", "comparison_group": "DAY14"})
+        paired = next(s for s in result["plan"]["steps"]
+                      if s["module"] == "paired_differential_test")
+        assert paired["params"]["groups"] == ["DAY0", "DAY14"]
+
+    def test_comparison_group_rejects_unknown_level(self, huang_like_metadata):
+        with pytest.raises(PlaybookError, match="不是 .* 的水平"):
+            instantiate_playbook(
+                "paired_intervention_16s", huang_like_metadata,
+                column_mapping={"group_column": "Timepoint", "subject_column": "Host_ID",
+                                "comparison_group": "WEEK99"})
+
+
 class TestPlaybookExecution:
     @pytest.mark.asyncio
     async def test_longitudinal_plan_executes_end_to_end(

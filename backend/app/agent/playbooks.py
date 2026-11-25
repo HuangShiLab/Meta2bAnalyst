@@ -39,8 +39,13 @@ logger = logging.getLogger(__name__)
 PLAYBOOKS_DIR = Path(__file__).parent / "playbooks"
 
 #: roles whose value is a metadata *level* of the resolved group column,
-#: not a column name
+#: not a column name; they default to the FIRST sorted level (baseline:
+#: DAY0/T0/Control in typical designs)
 _LEVEL_ROLES = {"reference_level", "reference_group"}
+
+#: level roles that default to the LAST sorted level instead — the
+#: "after"/treatment side of a paired comparison (e.g. DAY28 vs DAY0)
+_LAST_LEVEL_ROLES = {"comparison_group"}
 
 #: role -> synonym set override (defaults to the executor's per-role set)
 _ROLE_SYNONYMS: Dict[str, tuple] = {
@@ -178,8 +183,10 @@ def instantiate_playbook(
     def _note(role: str, to: str, kind: str) -> None:
         corrections.append({"role": role, "to": to, "kind": kind})
 
-    # 1. Column-naming roles (required first, then optional).
-    for role in list(required) + [r for r in optional if r not in _LEVEL_ROLES]:
+    # 1. Column-naming roles (required first, then optional; level roles are
+    # resolved against group-column levels in stage 2, not against columns).
+    level_roles = _LEVEL_ROLES | _LAST_LEVEL_ROLES
+    for role in list(required) + [r for r in optional if r not in level_roles]:
         if role not in used and role not in mapping:
             continue
         user_val = mapping.get(role)
@@ -207,7 +214,7 @@ def instantiate_playbook(
     # 2. Level roles: resolve against the levels of the group column.
     group_col = resolved.get("group_column") or resolved.get("time_column")
     for role in optional:
-        if role not in _LEVEL_ROLES:
+        if role not in _LEVEL_ROLES and role not in _LAST_LEVEL_ROLES:
             continue
         if role not in used and role not in mapping:
             continue
@@ -223,9 +230,11 @@ def instantiate_playbook(
             resolved[role] = user_val
             _note(role, user_val, "user_mapping")
         elif levels:
-            # First sorted level: baseline (DAY0/T0/Control) in typical designs.
-            resolved[role] = levels[0]
-            _note(role, levels[0], "level_default")
+            # Reference roles take the first sorted level (baseline:
+            # DAY0/T0/Control); comparison roles take the last (e.g. DAY28).
+            default = levels[-1] if role in _LAST_LEVEL_ROLES else levels[0]
+            resolved[role] = default
+            _note(role, default, "level_default")
 
     # 3. Substitute placeholders in step params; drop unresolved optionals.
     def _sub(value: Any) -> Any:
@@ -233,7 +242,10 @@ def instantiate_playbook(
             role = value[1:-1]
             return resolved.get(role, _DROP)
         if isinstance(value, list):
-            return [_sub(v) for v in value]
+            # Drop unresolved optional roles inside lists so e.g.
+            # ["{reference_group}", "{comparison_group}"] never leaks a
+            # sentinel into a param.
+            return [sv for sv in (_sub(v) for v in value) if sv is not _DROP]
         return value
 
     steps = []
