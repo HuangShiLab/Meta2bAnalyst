@@ -1,0 +1,2185 @@
+External ID	Participant ID	data_type	week_num	visit_num	site_name	diagnosis	biopsy_location	consent_age	sex	race	Antibiotics	In the past 6 months, have you used antibiotics?	Age at diagnosis	interval_days	reads_filtered
+CSM5FZ3N	C3001	metabolomics	0.0	4	Cedars-Sinai	CD		43.0	Female	White	No		28.0	0.0	
+CSM5FZ4C	C3001	metabolomics	8.0	8	Cedars-Sinai	CD		43.0	Female	White	No		28.0	11.0	
+CSM5MCVV	C3001	metabolomics	16.0	13	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	
+CSM67UA2	C3001	metabolomics	28.0	20	Cedars-Sinai	CD		43.0	Female	White	No		28.0	13.0	
+CSM79HGP	C3001	metabolomics	38.0	26	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	
+CSM79HMZ	C3001	metabolomics	46.0	30	Cedars-Sinai	CD		43.0	Female	White	No		28.0	14.0	
+CSM5FZ3T	C3002	metabolomics	0.0	4	Cedars-Sinai	CD		76.0	Female	White	No		47.0	0.0	
+CSM5FZ44	C3002	metabolomics	8.0	8	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	
+CSM5MCVN	C3002	metabolomics	16.0	13	Cedars-Sinai	CD		76.0	Female	White	No		47.0	13.0	
+CSM67UBH	C3002	metabolomics	26.0	19	Cedars-Sinai	CD		76.0	Female	White	No		47.0	13.0	
+CSM67UBN	C3002	metabolomics	32.0	22	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	
+CSM79HK1	C3002	metabolomics	41.0	27	Cedars-Sinai	CD		76.0	Female	White	Yes		47.0	22.0	
+CSM5FZ48	C3003	metabolomics	0.0	4	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	0.0	
+CSM5FZ4K	C3003	metabolomics	7.0	8	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	14.0	
+CSM5MCYK	C3003	metabolomics	18.0	14	Cedars-Sinai	UC		43.0	Female	White	No		29.0	15.0	
+CSM67UBZ	C3003	metabolomics	26.0	19	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	15.0	
+CSM79HLM	C3003	metabolomics	38.0	25	Cedars-Sinai	UC		43.0	Female	White	No		29.0	9.0	
+CSM5FZ4A	C3004	metabolomics	0.0	4	Cedars-Sinai	UC		47.0	Female	White	No		33.0	0.0	
+CSM5MCUC	C3004	metabolomics	8.0	8	Cedars-Sinai	UC		47.0	Female	White	No		33.0	15.0	
+CSM5MCXL	C3004	metabolomics	16.0	13	Cedars-Sinai	UC		47.0	Female	White	No		33.0	15.0	
+CSM67UDN	C3004	metabolomics	28.0	20	Cedars-Sinai	UC		47.0	Female	White	No		33.0	13.0	
+CSM79HLA	C3004	metabolomics	36.0	25	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	
+CSM5FZ4O	C3005	metabolomics	0.0	4	Cedars-Sinai	UC		76.0	Female	White	No		58.0	0.0	
+CSM5MCUU	C3005	metabolomics	5.0	7	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	
+CSM5MCY8	C3005	metabolomics	15.0	13	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	
+CSM67UEA	C3005	metabolomics	27.0	20	Cedars-Sinai	UC		76.0	Female	White	No		58.0	14.0	
+CSM67UEI	C3005	metabolomics	36.0	25	Cedars-Sinai	UC		76.0	Female	White	No		58.0	16.0	
+CSM5MCTZ	C3006	metabolomics	0.0	4	Cedars-Sinai	UC		32.0	Male	White	No		24.0	0.0	
+CSM5MCUM	C3006	metabolomics	8.0	8	Cedars-Sinai	UC		32.0	Male	White	No		24.0	14.0	
+CSM5MCX3	C3006	metabolomics	15.0	13	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	
+CSM67UFZ	C3006	metabolomics	25.0	19	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	
+CSM79HMN	C3006	metabolomics	35.0	25	Cedars-Sinai	UC		32.0	Male	White	No		24.0	14.0	
+CSM5MCU4	C3008	metabolomics	0.0	4	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	0.0	
+CSM5MCW4	C3008	metabolomics	7.0	7	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	21.0	
+CSM5MCZ3	C3008	metabolomics	16.0	13	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	14.0	
+CSM79HKR	C3008	metabolomics	31.0	21	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	21.0	
+CSM5MCVH	C3009	metabolomics	0.0	4	Cedars-Sinai	CD		56.0	Male	White	No		44.0	0.0	
+CSM5MCWE	C3009	metabolomics	8.0	8	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	
+CSM67UAA	C3009	metabolomics	16.0	13	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	
+CSM79HI7	C3009	metabolomics	30.0	20	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	
+CSM79HIB	C3009	metabolomics	34.0	23	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	
+CSM7KOJO	C3009	metabolomics	46.0	30	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	
+CSM5MCWK	C3010	metabolomics	0.0	4	Cedars-Sinai	CD		51.0	Female	White	No		30.0	0.0	
+CSM5MCXZ	C3010	metabolomics	7.0	8	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	14.0	
+CSM67UCK	C3010	metabolomics	16.0	13	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	15.0	
+CSM79HKB	C3010	metabolomics	26.0	18	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	21.0	
+CSM7KOLA	C3010	metabolomics	41.0	28	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	
+CSM7KOLE	C3010	metabolomics	45.0	30	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	
+CSM5MCXB	C3011	metabolomics	0.0	4	Cedars-Sinai	UC		37.0	Female	White	No		25.0	0.0	
+CSM5MCYO	C3011	metabolomics	6.0	8	Cedars-Sinai	UC		37.0	Female	White	No		25.0	17.0	
+CSM67UEW	C3011	metabolomics	14.0	13	Cedars-Sinai	UC		37.0	Female	White	No		25.0	13.0	
+CSM67UF5	C3011	metabolomics	19.0	15	Cedars-Sinai	UC		37.0	Female	White	No		25.0	23.0	
+CSM7KOMT	C3011	metabolomics	41.0	29	Cedars-Sinai	UC		37.0	Female	White	No		25.0	10.0	
+CSM5MCXF	C3012	metabolomics	0.0	4	Cedars-Sinai	CD		37.0	Female	White	No		30.0	0.0	
+CSM5MCZF	C3012	metabolomics	6.0	7	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	
+CSM67UGO	C3012	metabolomics	16.0	13	Cedars-Sinai	CD		37.0	Female	White	No		30.0	15.0	
+CSM79HOJ	C3012	metabolomics	24.0	18	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	
+CSM7KON2	C3012	metabolomics	40.0	27	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	
+CSM7KON8	C3012	metabolomics	46.0	30	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	
+CSM5MCYU	C3013	metabolomics	0.0	4	Cedars-Sinai	UC		26.0	Female	White	No		13.0	0.0	
+CSM67U9P	C3013	metabolomics	8.0	8	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	
+CSM79HGH	C3013	metabolomics	17.0	13	Cedars-Sinai	UC		26.0	Female	White	No		13.0	21.0	
+CSM79HPS	C3013	metabolomics	31.0	21	Cedars-Sinai	UC		26.0	Female	White	No		13.0	33.0	
+CSM7KONS	C3013	metabolomics	36.0	26	Cedars-Sinai	UC		26.0	Female	White	No		13.0	15.0	
+CSM67U9T	C3015	metabolomics	0.0	4	Cedars-Sinai	UC		50.0	Female	White	No		37.0	0.0	
+CSM67UAQ	C3015	metabolomics	8.0	8	Cedars-Sinai	UC		50.0	Female	White	No		37.0	13.0	
+CSM79HIJ	C3015	metabolomics	18.0	14	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	
+CSM7KOPI	C3015	metabolomics	38.0	26	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	
+CSM7KOPQ	C3015	metabolomics	46.0	30	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	
+CSM67U9V	C3016	metabolomics	0.0	4	Cedars-Sinai	CD		32.0	Female	White	No		12.0	0.0	
+CSM67UB1	C3016	metabolomics	8.0	8	Cedars-Sinai	CD		32.0	Female	White	No		12.0	13.0	
+CSM79HIT	C3016	metabolomics	16.0	13	Cedars-Sinai	CD		32.0	Female	White	No		12.0	14.0	
+CSM7KOKB	C3016	metabolomics	32.0	22	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	30.0	
+CSM7KOPS	C3016	metabolomics	36.0	25	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	
+CSM7KOQ1	C3016	metabolomics	44.0	29	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	13.0	
+CSM7KOQ3	C3016	metabolomics	46.0	30	Cedars-Sinai	CD		32.0	Female	White	No		12.0	15.0	
+CSM67U9X	C3017	metabolomics	0.0	4	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	0.0	
+CSM67UBB	C3017	metabolomics	9.0	8	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	20.0	
+CSM79HJ6	C3017	metabolomics	16.0	13	Cedars-Sinai	CD		45.0	Male	Other	No		8.0	15.0	
+CSM7KOKN	C3017	metabolomics	32.0	22	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	
+CSM7KOQZ	C3017	metabolomics	38.0	26	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	6.0	
+CSM7KOR8	C3017	metabolomics	46.0	30	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	8.0	
+CSM79HHO	C3021	metabolomics	1.0	5	Cedars-Sinai	CD		38.0	Female	White	No		29.0	7.0	
+CSM79HN6	C3021	metabolomics	13.0	13	Cedars-Sinai	CD		38.0	Female	White	No		29.0	14.0	
+CSM7KOLK	C3021	metabolomics	21.0	19	Cedars-Sinai	CD		38.0	Female	White	No		29.0	13.0	
+CSM7KOSV	C3021	metabolomics	31.0	25	Cedars-Sinai	CD		38.0	Female	White	No		29.0	7.0	
+CSM67UH7	C3022	metabolomics	0.0	4	Cedars-Sinai	nonIBD		69.0	Male	White	No			0.0	
+CSM79HGZ	C3022	metabolomics	10.0	8	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	
+CSM79HP4	C3022	metabolomics	21.0	15	Cedars-Sinai	nonIBD		69.0	Male	White	No			20.0	
+CSM7KOOH	C3022	metabolomics	26.0	19	Cedars-Sinai	nonIBD		69.0	Male	White	No			24.0	
+CSM7KOOR	C3022	metabolomics	36.0	25	Cedars-Sinai	nonIBD		69.0	Male	White	No			13.0	
+CSMAG78W	C3022	metabolomics	46.0	29	Cedars-Sinai	nonIBD		69.0	Male	White	No			16.0	
+CSM79HG4	C3023	metabolomics	0.0	4	Cedars-Sinai	CD		60.0	Male	White	No		45.0	0.0	
+CSM79HH8	C3023	metabolomics	8.0	8	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	
+CSM79HPA	C3023	metabolomics	14.0	12	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	
+CSM7KONA	C3023	metabolomics	24.0	18	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	
+CSM7KONC	C3023	metabolomics	26.0	19	Cedars-Sinai	CD		60.0	Male	White	No		45.0	15.0	
+CSM7KONK	C3023	metabolomics	34.0	23	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	
+CSM7KOTK	C3023	metabolomics	46.0	30	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	
+CSM79HJM	C3027	metabolomics	2.0	5	Cedars-Sinai	CD		36.0	Female	White	No		29.0	20.0	
+CSM79HJS	C3027	metabolomics	8.0	8	Cedars-Sinai	CD		36.0	Female	White	No		29.0	21.0	
+CSM79HR6	C3027	metabolomics	21.0	16	Cedars-Sinai	CD		36.0	Female	White	Yes		29.0	13.0	
+CSM7KOOV	C3027	metabolomics	26.0	19	Cedars-Sinai	CD		36.0	Female	White	No		29.0	15.0	
+CSMA9J65	C3027	metabolomics	38.0	25	Cedars-Sinai	CD		36.0	Female	White	No		29.0	10.0	
+CSMAIG7X	C3027	metabolomics	45.0	30	Cedars-Sinai	CD		36.0	Female	White	No		29.0	13.0	
+CSM79HJE	C3028	metabolomics	0.0	4	Cedars-Sinai	CD		33.0	Male	White	No		22.0	0.0	
+CSM79HKZ	C3028	metabolomics	4.0	6	Cedars-Sinai	CD		33.0	Male	White	No		22.0	16.0	
+CSM7KOKZ	C3028	metabolomics	21.0	15	Cedars-Sinai	CD		33.0	Male	White	No		22.0	17.0	
+CSM7KORK	C3028	metabolomics	34.0	20	Cedars-Sinai	CD		33.0	Male	White	No		22.0	36.0	
+CSM9X21B	C3028	metabolomics	44.0	23	Cedars-Sinai	CD		33.0	Male	White	No		22.0	38.0	
+CSM79HJG	C3029	metabolomics	0.0	4	Cedars-Sinai	UC		32.0	Male	White	No		20.0	0.0	
+CSM7KOLY	C3029	metabolomics	15.0	13	Cedars-Sinai	UC		32.0	Male	White	No		20.0	15.0	
+CSM9X1Y5	C3029	metabolomics	35.0	25	Cedars-Sinai	UC		32.0	Male	White	No		20.0	15.0	
+CSM79HJI	C3030	metabolomics	0.0	4	Cedars-Sinai	CD		44.0	Male	White	No		5.0	0.0	
+CSM7KOMB	C3030	metabolomics	16.0	13	Cedars-Sinai	CD		44.0	Male	White	No		5.0	17.0	
+CSM7KOSP	C3030	metabolomics	29.0	20	Cedars-Sinai	CD		44.0	Male	White	No		5.0	14.0	
+CSM79HRG	C3031	metabolomics	10.0	11	Cedars-Sinai	CD			Female	White	Yes		18.0	4.0	
+CSM7KOO9	C3031	metabolomics	19.0	14	Cedars-Sinai	CD			Female	White	No		18.0	7.0	
+CSM7KOOF	C3031	metabolomics	33.0	16	Cedars-Sinai	CD			Female	White	No		18.0	61.0	
+CSM9X1ZC	C3031	metabolomics	49.0	20	Cedars-Sinai	CD			Female	White	No		18.0	18.0	
+CSM79HQL	C3032	metabolomics	0.0	4	Cedars-Sinai	UC		42.0	Female	White	No		19.0	0.0	
+CSM7KOP8	C3032	metabolomics	4.0	6	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	
+CSM7KOPC	C3032	metabolomics	8.0	8	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	
+CSM7KOPE	C3032	metabolomics	10.0	9	Cedars-Sinai	UC		42.0	Female	White	Yes		19.0	14.0	
+CSM7KOU9	C3032	metabolomics	14.0	12	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	
+CSM7KOUF	C3032	metabolomics	20.0	15	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	
+CSM9X22G	C3032	metabolomics	37.0	25	Cedars-Sinai	UC		42.0	Female	White	No		19.0	27.0	
+CSM9X22Q	C3032	metabolomics	45.0	30	Cedars-Sinai	UC		42.0	Female	White	No		19.0	10.0	
+CSM79HQR	C3034	metabolomics	0.0	4	Cedars-Sinai	UC		36.0	Female	White	No		35.0	0.0	
+CSM7KORU	C3034	metabolomics	8.0	8	Cedars-Sinai	UC		36.0	Female	White	Yes		35.0	14.0	
+CSM9X1XW	C3034	metabolomics	16.0	13	Cedars-Sinai	UC		36.0	Female	White	Yes		35.0	14.0	
+CSM9X21J	C3034	metabolomics	34.0	20	Cedars-Sinai	UC		36.0	Female	White	No		35.0	13.0	
+CSM9X21P	C3034	metabolomics	40.0	23	Cedars-Sinai	UC		36.0	Female	White	No		35.0	14.0	
+CSM79HQN	C3035	metabolomics	0.0	4	Cedars-Sinai	CD		62.0	Male	White	No		30.0	0.0	
+CSM7KOTU	C3035	metabolomics	12.0	9	Cedars-Sinai	CD		62.0	Male	White	No		30.0	26.0	
+CSM9X1YV	C3035	metabolomics	16.0	12	Cedars-Sinai	CD		62.0	Male	White	No		30.0	12.0	
+CSM9X237	C3035	metabolomics	41.0	26	Cedars-Sinai	CD		62.0	Male	White	No		30.0	23.0	
+CSM9X23B	C3035	metabolomics	44.0	28	Cedars-Sinai	CD		62.0	Male	White	No		30.0	16.0	
+CSM7KOQ7	C3037	metabolomics	0.0	4	Cedars-Sinai	UC		46.0	Female	White	No		28.0	0.0	
+CSM7KOUL	C3037	metabolomics	4.0	6	Cedars-Sinai	UC		46.0	Female	White	No		28.0	13.0	
+CSM7KOUR	C3037	metabolomics	10.0	9	Cedars-Sinai	UC		46.0	Female	White	No		28.0	14.0	
+CSM9X213	C3037	metabolomics	14.0	12	Cedars-Sinai	UC		46.0	Female	White	No		28.0	5.0	
+CSM9X211	C3037	metabolomics	22.0	15	Cedars-Sinai	UC		46.0	Female	White	No		28.0	28.0	
+CSM9X22U	C3037	metabolomics	34.0	22	Cedars-Sinai	UC		46.0	Female	White	No		28.0	15.0	
+CSM9X23L	C3037	metabolomics	42.0	26	Cedars-Sinai	UC		46.0	Female	White	Yes		28.0	15.0	
+CSM9X23P	C3037	metabolomics	46.0	28	Cedars-Sinai	UC		46.0	Female	White	No		28.0	14.0	
+ESM5MEDZ	E5001	metabolomics	0.0	4	Emory	CD		8.0	Female	More than one race	No		8.0	0.0	
+ESM5MEEB	E5001	metabolomics	9.0	9	Emory	CD		8.0	Female	More than one race	No		8.0	14.0	
+ESM5MEBE	E5001	metabolomics	19.0	15	Emory	CD		8.0	Female	More than one race	No		8.0	28.0	
+ESM5MEBG	E5001	metabolomics	31.0	21	Emory	CD		8.0	Female	More than one race	No		8.0	13.0	
+ESM5MECL	E5001	metabolomics	37.0	26	Emory	CD		8.0	Female	More than one race	No		8.0	13.0	
+ESM5MEEG	E5004	metabolomics	0.0	4	Emory	UC		7.0	Female	Black or African American	No		7.0	0.0	
+ESM5GEZ6	E5004	metabolomics	5.0	7	Emory	UC		7.0	Female	Black or African American	No		7.0	13.0	
+ESM5MEBU	E5004	metabolomics	15.0	13	Emory	UC		7.0	Female	Black or African American	No		7.0	14.0	
+ESM5MEC5	E5004	metabolomics	26.0	19	Emory	UC		7.0	Female	Black or African American	No		7.0	9.0	
+ESM718SY	E5004	metabolomics	39.0	26	Emory	UC		7.0	Female	Black or African American	No		7.0	20.0	
+ESM5MEDN	E5009	metabolomics	2.0	5	Emory	CD		17.0	Female	White	Yes			16.0	
+ESM5MEDD	E5009	metabolomics	9.0	9	Emory	CD		17.0	Female	White	No			14.0	
+ESM718UH	E5009	metabolomics	15.0	13	Emory	CD		17.0	Female	White	No			12.0	
+ESM7F5AK	E5009	metabolomics	25.0	18	Emory	CD		17.0	Female	White	No			20.0	
+ESM9IEP5	E5009	metabolomics	42.0	29	Emory	CD		17.0	Female	White	No			2.0	
+ESM5MEB9	E5013	metabolomics	0.0	4	Emory	CD		15.0	Female	More than one race	No		15.0	0.0	
+ESM718V8	E5013	metabolomics	7.0	8	Emory	CD		15.0	Female	More than one race	No		15.0	12.0	
+ESM718TM	E5013	metabolomics	16.0	13	Emory	CD		15.0	Female	More than one race	No		15.0	17.0	
+ESM718TF	E5013	metabolomics	21.0	16	Emory	CD		15.0	Female	More than one race	No		15.0	13.0	
+ESM9IEP1	E5013	metabolomics	39.0	26	Emory	CD		15.0	Female	More than one race	No		15.0	57.0	
+HSM5FZBJ	H4001	metabolomics	0.0	4	Cincinnati	CD		14.0	Male	White	No		14.0	0.0	
+HSM5FZBQ	H4001	metabolomics	5.0	7	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM5MD7W	H4001	metabolomics	11.0	11	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	
+HSM5MD5K	H4001	metabolomics	15.0	13	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM5MD7J	H4001	metabolomics	23.0	18	Cincinnati	CD		14.0	Male	White	No		14.0	12.0	
+HSM5MD7H	H4001	metabolomics	25.0	19	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM5MD79	H4001	metabolomics	33.0	23	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM67VEA	H4001	metabolomics	46.0	30	Cincinnati	CD		14.0	Male	White	No		14.0	8.0	
+HSM5MD4S	H4004	metabolomics	0.0	4	Cincinnati	CD		14.0	Male	White	No		14.0	0.0	
+HSM5MD4W	H4004	metabolomics	4.0	6	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM5MD51	H4004	metabolomics	8.0	8	Cincinnati	CD		14.0	Male	White	No		14.0	15.0	
+HSM5MD5P	H4004	metabolomics	16.0	13	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	
+HSM6XRSG	H4004	metabolomics	24.0	18	Cincinnati	CD		14.0	Male	White	No		14.0	15.0	
+HSM7CYZT	H4004	metabolomics	36.0	25	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	
+HSM7CZ14	H4004	metabolomics	46.0	30	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	
+HSM5MD86	H4006	metabolomics	0.0	4	Cincinnati	CD		8.0	Male	White	Yes		8.0	0.0	
+HSM5MD4A	H4006	metabolomics	6.0	7	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	
+HSM5MD7O	H4006	metabolomics	16.0	13	Cincinnati	CD		8.0	Male	White	Yes		8.0	14.0	
+HSM67VEE	H4006	metabolomics	26.0	19	Cincinnati	CD		8.0	Male	White	No		8.0	12.0	
+HSM7CYX2	H4006	metabolomics	36.0	25	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	
+HSM7CYXA	H4006	metabolomics	44.0	29	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	
+HSM5MD7Z	H4007	metabolomics	0.0	4	Cincinnati	CD		15.0	Female	White	No		15.0	0.0	
+HSM5MD4Q	H4007	metabolomics	4.0	6	Cincinnati	CD		15.0	Female	White	No		15.0	14.0	
+HSM5MD4O	H4007	metabolomics	9.0	8	Cincinnati	CD		15.0	Female	White	No		15.0	21.0	
+HSM6XRSN	H4007	metabolomics	16.0	13	Cincinnati	CD		15.0	Female	White	No		15.0	15.0	
+HSM67VHU	H4007	metabolomics	30.0	20	Cincinnati	CD		15.0	Female	White	No		15.0	30.0	
+HSM5MD8A	H4008	metabolomics	0.0	4	Cincinnati	nonIBD		13.0	Female	White	No			0.0	
+HSM5MD5D	H4008	metabolomics	8.0	8	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM6XRSZ	H4008	metabolomics	16.0	13	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM67VFZ	H4008	metabolomics	26.0	19	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM67VG6	H4008	metabolomics	32.0	22	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM7CZ2P	H4008	metabolomics	45.0	30	Cincinnati	nonIBD		13.0	Female	White	No			7.0	
+HSM5MD82	H4009	metabolomics	0.0	4	Cincinnati	nonIBD		6.0	Female	White	No			0.0	
+HSM5MD8B	H4009	metabolomics	7.0	8	Cincinnati	nonIBD		6.0	Female	White	No			14.0	
+HSM6XRTC	H4009	metabolomics	15.0	13	Cincinnati	nonIBD		6.0	Female	White	No			14.0	
+HSM67VGA	H4009	metabolomics	23.0	18	Cincinnati	nonIBD		6.0	Female	White	No			15.0	
+HSM67VGG	H4009	metabolomics	31.0	22	Cincinnati	nonIBD		6.0	Female	White	No			15.0	
+HSM7CYYZ	H4009	metabolomics	46.0	30	Cincinnati	nonIBD		6.0	Female	White	No			17.0	
+HSM5MD87	H4010	metabolomics	0.0	4	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	0.0	
+HSM5MD43	H4010	metabolomics	6.0	7	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	13.0	
+HSM5MD3Y	H4010	metabolomics	11.0	9	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	33.0	
+HSM5MD41	H4010	metabolomics	14.0	12	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	22.0	
+HSM6XRTM	H4010	metabolomics	22.0	16	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	14.0	
+HSM6XRTQ	H4010	metabolomics	26.0	19	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	34.0	
+HSM67VH1	H4010	metabolomics	47.0	30	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	29.0	
+HSM5MD8H	H4013	metabolomics	0.0	4	Cincinnati	nonIBD		8.0	Male	More than one race	No			0.0	
+HSM5MD6K	H4013	metabolomics	7.0	8	Cincinnati	nonIBD		8.0	Male	More than one race	No			15.0	
+HSM6XRRJ	H4013	metabolomics	15.0	13	Cincinnati	nonIBD		8.0	Male	More than one race	Yes			16.0	
+HSM6XRVC	H4013	metabolomics	25.0	19	Cincinnati	nonIBD		8.0	Male	More than one race	No			5.0	
+HSM6XRVK	H4013	metabolomics	31.0	23	Cincinnati	nonIBD		8.0	Male	More than one race	No			15.0	
+HSM7J4R2	H4013	metabolomics	41.0	28	Cincinnati	nonIBD		8.0	Male	More than one race	No			37.0	
+HSM5MD3L	H4014	metabolomics	0.0	4	Cincinnati	CD		10.0	Female	White	No		10.0	0.0	
+HSM5MD6A	H4014	metabolomics	8.0	8	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	
+HSM6XRRV	H4014	metabolomics	16.0	13	Cincinnati	CD		10.0	Female	White	No		10.0	16.0	
+HSM6XRVO	H4014	metabolomics	27.0	19	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	
+HSM6XRVW	H4014	metabolomics	38.0	26	Cincinnati	CD		10.0	Female	White	No		10.0	11.0	
+HSM7J4QT	H4014	metabolomics	50.0	30	Cincinnati	CD		10.0	Female	White	No		10.0	31.0	
+HSM5MD62	H4015	metabolomics	2.0	5	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	
+HSM5MD73	H4015	metabolomics	8.0	8	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	
+HSM6XRS8	H4015	metabolomics	16.0	13	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	
+HSM7CYZ7	H4015	metabolomics	26.0	19	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	
+HSM7J4QB	H4015	metabolomics	36.0	25	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	
+HSM7J4QJ	H4015	metabolomics	44.0	29	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	
+HSM5MD5Z	H4016	metabolomics	0.0	4	Cincinnati	nonIBD		10.0	Female	White	No			0.0	
+HSM5MD6U	H4016	metabolomics	8.0	8	Cincinnati	nonIBD		10.0	Female	White	No			15.0	
+HSM67VF3	H4016	metabolomics	15.0	13	Cincinnati	nonIBD		10.0	Female	White	No			7.0	
+HSM67VHM	H4016	metabolomics	22.0	16	Cincinnati	nonIBD		10.0	Female	White	No			15.0	
+HSM7J4I3	H4016	metabolomics	35.0	25	Cincinnati	nonIBD		10.0	Female	White	No			13.0	
+HSM7J4KQ	H4016	metabolomics	47.0	30	Cincinnati	nonIBD		10.0	Female	White	No			19.0	
+HSM6XRQB	H4017	metabolomics	0.0	4	Cincinnati	CD		16.0	Female	White	Yes		16.0	0.0	
+HSM6XRQM	H4017	metabolomics	9.0	8	Cincinnati	CD		16.0	Female	White	No		16.0	22.0	
+HSM7CYY3	H4017	metabolomics	26.0	19	Cincinnati	CD		16.0	Female	White	Yes		16.0	12.0	
+HSM7CYYB	H4017	metabolomics	37.0	26	Cincinnati	CD		16.0	Female	White	Yes		16.0	12.0	
+HSM6XRQC	H4018	metabolomics	0.0	4	Cincinnati	nonIBD		13.0	Female	White	No			0.0	
+HSM6XRQW	H4018	metabolomics	8.0	8	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM67VFR	H4018	metabolomics	18.0	14	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM7CYYF	H4018	metabolomics	24.0	18	Cincinnati	nonIBD		13.0	Female	White	No			14.0	
+HSM7J4LD	H4018	metabolomics	36.0	25	Cincinnati	nonIBD		13.0	Female	White	No			15.0	
+HSM7J4LN	H4018	metabolomics	46.0	30	Cincinnati	nonIBD		13.0	Female	White	Yes			14.0	
+HSM6XRQE	H4019	metabolomics	0.0	4	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	0.0	
+HSM6XRRD	H4019	metabolomics	10.0	9	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	
+HSM6XRV2	H4019	metabolomics	16.0	13	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	
+HSM7J4PE	H4019	metabolomics	28.0	19	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	28.0	
+HSM7J4M4	H4019	metabolomics	37.0	25	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	
+HSM7J4ME	H4019	metabolomics	46.0	30	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	
+HSM67VCZ	H4020	metabolomics	4.0	6	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	
+HSM67VD6	H4020	metabolomics	10.0	9	Cincinnati	CD		13.0	Male	White	No		13.0	12.0	
+HSM67VHF	H4020	metabolomics	16.0	13	Cincinnati	CD		13.0	Male	White	No		13.0	13.0	
+HSM7J4PW	H4020	metabolomics	32.0	22	Cincinnati	CD		13.0	Male	White	No		13.0	16.0	
+HSM7J4IS	H4020	metabolomics	44.0	29	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	
+HSM67VDX	H4022	metabolomics	0.0	4	Cincinnati	nonIBD		9.0	Female	White	No			0.0	
+HSM67VES	H4022	metabolomics	6.0	7	Cincinnati	nonIBD		9.0	Female	White	No			14.0	
+HSM7CYZJ	H4022	metabolomics	14.0	12	Cincinnati	nonIBD		9.0	Female	White	No			15.0	
+HSM7J4G1	H4022	metabolomics	28.0	20	Cincinnati	nonIBD		9.0	Female	White	No			16.0	
+HSM7J4IU	H4022	metabolomics	36.0	25	Cincinnati	nonIBD		9.0	Female	White	No			14.0	
+HSM67VDR	H4023	metabolomics	0.0	4	Cincinnati	nonIBD		16.0	Male	White	No			0.0	
+HSM6XRQ8	H4023	metabolomics	9.0	9	Cincinnati	nonIBD		16.0	Male	White	No			14.0	
+HSM7J4HC	H4023	metabolomics	24.0	19	Cincinnati	nonIBD		16.0	Male	White	No			7.0	
+HSM7J4KC	H4023	metabolomics	35.0	25	Cincinnati	nonIBD		16.0	Male	White	No			15.0	
+HSM7J4KK	H4023	metabolomics	43.0	29	Cincinnati	nonIBD		16.0	Male	White	No			14.0	
+HSM67VI5	H4024	metabolomics	3.0	6	Cincinnati	nonIBD		11.0	Male	White	No			13.0	
+HSM7J4I7	H4024	metabolomics	32.0	22	Cincinnati	nonIBD		11.0	Male	White	No			15.0	
+HSM7J4O1	H4024	metabolomics	38.0	25	Cincinnati	nonIBD		11.0	Male	White	No			28.0	
+HSM7J4O3	H4024	metabolomics	40.0	27	Cincinnati	nonIBD		11.0	Male	White	No			5.0	
+HSM7CZ1T	H4027	metabolomics	2.0	5	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	
+HSM7J4GR	H4027	metabolomics	17.0	14	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	
+HSM7J4NE	H4027	metabolomics	25.0	19	Cincinnati	UC		15.0	Male	White	No		15.0	7.0	
+HSMA33O1	H4027	metabolomics	35.0	25	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	
+HSMA33O5	H4027	metabolomics	40.0	27	Cincinnati	UC		15.0	Male	White	No		15.0	15.0	
+HSM7J4MY	H4028	metabolomics	24.0	18	Cincinnati	CD		13.0	Female	White	No		13.0	14.0	
+HSM7J4N4	H4028	metabolomics	28.0	20	Cincinnati	CD		13.0	Female	White	No		13.0	31.0	
+HSM7J4NA	H4028	metabolomics	34.0	23	Cincinnati	CD		13.0	Female	White	No		13.0	7.0	
+HSM7CZ32	H4030	metabolomics	4.0	6	Cincinnati	CD		16.0	Male	White	No		16.0	17.0	
+HSM7CZ38	H4030	metabolomics	9.0	9	Cincinnati	CD		16.0	Male	White	No		16.0	13.0	
+HSM7J4L9	H4030	metabolomics	19.0	15	Cincinnati	CD		16.0	Male	White	No		16.0	7.0	
+HSM7J4OT	H4030	metabolomics	31.0	21	Cincinnati	CD		16.0	Male	White	No		16.0	15.0	
+HSMA33K2	H4030	metabolomics	37.0	26	Cincinnati	CD		16.0	Male	White	No		16.0	6.0	
+HSM7CZ3G	H4031	metabolomics	8.0	8	Cincinnati	CD		12.0	Male	White	No		12.0	13.0	
+HSM7J4MK	H4031	metabolomics	16.0	13	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	
+HSM7J4OE	H4031	metabolomics	26.0	19	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	
+HSMA33JB	H4031	metabolomics	36.0	25	Cincinnati	CD		12.0	Male	White	No		12.0	7.0	
+HSMA33JH	H4031	metabolomics	43.0	28	Cincinnati	CD		12.0	Male	White	No		12.0	21.0	
+HSM7J4Q3	H4032	metabolomics	4.0	6	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	
+HSM7J4MS	H4032	metabolomics	12.0	11	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	
+HSM7J4IC	H4032	metabolomics	18.0	14	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	
+HSM7J4OZ	H4032	metabolomics	23.0	18	Cincinnati	CD		12.0	Male	White	No		12.0	13.0	
+HSMA33JP	H4032	metabolomics	37.0	26	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	
+HSM7J4HO	H4035	metabolomics	4.0	6	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSM7J4HS	H4035	metabolomics	8.0	8	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSM7J4JZ	H4035	metabolomics	12.0	11	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSM7J4K8	H4035	metabolomics	20.0	15	Cincinnati	UC		16.0	Male	White	No		16.0	15.0	
+HSMA33OR	H4035	metabolomics	26.0	19	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSMA33OZ	H4035	metabolomics	34.0	23	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSMA33MI	H4035	metabolomics	44.0	29	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	
+HSM7J4J7	H4038	metabolomics	2.0	5	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	
+HSM7J4JF	H4038	metabolomics	10.0	9	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	
+HSMA33NG	H4038	metabolomics	20.0	15	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	
+HSMA33KM	H4038	metabolomics	34.0	23	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	
+HSMA33PZ	H4038	metabolomics	41.0	27	Cincinnati	CD		15.0	Male	White	Yes		15.0	20.0	
+HSMA33Q6	H4038	metabolomics	48.0	30	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	
+HSM7J4LP	H4039	metabolomics	0.0	4	Cincinnati	CD		12.0	Female	White	Yes		12.0	0.0	
+HSMA33NQ	H4039	metabolomics	18.0	14	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	
+HSMA33L1	H4039	metabolomics	34.0	23	Cincinnati	CD		12.0	Female	White	No		12.0	13.0	
+HSMA33PP	H4039	metabolomics	40.0	27	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	
+HSM7J4JT	H4040	metabolomics	0.0	4	Cincinnati	UC		17.0	Female	White	No		13.0	0.0	
+HSM7J4NU	H4040	metabolomics	9.0	8	Cincinnati	UC		17.0	Female	White	No		13.0	20.0	
+HSMA33OJ	H4040	metabolomics	22.0	18	Cincinnati	UC		17.0	Female	White	No		13.0	12.0	
+HSMA33M8	H4040	metabolomics	44.0	29	Cincinnati	UC		17.0	Female	White	No		13.0	19.0	
+HSM7J4JV	H4042	metabolomics	0.0	4	Cincinnati	UC		15.0	Male	White	Yes		15.0	0.0	
+HSMA33MZ	H4042	metabolomics	4.0	6	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	
+HSMA33IY	H4042	metabolomics	32.0	22	Cincinnati	UC		15.0	Male	White	No		15.0	15.0	
+HSMA33RL	H4042	metabolomics	49.0	29	Cincinnati	UC		15.0	Male	White	No		15.0	29.0	
+HSM7J4JW	H4043	metabolomics	0.0	4	Cincinnati	CD		14.0	Female	White	No		14.0	0.0	
+HSMA33LL	H4043	metabolomics	12.0	11	Cincinnati	CD		14.0	Female	White	No		14.0	14.0	
+HSMA33LV	H4043	metabolomics	22.0	15	Cincinnati	CD		14.0	Female	White	No		14.0	26.0	
+HSMA33R7	H4043	metabolomics	33.0	22	Cincinnati	CD		14.0	Female	White	No		14.0	20.0	
+HSMA33R9	H4043	metabolomics	35.0	25	Cincinnati	CD		14.0	Female	White	No		14.0	16.0	
+HSMA33NW	H4044	metabolomics	0.0	4	Cincinnati	UC		16.0	Male	White	No		16.0	0.0	
+HSMA33RX	H4044	metabolomics	45.0	27	Cincinnati	UC		16.0	Male	White	No		16.0	45.0	
+HSMA33NY	H4045	metabolomics	0.0	4	Cincinnati	nonIBD		14.0	Female	White	No			0.0	
+HSMA33J5	H4045	metabolomics	5.0	7	Cincinnati	nonIBD		14.0	Female	White	No			15.0	
+HSMA33J9	H4045	metabolomics	10.0	9	Cincinnati	nonIBD		14.0	Female	White	No			23.0	
+HSMA33QO	H4045	metabolomics	25.0	19	Cincinnati	nonIBD		14.0	Female	White	No			17.0	
+HSMA33SG	H4045	metabolomics	35.0	25	Cincinnati	nonIBD		14.0	Female	White	No			15.0	
+HSMA33SK	H4045	metabolomics	39.0	27	Cincinnati	nonIBD		14.0	Female	White	No			13.0	
+MSM5LLDI	M2008	metabolomics	0.0	4	MGH	CD		30.0	Female	White	No		30.0	0.0	
+MSM5LLDS	M2008	metabolomics	10.0	9	MGH	CD		30.0	Female	White	No		30.0	14.0	
+MSM5LLHZ	M2008	metabolomics	17.0	13	MGH	CD		30.0	Female	White	No		30.0	20.0	
+MSM5LLHQ	M2008	metabolomics	27.0	19	MGH	CD		30.0	Female	White	No		30.0	14.0	
+MSM5LLDA	M2008	metabolomics	37.0	25	MGH	CD		30.0	Female	White	No		30.0	12.0	
+MSM6J2LB	M2008	metabolomics	52.0	28	MGH	CD		30.0	Female	White	No		30.0	71.0	
+MSM5FZ9X	M2014	metabolomics	4.0	6	MGH	CD		30.0	Male	White	No		30.0	7.0	
+MSM5FZA2	M2014	metabolomics	8.0	8	MGH	CD		30.0	Male	White	No		30.0	14.0	
+MSM5LLGH	M2014	metabolomics	16.0	13	MGH	CD		30.0	Male	White	No		30.0	14.0	
+MSM6J2IQ	M2014	metabolomics	26.0	19	MGH	CD		30.0	Male	White	No		30.0	13.0	
+MSM6J2J1	M2014	metabolomics	36.0	25	MGH	CD		30.0	Male	White	No		30.0	14.0	
+MSM6J2QZ	M2014	metabolomics	48.0	30	MGH	CD		30.0	Male	White	No		30.0	27.0	
+MSM5LLIG	M2021	metabolomics	6.0	6	MGH	CD		26.0	Male	White	No		26.0	13.0	
+MSM5LLIK	M2021	metabolomics	10.0	8	MGH	CD		26.0	Male	White	Yes		26.0	12.0	
+MSM5LLEN	M2021	metabolomics	18.0	13	MGH	CD		26.0	Male	White	No		26.0	12.0	
+MSM6J2LT	M2021	metabolomics	34.0	22	MGH	CD		26.0	Male	White	No		26.0	28.0	
+MSM5LLIC	M2025	metabolomics	0.0	4	MGH	CD		43.0	Female	White	No		43.0	0.0	
+MSM5LLHM	M2025	metabolomics	11.0	8	MGH	CD		43.0	Female	White	No		43.0	20.0	
+MSM6J2J5	M2025	metabolomics	18.0	13	MGH	CD		43.0	Female	White	No		43.0	15.0	
+MSM6J2PE	M2025	metabolomics	30.0	19	MGH	CD		43.0	Female	White	No		43.0	18.0	
+MSM6J2PM	M2025	metabolomics	38.0	25	MGH	CD		43.0	Female	White	No		43.0	24.0	
+MSM5LLFK	M2026	metabolomics	2.0	5	MGH	UC		21.0	Female	White	No		21.0	14.0	
+MSM5LLFO	M2026	metabolomics	6.0	7	MGH	UC		21.0	Female	White	No		21.0	14.0	
+MSM6J2HF	M2026	metabolomics	18.0	14	MGH	UC		21.0	Female	White	No		21.0	8.0	
+MSM6J2OH	M2026	metabolomics	26.0	19	MGH	UC		21.0	Female	White	No		21.0	18.0	
+MSM6J2OP	M2026	metabolomics	40.0	27	MGH	UC		21.0	Female	White	No		21.0	48.0	
+MSM5LLIS	M2027	metabolomics	0.0	4	MGH	CD		41.0	Male	Other	No		41.0	0.0	
+MSM5LLH8	M2027	metabolomics	8.0	8	MGH	CD		41.0	Male	Other	No		41.0	14.0	
+MSM6J2KE	M2027	metabolomics	18.0	13	MGH	CD		41.0	Male	Other	No		41.0	14.0	
+MSM6J2R2	M2027	metabolomics	26.0	19	MGH	CD		41.0	Male	Other	No		41.0	14.0	
+MSM6J2R8	M2027	metabolomics	32.0	22	MGH	CD		41.0	Male	Other	No		41.0	14.0	
+MSM5LLFG	M2028	metabolomics	0.0	4	MGH	CD		24.0	Female	White	No		24.0	0.0	
+MSM5LLGR	M2028	metabolomics	6.0	7	MGH	CD		24.0	Female	White	No		24.0	13.0	
+MSM6J2IG	M2028	metabolomics	17.0	13	MGH	CD		24.0	Female	White	Yes		24.0	21.0	
+MSM6J2Q3	M2028	metabolomics	26.0	19	MGH	CD		24.0	Female	White	No		24.0	13.0	
+MSM79H63	M2028	metabolomics	41.0	26	MGH	CD		24.0	Female	White	No		24.0	8.0	
+MSM5LLEH	M2034	metabolomics	0.0	4	MGH	CD		22.0	Female	White	Yes		22.0	0.0	
+MSM5LLF4	M2034	metabolomics	7.0	8	MGH	CD		22.0	Female	White	No		22.0	15.0	
+MSM6J2LL	M2034	metabolomics	17.0	14	MGH	CD		22.0	Female	White	No		22.0	15.0	
+MSM6J2MB	M2034	metabolomics	25.0	19	MGH	CD		22.0	Female	White	No		22.0	2.0	
+MSM6J2MH	M2034	metabolomics	31.0	22	MGH	CD		22.0	Female	White	No		22.0	9.0	
+MSM6J2H9	M2039	metabolomics	0.0	4	MGH	nonIBD		40.0	Female	White	No			0.0	
+MSM6J2HT	M2039	metabolomics	10.0	8	MGH	nonIBD		40.0	Female	White	No			19.0	
+MSM6J2QP	M2039	metabolomics	20.0	14	MGH	nonIBD		40.0	Female	White	No			15.0	
+MSM79H5Q	M2039	metabolomics	31.0	21	MGH	nonIBD		40.0	Female	White	No			15.0	
+MSM79HAH	M2039	metabolomics	48.0	30	MGH	nonIBD		40.0	Female	White	No			13.0	
+MSM6J2JF	M2041	metabolomics	0.0	4	MGH	nonIBD		55.0	Male	White	No			0.0	
+MSM6J2JR	M2041	metabolomics	8.0	7	MGH	nonIBD		55.0	Male	White	No			30.0	
+MSM6J2SE	M2041	metabolomics	18.0	13	MGH	nonIBD		55.0	Male	White	No			14.0	
+MSM79HEY	M2041	metabolomics	39.0	25	MGH	nonIBD		55.0	Male	White	No			20.0	
+MSM79HB6	M2041	metabolomics	50.0	30	MGH	nonIBD		55.0	Male	White	No			6.0	
+MSM6J2JH	M2042	metabolomics	0.0	4	MGH	nonIBD		44.0	Male	White	No			0.0	
+MSM6J2K6	M2042	metabolomics	4.0	8	MGH	nonIBD		44.0	Male	White	No			7.0	
+MSM6J2RO	M2042	metabolomics	15.0	14	MGH	nonIBD		44.0	Male	White	No			8.0	
+MSM79H6F	M2042	metabolomics	27.0	20	MGH	nonIBD		44.0	Male	White	No			8.0	
+MSM79HA3	M2042	metabolomics	40.0	28	MGH	nonIBD		44.0	Male	White	No			34.0	
+MSM6J2PO	M2047	metabolomics	0.0	4	MGH	nonIBD		57.0	Male	White	No			0.0	
+MSM6J2PU	M2047	metabolomics	7.0	7	MGH	nonIBD		57.0	Male	White	No			22.0	
+MSM79HC8	M2047	metabolomics	20.0	15	MGH	nonIBD		57.0	Male	White	No			11.0	
+MSM79H7Q	M2047	metabolomics	28.0	19	MGH	nonIBD		57.0	Male	White	No			16.0	
+MSM79H7Y	M2047	metabolomics	33.0	25	MGH	nonIBD		57.0	Male	White	No			7.0	
+MSM9VZNL	M2047	metabolomics	39.0	28	MGH	nonIBD		57.0	Male	White	No			14.0	
+MSM6J2Q1	M2048	metabolomics	0.0	4	MGH	nonIBD		28.0	Male	White	No			0.0	
+MSM6J2M3	M2048	metabolomics	9.0	8	MGH	nonIBD		28.0	Male	White	No			28.0	
+MSM79H6Y	M2048	metabolomics	33.0	20	MGH	nonIBD		28.0	Male	White	No			45.0	
+MSM79H52	M2060	metabolomics	2.0	5	MGH	nonIBD		62.0	Female	White	No			16.0	
+MSM79H9G	M2060	metabolomics	22.0	16	MGH	nonIBD		62.0	Female	White	No			14.0	
+MSM9VZF7	M2060	metabolomics	27.0	19	MGH	nonIBD		62.0	Female	White	No			27.0	
+MSM9VZPV	M2060	metabolomics	40.0	27	MGH	nonIBD		62.0	Female	White	No			14.0	
+MSM6J2NA	M2061	metabolomics	0.0	4	MGH	nonIBD		56.0	Male	White	No			0.0	
+MSM79H5G	M2061	metabolomics	4.0	6	MGH	nonIBD		56.0	Male	White	No			13.0	
+MSM79H9Q	M2061	metabolomics	19.0	14	MGH	nonIBD		56.0	Male	White	No			15.0	
+MSM9VZGO	M2061	metabolomics	30.0	19	MGH	nonIBD		56.0	Male	White	No			15.0	
+MSM9VZLJ	M2061	metabolomics	38.0	23	MGH	nonIBD		56.0	Male	White	No			12.0	
+MSM9VZHB	M2061	metabolomics	46.0	27	MGH	nonIBD		56.0	Male	White	No			14.0	
+MSM9VZHF	M2061	metabolomics	51.0	29	MGH	nonIBD		56.0	Male	White	No			22.0	
+MSM79HAJ	M2064	metabolomics	11.0	11	MGH	UC		74.0	Male	More than one race	No		74.0	7.0	
+MSM79HAN	M2064	metabolomics	16.0	13	MGH	UC		74.0	Male	More than one race	No		74.0	15.0	
+MSM9VZLP	M2064	metabolomics	28.0	19	MGH	UC		74.0	Male	More than one race	No		74.0	5.0	
+MSM9VZLV	M2064	metabolomics	33.0	21	MGH	UC		74.0	Male	More than one race	No		74.0	21.0	
+MSMA26ET	M2064	metabolomics	50.0	27	MGH	UC		74.0	Male	More than one race	No		74.0	23.0	
+MSM79HDQ	M2068	metabolomics	8.0	8	MGH	CD		19.0	Female	White	No		19.0	15.0	
+MSM9VZEK	M2068	metabolomics	15.0	13	MGH	CD		19.0	Female	White	Yes		19.0	14.0	
+MSM9VZES	M2068	metabolomics	23.0	18	MGH	CD		19.0	Female	White	No		19.0	6.0	
+MSMA26AL	M2068	metabolomics	39.0	26	MGH	CD		19.0	Female	White	No		19.0	25.0	
+MSM79HDA	M2069	metabolomics	4.0	6	MGH	UC		29.0	Female	White	No		29.0	14.0	
+MSM79HDE	M2069	metabolomics	8.0	8	MGH	UC		29.0	Female	White	No		29.0	14.0	
+MSM9VZEW	M2069	metabolomics	16.0	13	MGH	UC		29.0	Female	White	No		29.0	14.0	
+MSM9VZOU	M2069	metabolomics	28.0	20	MGH	UC		29.0	Female	White	No		29.0	14.0	
+MSM9VZP3	M2069	metabolomics	36.0	25	MGH	UC		29.0	Female	White	No		29.0	11.0	
+MSMA26EJ	M2069	metabolomics	41.0	27	MGH	UC		29.0	Female	White	No		29.0	15.0	
+MSM79HD6	M2071	metabolomics	0.0	4	MGH	UC		26.0	Female	White	No		23.0	0.0	
+MSM79H7M	M2071	metabolomics	11.0	7	MGH	UC		26.0	Female	White	Yes		23.0	54.0	
+MSM79H7G	M2071	metabolomics	15.0	9	MGH	UC		26.0	Female	White	No		23.0	19.0	
+MSMA26AZ	M2071	metabolomics	34.0	12	MGH	UC		26.0	Female	White	No		23.0	13.0	
+MSMB4LZ4	M2071	metabolomics	57.0	16	MGH	UC		26.0	Female	White	No		23.0	13.0	
+MSM79HCR	M2072	metabolomics	9.0	9	MGH	nonIBD		51.0	Male	White	No			13.0	
+MSM79H85	M2072	metabolomics	15.0	13	MGH	nonIBD		51.0	Male	White	No			14.0	
+MSM9VZOI	M2072	metabolomics	25.0	19	MGH	nonIBD		51.0	Male	White	No			7.0	
+MSM9VZOO	M2072	metabolomics	31.0	22	MGH	nonIBD		51.0	Male	White	No			12.0	
+MSM9VZHR	M2072	metabolomics	43.0	29	MGH	nonIBD		51.0	Male	White	No			13.0	
+MSM79H8D	M2075	metabolomics	0.0	4	MGH	nonIBD		61.0	Male	White	No			0.0	
+MSM79H8J	M2075	metabolomics	5.0	7	MGH	nonIBD		61.0	Male	White	No			14.0	
+MSM9VZJZ	M2075	metabolomics	14.0	13	MGH	nonIBD		61.0	Male	White	No			8.0	
+MSM9VZH1	M2075	metabolomics	28.0	20	MGH	nonIBD		61.0	Male	White	No			12.0	
+MSMAPC7J	M2075	metabolomics	37.0	25	MGH	nonIBD		61.0	Male	White	No			22.0	
+MSMAPC7D	M2075	metabolomics	51.0	30	MGH	nonIBD		61.0	Male	White	No			6.0	
+MSM79H94	M2077	metabolomics	0.0	4	MGH	nonIBD		32.0	Female	White	No			0.0	
+MSM9VZME	M2077	metabolomics	9.0	6	MGH	nonIBD		32.0	Female	White	No			0.0	
+MSM9VZHX	M2077	metabolomics	21.0	13	MGH	nonIBD		32.0	Female	White	No			18.0	
+MSM9VZI6	M2077	metabolomics	31.0	18	MGH	nonIBD		32.0	Female	White	Yes			25.0	
+MSMAPC7T	M2077	metabolomics	39.0	21	MGH	nonIBD		32.0	Female	White	No			7.0	
+MSMB4LZC	M2077	metabolomics	51.0	27	MGH	nonIBD		32.0	Female	White	No			15.0	
+MSM9VZFJ	M2079	metabolomics	0.0	4	MGH	nonIBD		29.0	Male	White	No			0.0	
+MSM9VZFR	M2079	metabolomics	8.0	8	MGH	nonIBD		29.0	Male	White	No			15.0	
+MSM9VZKE	M2079	metabolomics	17.0	13	MGH	nonIBD		29.0	Male	White	No			14.0	
+MSMA26BR	M2079	metabolomics	32.0	19	MGH	nonIBD		29.0	Male	White	No			13.0	
+MSMB4LZ8	M2079	metabolomics	57.0	27	MGH	nonIBD		29.0	Male	White	No			20.0	
+MSM9VZNX	M2083	metabolomics	8.0	7	MGH	UC		25.0	Male	White	No		20.0	13.0	
+MSM9VZIM	M2083	metabolomics	15.0	11	MGH	UC		25.0	Male	White	No		20.0	14.0	
+MSM9VZIQ	M2083	metabolomics	20.0	13	MGH	UC		25.0	Male	White	No		20.0	21.0	
+MSMAPC5D	M2083	metabolomics	44.0	22	MGH	UC		25.0	Male	White	No		20.0	51.0	
+MSMB4LZR	M2083	metabolomics	48.0	25	MGH	UC		25.0	Male	White	No		20.0	13.0	
+MSM9VZMM	M2084	metabolomics	0.0	4	MGH	nonIBD		23.0	Female	White	No			0.0	
+MSM9VZMU	M2084	metabolomics	8.0	8	MGH	nonIBD		23.0	Female	White	No			14.0	
+MSM9VZL9	M2084	metabolomics	14.0	12	MGH	nonIBD		23.0	Female	White	No			14.0	
+MSMA26BB	M2084	metabolomics	25.0	18	MGH	nonIBD		23.0	Female	White	No			13.0	
+MSMAPC6K	M2084	metabolomics	37.0	25	MGH	nonIBD		23.0	Female	White	No			15.0	
+MSMB4LZX	M2084	metabolomics	47.0	30	MGH	nonIBD		23.0	Female	White	No			15.0	
+MSM9VZM4	M2085	metabolomics	0.0	4	MGH	CD		23.0	Male	White	Yes		24.0	0.0	
+MSM9VZPL	M2085	metabolomics	7.0	7	MGH	CD		23.0	Male	White	No		24.0	15.0	
+MSM9VZJ3	M2085	metabolomics	19.0	14	MGH	CD		23.0	Male	White	No		24.0	19.0	
+MSMA26CX	M2085	metabolomics	26.0	16	MGH	CD		23.0	Male	White	No		24.0	16.0	
+MSMAPC6G	M2085	metabolomics	36.0	22	MGH	CD		23.0	Male	White	No		24.0	14.0	
+MSMB4LXY	M2085	metabolomics	40.0	25	MGH	CD		23.0	Male	White	No		24.0	15.0	
+MSMB4LYB	M2085	metabolomics	50.0	28	MGH	CD		23.0	Male	White	No		24.0	57.0	
+MSMA26DG	M2097	metabolomics	9.0	6	MGH	nonIBD		21.0	Male	White	No			36.0	
+MSMA26DO	M2097	metabolomics	12.0	8	MGH	nonIBD		21.0	Male	White	No			6.0	
+MSMAPC5F	M2097	metabolomics	20.0	12	MGH	nonIBD		21.0	Male	White	No			36.0	
+MSMB4LXW	M2097	metabolomics	31.0	20	MGH	nonIBD		21.0	Male	White	No			6.0	
+MSMB4LZK	M2097	metabolomics	38.0	22	MGH	nonIBD		21.0	Male	White	No			42.0	
+MSMA267V	M2103	metabolomics	2.0	5	MGH	UC		35.0	Female	White	No		35.0	14.0	
+MSMAPC62	M2103	metabolomics	20.0	13	MGH	UC		35.0	Female	White	No		35.0	23.0	
+MSMB4LYH	M2103	metabolomics	35.0	19	MGH	UC		35.0	Female	White	No		35.0	21.0	
+PSM6XBQM	P6005	metabolomics	0.0	4	MGH Pediatrics	CD		11.0	Male	White	No		11.0	0.0	
+PSM6XBQY	P6005	metabolomics	8.0	8	MGH Pediatrics	CD		11.0	Male	White	No		11.0	15.0	
+PSM6XBSS	P6005	metabolomics	16.0	13	MGH Pediatrics	CD		11.0	Male	White	No		11.0	16.0	
+PSM7J1CC	P6005	metabolomics	30.0	21	MGH Pediatrics	CD		11.0	Male	White	No		11.0	12.0	
+PSM7J136	P6005	metabolomics	41.0	26	MGH Pediatrics	CD		11.0	Male	White	No		11.0	28.0	
+PSM7J13E	P6005	metabolomics	49.0	30	MGH Pediatrics	CD		11.0	Male	White	No		11.0	13.0	
+PSM6XBRK	P6009	metabolomics	0.0	4	MGH Pediatrics	CD		16.0	Male	White	No		16.0	0.0	
+PSM6XBS6	P6009	metabolomics	5.0	7	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	
+PSM6XBTF	P6009	metabolomics	13.0	12	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	
+PSM7J1CK	P6009	metabolomics	25.0	19	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	
+PSM7J1CU	P6009	metabolomics	36.0	25	MGH Pediatrics	CD		16.0	Male	White	No		16.0	21.0	
+PSM7J141	P6009	metabolomics	44.0	29	MGH Pediatrics	CD		16.0	Male	White	No		16.0	12.0	
+PSM6XBSI	P6010	metabolomics	2.0	5	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	
+PSM6XBSK	P6010	metabolomics	9.0	8	MGH Pediatrics	CD		10.0	Male	White	No		10.0	16.0	
+PSM6XBUG	P6010	metabolomics	15.0	12	MGH Pediatrics	CD		10.0	Male	White	Yes		10.0	21.0	
+PSM6XBUO	P6010	metabolomics	25.0	19	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	
+PSM7J14L	P6010	metabolomics	40.0	26	MGH Pediatrics	CD		10.0	Male	White	No		10.0	29.0	
+PSM7J14T	P6010	metabolomics	47.0	30	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	
+PSM6XBSE	P6012	metabolomics	0.0	4	MGH Pediatrics	UC		16.0	Female	White	No		16.0	0.0	
+PSM6XBVM	P6012	metabolomics	6.0	7	MGH Pediatrics	UC		16.0	Female	White	No		16.0	15.0	
+PSM7J1BF	P6012	metabolomics	23.0	18	MGH Pediatrics	UC		16.0	Female	White	No		16.0	0.0	
+PSM6XBT3	P6013	metabolomics	2.0	5	MGH Pediatrics	UC		6.0	Male	White	No		6.0	15.0	
+PSM7J1AU	P6013	metabolomics	18.0	14	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	
+PSM7J193	P6013	metabolomics	26.0	19	MGH Pediatrics	UC		6.0	Male	White	No		6.0	16.0	
+PSM7J12F	P6013	metabolomics	36.0	25	MGH Pediatrics	UC		6.0	Male	White	No		6.0	4.0	
+PSM7J1DH	P6014	metabolomics	18.0	15	MGH Pediatrics	nonIBD		15.0	Male	White	No			8.0	
+PSM7J14X	P6014	metabolomics	28.0	19	MGH Pediatrics	nonIBD		15.0	Male	White	No			48.0	
+PSM7J156	P6014	metabolomics	36.0	22	MGH Pediatrics	nonIBD		15.0	Male	White	No			21.0	
+PSM7J19B	P6016	metabolomics	4.0	6	MGH Pediatrics	CD		16.0	Male	White	Yes		16.0	15.0	
+PSM7J19J	P6016	metabolomics	12.0	11	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	
+PSM7J17L	P6016	metabolomics	16.0	13	MGH Pediatrics	CD		16.0	Male	White	No		16.0	12.0	
+PSM7J158	P6016	metabolomics	26.0	19	MGH Pediatrics	CD		16.0	Male	White	No		16.0	15.0	
+PSMA265N	P6016	metabolomics	38.0	26	MGH Pediatrics	CD		16.0	Male	White	No		16.0	13.0	
+PSMA265T	P6016	metabolomics	45.0	29	MGH Pediatrics	CD		16.0	Male	White	No		16.0	21.0	
+PSM7J19V	P6017	metabolomics	14.0	12	MGH Pediatrics	nonIBD		11.0	Male	White	No			36.0	
+PSM7J16Y	P6017	metabolomics	30.0	16	MGH Pediatrics	nonIBD		11.0	Male	White	No			56.0	
+PSMA2646	P6017	metabolomics	49.0	25	MGH Pediatrics	nonIBD		11.0	Male	White	No			3.0	
+PSM7J1A2	P6018	metabolomics	6.0	7	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	
+PSM7J17X	P6018	metabolomics	16.0	13	MGH Pediatrics	nonIBD		17.0	Female	White	No			13.0	
+PSM7J15M	P6018	metabolomics	28.0	20	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	
+PSM7J15U	P6018	metabolomics	36.0	25	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	
+PSMA265H	P6018	metabolomics	46.0	30	MGH Pediatrics	nonIBD		17.0	Female	White	No			8.0	
+PSM7J1BN	P6024	metabolomics	6.0	8	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	Yes		16.0	14.0	
+PSM7J12J	P6024	metabolomics	15.0	13	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	19.0	
+PSM7J12R	P6024	metabolomics	23.0	18	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	16.0	
+PSMA263W	P6024	metabolomics	37.0	25	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	14.0	
+PSM7J12V	P6025	metabolomics	16.0	13	MGH Pediatrics	UC		17.0	Male	White	Yes		17.0	15.0	
+PSM7J134	P6025	metabolomics	27.0	18	MGH Pediatrics	UC		17.0	Male	White	No		17.0	14.0	
+PSM7J177	P6028	metabolomics	2.0	5	MGH Pediatrics	CD		9.0	Male	White	Yes		9.0	14.0	
+PSM7J17F	P6028	metabolomics	10.0	9	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	
+PSM7J161	P6028	metabolomics	23.0	14	MGH Pediatrics	CD		9.0	Male	White	No		9.0	15.0	
+PSM7J167	P6028	metabolomics	29.0	18	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	
+PSMA266C	P6028	metabolomics	38.0	22	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	
+PSMA269E	P6028	metabolomics	52.0	30	MGH Pediatrics	CD		9.0	Male	White	No		9.0	13.0	
+PSM7J188	P6033	metabolomics	0.0	4	MGH Pediatrics	CD		15.0	Male	White	No		15.0	0.0	
+PSMA2651	P6033	metabolomics	15.0	12	MGH Pediatrics	CD		15.0	Male	White	No		15.0	21.0	
+PSMA267B	P6033	metabolomics	32.0	21	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	
+PSMA26AJ	P6033	metabolomics	42.0	27	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	
+PSMA264Q	P6035	metabolomics	4.0	6	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	
+PSMA267J	P6035	metabolomics	15.0	12	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	
+PSMA267P	P6035	metabolomics	23.0	15	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	
+PSMB4MBK	P6035	metabolomics	34.0	21	MGH Pediatrics	UC		16.0	Male	White	No		16.0	15.0	
+PSMA266I	P6037	metabolomics	3.0	5	MGH Pediatrics	CD		15.0	Male	White	No		15.0	25.0	
+PSMA266Q	P6037	metabolomics	12.0	9	MGH Pediatrics	CD		15.0	Male	White	Yes		15.0	13.0	
+PSMA269I	P6037	metabolomics	18.0	13	MGH Pediatrics	CD		15.0	Male	White	No		15.0	15.0	
+PSMB4MBQ	P6037	metabolomics	31.0	20	MGH Pediatrics	CD		15.0	Male	White	No		15.0	8.0	
+PSMA265X	P6038	metabolomics	0.0	4	MGH Pediatrics	UC		16.0	Female	White	No		8.0	0.0	
+PSMA2675	P6038	metabolomics	13.0	11	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	
+PSMA269W	P6038	metabolomics	20.0	14	MGH Pediatrics	UC		16.0	Female	White	No		8.0	11.0	
+PSMA26A3	P6038	metabolomics	26.0	18	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	
+PSMB4MC5	P6038	metabolomics	37.0	25	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	
+CSM5FZ3N_P	C3001	metagenomics	0.0	4	Cedars-Sinai	CD		43.0	Female	White	No		28.0	0.0	9961743.0
+CSM5FZ3R_P	C3001	metagenomics	2.0	5	Cedars-Sinai	CD		43.0	Female	White	No		28.0	14.0	16456391.0
+CSM5YRY7_P	C3001	metagenomics	4.0	6	Cedars-Sinai	CD		43.0	Female	White	No		28.0	18.0	23635336.0
+CSM5FZ3V_P	C3001	metagenomics	6.0	7	Cedars-Sinai	CD		43.0	Female	White	No		28.0	13.0	17808965.0
+CSM5FZ4C_P	C3001	metagenomics	8.0	8	Cedars-Sinai	CD		43.0	Female	White	No		28.0	11.0	14889168.0
+CSM5MCVD_P	C3001	metagenomics	12.0	11	Cedars-Sinai	CD		43.0	Female	White	No		28.0	20.0	17064614.0
+CSM5MCVF_P	C3001	metagenomics	14.0	12	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	16756098.0
+CSM5MCVV_P	C3001	metagenomics	16.0	13	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	16090586.0
+CSM5MCWI_P	C3001	metagenomics	18.0	14	Cedars-Sinai	CD		43.0	Female	White	No		28.0	12.0	22876491.0
+CSM5MCXD	C3001	metagenomics	20.0	15	Cedars-Sinai	CD		43.0	Female	White	No		28.0	14.0	11141935.0
+CSM5MCYS	C3001	metagenomics	24.0	18	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	13145137.0
+CSM67U9J	C3001	metagenomics	26.0	19	Cedars-Sinai	CD		43.0	Female	White	No		28.0	14.0	9745701.0
+CSM67UA2	C3001	metagenomics	28.0	20	Cedars-Sinai	CD		43.0	Female	White	No		28.0	13.0	10716561.0
+CSM67UGC	C3001	metagenomics	34.0	23	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	2153223.0
+CSM79HG5	C3001	metagenomics	36.0	25	Cedars-Sinai	CD		43.0	Female	White	No		28.0	13.0	15474525.0
+CSM79HGP	C3001	metagenomics	38.0	26	Cedars-Sinai	CD		43.0	Female	White	No		28.0	15.0	15500977.0
+CSM5FZ3T_P	C3002	metagenomics	0.0	4	Cedars-Sinai	CD		76.0	Female	White	No		47.0	0.0	10511448.0
+CSM5FZ3X_P	C3002	metagenomics	2.0	5	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	13160893.0
+CSM5FZ3Z_P	C3002	metagenomics	4.0	6	Cedars-Sinai	CD		76.0	Female	White	No		47.0	15.0	22250488.0
+CSM5FZ42_P	C3002	metagenomics	6.0	7	Cedars-Sinai	CD		76.0	Female	White	No		47.0	13.0	29900678.0
+CSM5FZ44_P	C3002	metagenomics	8.0	8	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	18816698.0
+CSM5FZ46_P	C3002	metagenomics	10.0	9	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	15478187.0
+CSM5MCVJ_P	C3002	metagenomics	12.0	11	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	22635645.0
+CSM5MCVL	C3002	metagenomics	14.0	12	Cedars-Sinai	CD		76.0	Female	White	No		47.0	15.0	10614698.0
+CSM5MCVN	C3002	metagenomics	16.0	13	Cedars-Sinai	CD		76.0	Female	White	No		47.0	13.0	11276921.0
+CSM67UBF	C3002	metagenomics	24.0	18	Cedars-Sinai	CD		76.0	Female	White	No		47.0	15.0	9182817.0
+CSM67UBH	C3002	metagenomics	26.0	19	Cedars-Sinai	CD		76.0	Female	White	No		47.0	13.0	14394739.0
+CSM67UBN	C3002	metagenomics	32.0	22	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	10067044.0
+CSM67UBR	C3002	metagenomics	34.0	23	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	7058985.0
+CSM79HJW	C3002	metagenomics	36.0	25	Cedars-Sinai	CD		76.0	Female	White	Yes		47.0	14.0	16779856.0
+CSM79HJY	C3002	metagenomics	38.0	26	Cedars-Sinai	CD		76.0	Female	White	No		47.0	14.0	10066412.0
+CSM5FZ4E_P	C3003	metagenomics	2.0	5	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	15.0	24678373.0
+CSM5FZ4G_P	C3003	metagenomics	3.0	6	Cedars-Sinai	UC		43.0	Female	White	No		29.0	11.0	28151278.0
+CSM5FZ4K_P	C3003	metagenomics	7.0	8	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	14.0	13592536.0
+CSM5FZ4M	C3003	metagenomics	9.0	9	Cedars-Sinai	UC		43.0	Female	White	No		29.0	15.0	14191802.0
+CSM5MCWM_P	C3003	metagenomics	11.0	11	Cedars-Sinai	UC		43.0	Female	White	No		29.0	13.0	21039298.0
+CSM5MCWQ	C3003	metagenomics	16.0	13	Cedars-Sinai	UC		43.0	Female	White	No		29.0	15.0	8976280.0
+CSM67UBX	C3003	metagenomics	23.0	18	Cedars-Sinai	UC		43.0	Female	White	No		29.0	15.0	14167506.0
+CSM67UBZ	C3003	metagenomics	26.0	19	Cedars-Sinai	UC		43.0	Female	White	Yes		29.0	15.0	12903710.0
+CSM67UC6	C3003	metagenomics	34.0	22	Cedars-Sinai	UC		43.0	Female	White	No		29.0	19.0	15995264.0
+CSM79HLM	C3003	metagenomics	38.0	25	Cedars-Sinai	UC		43.0	Female	White	No		29.0	9.0	12761039.0
+CSM5FZ4A_P	C3004	metagenomics	0.0	4	Cedars-Sinai	UC		47.0	Female	White	No		33.0	0.0	16960448.0
+CSM5MCU8_P	C3004	metagenomics	4.0	6	Cedars-Sinai	UC		47.0	Female	White	No		33.0	12.0	19158539.0
+CSM5MCUA_P	C3004	metagenomics	6.0	7	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	20468134.0
+CSM5MCUC_P	C3004	metagenomics	8.0	8	Cedars-Sinai	UC		47.0	Female	White	No		33.0	15.0	26653935.0
+CSM5MCUE_P	C3004	metagenomics	10.0	9	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	18075635.0
+CSM5MCXH	C3004	metagenomics	13.0	11	Cedars-Sinai	UC		47.0	Female	White	No		33.0	20.0	12264273.0
+CSM5MCXJ	C3004	metagenomics	14.0	12	Cedars-Sinai	UC		47.0	Female	White	No		33.0	7.0	11132334.0
+CSM5MCXL	C3004	metagenomics	16.0	13	Cedars-Sinai	UC		47.0	Female	White	No		33.0	15.0	14304007.0
+CSM5MCXN	C3004	metagenomics	18.0	14	Cedars-Sinai	UC		47.0	Female	White	No		33.0	13.0	11866008.0
+CSM5MCXP	C3004	metagenomics	20.0	15	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	13288031.0
+CSM5MCXR	C3004	metagenomics	22.0	16	Cedars-Sinai	UC		47.0	Female	White	No		33.0	15.0	9809632.0
+CSM67UDF	C3004	metagenomics	24.0	18	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	9297012.0
+CSM67UDJ	C3004	metagenomics	26.0	19	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	12061457.0
+CSM67UDN	C3004	metagenomics	28.0	20	Cedars-Sinai	UC		47.0	Female	White	No		33.0	13.0	10425801.0
+CSM67UDR_TR	C3004	metagenomics	30.0	21	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	8002427.0
+CSM67UDR	C3004	metagenomics	30.0	21	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	5072555.0
+CSM67UDY	C3004	metagenomics	34.0	23	Cedars-Sinai	UC		47.0	Female	White	No		33.0	28.0	7304439.0
+CSM79HLA_TR	C3004	metagenomics	36.0	25	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	8447834.0
+CSM79HLA	C3004	metagenomics	36.0	25	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	12500111.0
+CSM79HLG	C3004	metagenomics	38.0	26	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	10654815.0
+CSM79HLE	C3004	metagenomics	40.0	27	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	8766149.0
+CSM79HLC	C3004	metagenomics	42.0	28	Cedars-Sinai	UC		47.0	Female	White	No		33.0	20.0	13425624.0
+CSM79HLI	C3004	metagenomics	44.0	29	Cedars-Sinai	UC		47.0	Female	White	No		33.0	8.0	11181040.0
+CSM79HLK	C3004	metagenomics	46.0	30	Cedars-Sinai	UC		47.0	Female	White	No		33.0	14.0	4184632.0
+CSM5MCUQ_P	C3005	metagenomics	1.0	5	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	21045910.0
+CSM5MCUS_P	C3005	metagenomics	4.0	6	Cedars-Sinai	UC		76.0	Female	White	No		58.0	15.0	15621854.0
+CSM5MCUW_P	C3005	metagenomics	7.0	8	Cedars-Sinai	UC		76.0	Female	White	No		58.0	14.0	19282741.0
+CSM5MCUY_P	C3005	metagenomics	9.0	9	Cedars-Sinai	UC		76.0	Female	White	No		58.0	10.0	26540579.0
+CSM5MCY4	C3005	metagenomics	12.0	11	Cedars-Sinai	UC		76.0	Female	White	No		58.0	19.0	9853027.0
+CSM5MCY8	C3005	metagenomics	15.0	13	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	16789955.0
+CSM67UE3	C3005	metagenomics	24.0	18	Cedars-Sinai	UC		76.0	Female	White	No		58.0	15.0	13073516.0
+CSM67UE7	C3005	metagenomics	25.0	19	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	9821447.0
+CSM67UEA	C3005	metagenomics	27.0	20	Cedars-Sinai	UC		76.0	Female	White	No		58.0	14.0	9747180.0
+CSM67UEM	C3005	metagenomics	33.0	22	Cedars-Sinai	UC		76.0	Female	White	No		58.0	27.0	9333666.0
+CSM67UEI	C3005	metagenomics	36.0	25	Cedars-Sinai	UC		76.0	Female	White	No		58.0	16.0	12325884.0
+CSM79HO1	C3005	metagenomics	38.0	26	Cedars-Sinai	UC		76.0	Female	White	No		58.0	13.0	10113319.0
+CSM5MCTZ_P	C3006	metagenomics	0.0	4	Cedars-Sinai	UC		32.0	Male	White	No		24.0	0.0	18922580.0
+CSM5MCUG_P	C3006	metagenomics	1.0	5	Cedars-Sinai	UC		32.0	Male	White	No		24.0	12.0	21022872.0
+CSM5MCUK_P	C3006	metagenomics	6.0	7	Cedars-Sinai	UC		32.0	Male	White	No		24.0	16.0	25128831.0
+CSM5MCUO	C3006	metagenomics	9.0	9	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	15777116.0
+CSM5MCX3	C3006	metagenomics	15.0	13	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	13416035.0
+CSM67UFV	C3006	metagenomics	23.0	18	Cedars-Sinai	UC		32.0	Male	White	No		24.0	15.0	11896500.0
+CSM67UFZ	C3006	metagenomics	25.0	19	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	11547515.0
+CSM67UG8	C3006	metagenomics	33.0	23	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	13797327.0
+CSM79HMN	C3006	metagenomics	35.0	25	Cedars-Sinai	UC		32.0	Male	White	No		24.0	14.0	7727697.0
+CSM79HMP	C3006	metagenomics	37.0	26	Cedars-Sinai	UC		32.0	Male	White	No		24.0	15.0	8948934.0
+CSM79HMT	C3006	metagenomics	41.0	28	Cedars-Sinai	UC		32.0	Male	White	No		24.0	13.0	10478140.0
+CSM5MCVB_P	C3007	metagenomics	0.0	4	Cedars-Sinai	CD			Female	White	No		31.0	0.0	12965979.0
+CSM5MCV1_P	C3007	metagenomics	0.0	5	Cedars-Sinai	CD			Female	White	No		31.0	6.0	13867973.0
+CSM5MCV5_P	C3007	metagenomics	5.0	7	Cedars-Sinai	CD			Female	White	No		31.0	23.0	5816851.0
+CSM5MCU4_P	C3008	metagenomics	0.0	4	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	0.0	17510036.0
+CSM5MCVZ_P	C3008	metagenomics	4.0	6	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	13.0	17610499.0
+CSM5MCW4_P	C3008	metagenomics	7.0	7	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	21.0	14254660.0
+CSM5MCW6	C3008	metagenomics	8.0	8	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	7.0	9067660.0
+CSM5MCYW	C3008	metagenomics	10.0	9	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	15.0	10510539.0
+CSM5MCZ3	C3008	metagenomics	16.0	13	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	14.0	11737967.0
+CSM5MCZ5	C3008	metagenomics	24.0	18	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	14.0	13145392.0
+CSM5MCZ7	C3008	metagenomics	27.0	19	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	22.0	11624694.0
+CSM79HKT	C3008	metagenomics	32.0	22	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	7.0	12236812.0
+CSM79HKV	C3008	metagenomics	34.0	23	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	13.0	14709513.0
+CSM79HQ9	C3008	metagenomics	36.0	25	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	15.0	20575152.0
+CSM79HQB	C3008	metagenomics	38.0	26	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	14.0	9793380.0
+CSM79HQF	C3008	metagenomics	42.0	28	Cedars-Sinai	CD		53.0	Female	White	Yes		24.0	14.0	10590187.0
+CSM5MCWA_P	C3009	metagenomics	4.0	6	Cedars-Sinai	CD		56.0	Male	White	No		44.0	13.0	17583370.0
+CSM5MCWC	C3009	metagenomics	6.0	7	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	11929952.0
+CSM5MCWE	C3009	metagenomics	8.0	8	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	12793095.0
+CSM5MCWG	C3009	metagenomics	10.0	9	Cedars-Sinai	CD		56.0	Male	White	Yes		44.0	13.0	11535025.0
+CSM67UAA	C3009	metagenomics	16.0	13	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	7701940.0
+CSM67UAG	C3009	metagenomics	22.0	16	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	7190717.0
+CSM79HI3	C3009	metagenomics	26.0	18	Cedars-Sinai	CD		56.0	Male	White	No		44.0	28.0	15910606.0
+CSM79HI7	C3009	metagenomics	30.0	20	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	11814729.0
+CSM79HIB	C3009	metagenomics	34.0	23	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	13404095.0
+CSM7KOJE	C3009	metagenomics	36.0	25	Cedars-Sinai	CD		56.0	Male	White	No		44.0	13.0	9704069.0
+CSM7KOJG	C3009	metagenomics	38.0	26	Cedars-Sinai	CD		56.0	Male	White	No		44.0	14.0	15409373.0
+CSM7KOJO	C3009	metagenomics	46.0	30	Cedars-Sinai	CD		56.0	Male	White	No		44.0	15.0	11840412.0
+CSM5MCWK_P	C3010	metagenomics	0.0	4	Cedars-Sinai	CD		51.0	Female	White	No		30.0	0.0	16864331.0
+CSM5MCXT	C3010	metagenomics	2.0	5	Cedars-Sinai	CD		51.0	Female	White	No		30.0	15.0	4338542.0
+CSM5MCXV	C3010	metagenomics	4.0	6	Cedars-Sinai	CD		51.0	Female	White	No		30.0	13.0	10671042.0
+CSM5MCXX_P	C3010	metagenomics	5.0	7	Cedars-Sinai	CD		51.0	Female	White	No		30.0	13.0	13722624.0
+CSM5MCXZ_P	C3010	metagenomics	7.0	8	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	14.0	11137854.0
+CSM5MCY2	C3010	metagenomics	9.0	9	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	7874726.0
+CSM67UCK	C3010	metagenomics	16.0	13	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	15.0	7909374.0
+CSM79HK9	C3010	metagenomics	23.0	16	Cedars-Sinai	CD		51.0	Female	White	No		30.0	28.0	10927337.0
+CSM79HKB	C3010	metagenomics	26.0	18	Cedars-Sinai	CD		51.0	Female	White	Yes		30.0	21.0	8504058.0
+CSM79HOF	C3010	metagenomics	31.0	22	Cedars-Sinai	CD		51.0	Female	White	No		30.0	6.0	7920311.0
+CSM79HOH	C3010	metagenomics	33.0	23	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	17133651.0
+CSM7KOL4	C3010	metagenomics	35.0	25	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	14642952.0
+CSM7KOLA	C3010	metagenomics	41.0	28	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	13253407.0
+CSM7KOLE	C3010	metagenomics	45.0	30	Cedars-Sinai	CD		51.0	Female	White	No		30.0	14.0	6429845.0
+CSM5MCXB_P	C3011	metagenomics	0.0	4	Cedars-Sinai	UC		37.0	Female	White	No		25.0	0.0	13625956.0
+CSM5MCYI_P	C3011	metagenomics	1.0	5	Cedars-Sinai	UC		37.0	Female	White	No		25.0	9.0	10371081.0
+CSM5MCYM_P	C3011	metagenomics	3.0	7	Cedars-Sinai	UC		37.0	Female	White	No		25.0	10.0	15210003.0
+CSM5MCYO_P	C3011	metagenomics	6.0	8	Cedars-Sinai	UC		37.0	Female	White	No		25.0	17.0	11389984.0
+CSM5MCYQ_P	C3011	metagenomics	8.0	9	Cedars-Sinai	UC		37.0	Female	White	No		25.0	15.0	16612978.0
+CSM67UEP_P	C3011	metagenomics	10.0	11	Cedars-Sinai	UC		37.0	Female	White	No		25.0	14.0	6450555.0
+CSM67UET_P	C3011	metagenomics	12.0	12	Cedars-Sinai	UC		37.0	Female	White	No		25.0	18.0	2546989.0
+CSM67UEW_TR	C3011	metagenomics	14.0	13	Cedars-Sinai	UC		37.0	Female	White	No		25.0	13.0	4264790.0
+CSM67UEW_P	C3011	metagenomics	14.0	13	Cedars-Sinai	UC		37.0	Female	White	No		25.0	13.0	11161337.0
+CSM67UEW	C3011	metagenomics	14.0	13	Cedars-Sinai	UC		37.0	Female	White	No		25.0	13.0	4406241.0
+CSM67UF1_P	C3011	metagenomics	16.0	14	Cedars-Sinai	UC		37.0	Female	White	No		25.0	12.0	15849190.0
+CSM67UF1	C3011	metagenomics	16.0	14	Cedars-Sinai	UC		37.0	Female	White	No		25.0	12.0	6891493.0
+CSM67UF5	C3011	metagenomics	19.0	15	Cedars-Sinai	UC		37.0	Female	White	No		25.0	23.0	5286043.0
+CSM79HM1	C3011	metagenomics	24.0	19	Cedars-Sinai	UC		37.0	Female	White	No		25.0	19.0	11984253.0
+CSM79HQT_P	C3011	metagenomics	27.0	21	Cedars-Sinai	UC		37.0	Female	White	No		25.0	20.0	10202580.0
+CSM79HM5_P	C3011	metagenomics	31.0	23	Cedars-Sinai	UC		37.0	Female	White	No		25.0	24.0	3295369.0
+CSM79HM7	C3011	metagenomics	32.0	25	Cedars-Sinai	UC		37.0	Female	White	No		25.0	8.0	15280644.0
+CSM79HM9_P	C3011	metagenomics	34.0	26	Cedars-Sinai	UC		37.0	Female	White	No		25.0	17.0	18138504.0
+CSM7KOMP	C3011	metagenomics	37.0	27	Cedars-Sinai	UC		37.0	Female	White	No		25.0	18.0	14959288.0
+CSM7KOMR_P	C3011	metagenomics	39.0	28	Cedars-Sinai	UC		37.0	Female	White	No		25.0	18.0	10574524.0
+CSM7KOMT	C3011	metagenomics	41.0	29	Cedars-Sinai	UC		37.0	Female	White	No		25.0	10.0	11859630.0
+CSM7KOMV_P	C3011	metagenomics	44.0	30	Cedars-Sinai	UC		37.0	Female	White	No		25.0	25.0	11578062.0
+CSM5MCXF_P	C3012	metagenomics	0.0	4	Cedars-Sinai	CD		37.0	Female	White	No		30.0	0.0	5965201.0
+CSM5MCZB	C3012	metagenomics	3.0	5	Cedars-Sinai	CD		37.0	Female	White	No		30.0	22.0	13903402.0
+CSM5MCZD	C3012	metagenomics	4.0	6	Cedars-Sinai	CD		37.0	Female	White	No		30.0	7.0	13361397.0
+CSM5MCZF	C3012	metagenomics	6.0	7	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	9159219.0
+CSM67U9B	C3012	metagenomics	8.0	8	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	9352410.0
+CSM67U9D	C3012	metagenomics	10.0	9	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	10479849.0
+CSM67UGO	C3012	metagenomics	16.0	13	Cedars-Sinai	CD		37.0	Female	White	No		30.0	15.0	5035192.0
+CSM79HOJ	C3012	metagenomics	24.0	18	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	16684852.0
+CSM79HOL	C3012	metagenomics	26.0	19	Cedars-Sinai	CD		37.0	Female	White	No		30.0	13.0	15402050.0
+CSM79HOT	C3012	metagenomics	34.0	23	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	10696343.0
+CSM7KOMX	C3012	metagenomics	36.0	25	Cedars-Sinai	CD		37.0	Female	White	No		30.0	16.0	10985915.0
+CSM7KOMZ	C3012	metagenomics	38.0	26	Cedars-Sinai	CD		37.0	Female	White	No		30.0	12.0	6813418.0
+CSM7KON2	C3012	metagenomics	40.0	27	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	7495754.0
+CSM7KON8	C3012	metagenomics	46.0	30	Cedars-Sinai	CD		37.0	Female	White	No		30.0	14.0	9337938.0
+CSM5MCYU_P	C3013	metagenomics	0.0	4	Cedars-Sinai	UC		26.0	Female	White	No		13.0	0.0	4788502.0
+CSM67U9H_P	C3013	metagenomics	2.0	5	Cedars-Sinai	UC		26.0	Female	White	No		13.0	15.0	36419733.0
+CSM67U9H	C3013	metagenomics	2.0	5	Cedars-Sinai	UC		26.0	Female	White	No		13.0	15.0	5166426.0
+CSM67U9N	C3013	metagenomics	6.0	7	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	1210255.0
+CSM67U9P_P	C3013	metagenomics	8.0	8	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	5527621.0
+CSM67U9R_P	C3013	metagenomics	10.0	9	Cedars-Sinai	UC		26.0	Female	White	No		13.0	16.0	6839376.0
+CSM79HGD_P	C3013	metagenomics	12.0	11	Cedars-Sinai	UC		26.0	Female	White	No		13.0	13.0	9171036.0
+CSM79HGF_P	C3013	metagenomics	14.0	12	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	10417685.0
+CSM79HGF	C3013	metagenomics	14.0	12	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	3266358.0
+CSM79HGH_P	C3013	metagenomics	17.0	13	Cedars-Sinai	UC		26.0	Female	White	No		13.0	21.0	7042287.0
+CSM79HGJ_P	C3013	metagenomics	18.0	14	Cedars-Sinai	UC		26.0	Female	White	No		13.0	6.0	1058160.0
+CSM79HGL_P	C3013	metagenomics	20.0	15	Cedars-Sinai	UC		26.0	Female	White	No		13.0	16.0	7167986.0
+CSM79HGN_P	C3013	metagenomics	22.0	16	Cedars-Sinai	UC		26.0	Female	White	No		13.0	13.0	16565115.0
+CSM79HPK	C3013	metagenomics	24.0	18	Cedars-Sinai	UC		26.0	Female	White	No		13.0	13.0	8053482.0
+CSM79HPM_P	C3013	metagenomics	26.0	19	Cedars-Sinai	UC		26.0	Female	White	No		13.0	16.0	5896235.0
+CSM79HPS	C3013	metagenomics	31.0	21	Cedars-Sinai	UC		26.0	Female	White	No		13.0	33.0	8045078.0
+CSM79HPQ_P	C3013	metagenomics	32.0	22	Cedars-Sinai	UC		26.0	Female	White	No		13.0	7.0	10380748.0
+CSM79HPO	C3013	metagenomics	33.0	23	Cedars-Sinai	UC		26.0	Female	White	No		13.0	7.0	446490.0
+CSM79HPU	C3013	metagenomics	34.0	25	Cedars-Sinai	UC		26.0	Female	White	No		13.0	7.0	44454.0
+CSM7KONS_P	C3013	metagenomics	36.0	26	Cedars-Sinai	UC		26.0	Female	White	No		13.0	15.0	9502475.0
+CSM7KONU	C3013	metagenomics	38.0	27	Cedars-Sinai	UC		26.0	Female	White	No		13.0	14.0	915711.0
+CSM7KONW_P	C3013	metagenomics	41.0	28	Cedars-Sinai	UC		26.0	Female	White	No		13.0	20.0	14695335.0
+CSM67U9T_P	C3015	metagenomics	0.0	4	Cedars-Sinai	UC		50.0	Female	White	No		37.0	0.0	18128025.0
+CSM67UAK	C3015	metagenomics	3.0	5	Cedars-Sinai	UC		50.0	Female	White	No		37.0	21.0	8942148.0
+CSM67UAM	C3015	metagenomics	4.0	6	Cedars-Sinai	UC		50.0	Female	White	No		37.0	7.0	15549404.0
+CSM67UAO	C3015	metagenomics	6.0	7	Cedars-Sinai	UC		50.0	Female	White	No		37.0	15.0	7983916.0
+CSM67UAQ	C3015	metagenomics	8.0	8	Cedars-Sinai	UC		50.0	Female	White	No		37.0	13.0	11999895.0
+CSM67UAS	C3015	metagenomics	10.0	9	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	14279735.0
+CSM79HID	C3015	metagenomics	12.0	11	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	14845802.0
+CSM79HIF	C3015	metagenomics	14.0	12	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	13447892.0
+CSM79HIH	C3015	metagenomics	16.0	13	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	12527928.0
+CSM79HIJ	C3015	metagenomics	18.0	14	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	11284595.0
+CSM79HIL	C3015	metagenomics	20.0	15	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	9058969.0
+CSM79HIN	C3015	metagenomics	22.0	16	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	11437860.0
+CSM7KOJQ	C3015	metagenomics	24.0	18	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	13927144.0
+CSM7KOJS	C3015	metagenomics	26.0	19	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	15236515.0
+CSM7KOJU	C3015	metagenomics	28.0	20	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	8935057.0
+CSM7KOJW	C3015	metagenomics	30.0	21	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	7123525.0
+CSM7KOJY	C3015	metagenomics	32.0	22	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	10938488.0
+CSM7KOK1	C3015	metagenomics	34.0	23	Cedars-Sinai	UC		50.0	Female	White	No		37.0	15.0	16651840.0
+CSM7KOPG	C3015	metagenomics	36.0	25	Cedars-Sinai	UC		50.0	Female	White	No		37.0	13.0	11775517.0
+CSM7KOPI	C3015	metagenomics	38.0	26	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	11363114.0
+CSM7KOPK	C3015	metagenomics	40.0	27	Cedars-Sinai	UC		50.0	Female	White	No		37.0	15.0	9085323.0
+CSM7KOPM	C3015	metagenomics	42.0	28	Cedars-Sinai	UC		50.0	Female	White	No		37.0	13.0	11201610.0
+CSM7KOPO	C3015	metagenomics	44.0	29	Cedars-Sinai	UC		50.0	Female	White	No		37.0	14.0	8905535.0
+CSM67U9V_P	C3016	metagenomics	0.0	4	Cedars-Sinai	CD		32.0	Female	White	No		12.0	0.0	12758624.0
+CSM67UAU	C3016	metagenomics	2.0	5	Cedars-Sinai	CD		32.0	Female	White	No		12.0	15.0	16709059.0
+CSM67UAW	C3016	metagenomics	4.0	6	Cedars-Sinai	CD		32.0	Female	White	No		12.0	14.0	6071706.0
+CSM67UAY	C3016	metagenomics	6.0	7	Cedars-Sinai	CD		32.0	Female	White	No		12.0	14.0	7372555.0
+CSM67UB1	C3016	metagenomics	8.0	8	Cedars-Sinai	CD		32.0	Female	White	No		12.0	13.0	11699157.0
+CSM67UB3	C3016	metagenomics	10.0	9	Cedars-Sinai	CD		32.0	Female	White	No		12.0	15.0	7544632.0
+CSM79HIR	C3016	metagenomics	14.0	12	Cedars-Sinai	CD		32.0	Female	White	No		12.0	29.0	11447688.0
+CSM79HIT	C3016	metagenomics	16.0	13	Cedars-Sinai	CD		32.0	Female	White	No		12.0	14.0	5400699.0
+CSM79HIV	C3016	metagenomics	18.0	14	Cedars-Sinai	CD		32.0	Female	White	No		12.0	13.0	10579131.0
+CSM79HIX	C3016	metagenomics	20.0	15	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	14786205.0
+CSM79HIZ	C3016	metagenomics	22.0	16	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	10054318.0
+CSM7KOK3	C3016	metagenomics	24.0	18	Cedars-Sinai	CD		32.0	Female	White	No		12.0	14.0	897534.0
+CSM7KOK5	C3016	metagenomics	26.0	19	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	2651940.0
+CSM7KOK7	C3016	metagenomics	28.0	20	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	13.0	4684135.0
+CSM7KOKB	C3016	metagenomics	32.0	22	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	30.0	4933384.0
+CSM7KOKD	C3016	metagenomics	34.0	23	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	9254394.0
+CSM7KOPS	C3016	metagenomics	36.0	25	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	14.0	10178001.0
+CSM7KOPU	C3016	metagenomics	38.0	26	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	12.0	8955287.0
+CSM7KOPW	C3016	metagenomics	40.0	27	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	15.0	5690075.0
+CSM7KOQ1	C3016	metagenomics	44.0	29	Cedars-Sinai	CD		32.0	Female	White	Yes		12.0	13.0	2256714.0
+CSM67U9X_P	C3017	metagenomics	0.0	4	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	0.0	18187406.0
+CSM67UB5_P	C3017	metagenomics	2.0	5	Cedars-Sinai	CD		45.0	Male	Other	No		8.0	15.0	10320421.0
+CSM67UB7_P	C3017	metagenomics	4.0	6	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	15629290.0
+CSM67UB9_P	C3017	metagenomics	6.0	7	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	15.0	21984935.0
+CSM67UB9	C3017	metagenomics	6.0	7	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	15.0	13171571.0
+CSM67UBB	C3017	metagenomics	9.0	8	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	20.0	11672420.0
+CSM79HJ2_P	C3017	metagenomics	12.0	11	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	14.0	17696098.0
+CSM79HJ4_P	C3017	metagenomics	14.0	12	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	14.0	16451799.0
+CSM79HJ6_P	C3017	metagenomics	16.0	13	Cedars-Sinai	CD		45.0	Male	Other	No		8.0	15.0	9257247.0
+CSM79HJ8_P	C3017	metagenomics	18.0	14	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	18311254.0
+CSM79HJA	C3017	metagenomics	20.0	15	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	15.0	8099785.0
+CSM79HJC_P	C3017	metagenomics	22.0	16	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	14.0	14065034.0
+CSM7KOKF	C3017	metagenomics	24.0	18	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	14.0	18261309.0
+CSM7KOKH_P	C3017	metagenomics	26.0	19	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	18384114.0
+CSM7KOKJ	C3017	metagenomics	28.0	20	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	14.0	10197535.0
+CSM7KOKL_P	C3017	metagenomics	30.0	21	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	15.0	13624565.0
+CSM7KOKN	C3017	metagenomics	32.0	22	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	9860307.0
+CSM7KOKP_P	C3017	metagenomics	34.0	23	Cedars-Sinai	CD		45.0	Male	Other	No		8.0	16.0	13267115.0
+CSM7KOQX	C3017	metagenomics	37.0	25	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	20.0	9386141.0
+CSM7KOQZ_P	C3017	metagenomics	38.0	26	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	6.0	16010307.0
+CSM7KOR2	C3017	metagenomics	40.0	27	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	15.0	11787030.0
+CSM7KOR4_P	C3017	metagenomics	42.0	28	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	13.0	11579288.0
+CSM7KOR8_P	C3017	metagenomics	46.0	30	Cedars-Sinai	CD		45.0	Male	Other	Yes		8.0	8.0	15867300.0
+CSM67UCU_P	C3019	metagenomics	2.0	5	Cedars-Sinai	CD		39.0	Female	White	No		13.0	15.0	10315486.0
+CSM67UAI_P	C3020	metagenomics	0.0	4	Cedars-Sinai	CD		47.0	Female	White	No		34.0	0.0	7608828.0
+CSM79HHO	C3021	metagenomics	1.0	5	Cedars-Sinai	CD		38.0	Female	White	No		29.0	7.0	9119182.0
+CSM79HHM	C3021	metagenomics	4.0	6	Cedars-Sinai	CD		38.0	Female	White	No		29.0	27.0	15400580.0
+CSM79HHU	C3021	metagenomics	7.0	8	Cedars-Sinai	CD		38.0	Female	White	No		29.0	13.0	10991339.0
+CSM79HN2	C3021	metagenomics	9.0	9	Cedars-Sinai	CD		38.0	Female	White	No		29.0	9.0	19350815.0
+CSM79HN6	C3021	metagenomics	13.0	13	Cedars-Sinai	CD		38.0	Female	White	No		29.0	14.0	9362198.0
+CSM7KOLK	C3021	metagenomics	21.0	19	Cedars-Sinai	CD		38.0	Female	White	No		29.0	13.0	10021442.0
+CSM7KOLM	C3021	metagenomics	24.0	20	Cedars-Sinai	CD		38.0	Female	White	No		29.0	17.0	19694142.0
+CSM7KOSV	C3021	metagenomics	31.0	25	Cedars-Sinai	CD		38.0	Female	White	No		29.0	7.0	11814078.0
+CSM7KOSX	C3021	metagenomics	33.0	26	Cedars-Sinai	CD		38.0	Female	White	No		29.0	9.0	9675141.0
+CSM67UH7	C3022	metagenomics	0.0	4	Cedars-Sinai	nonIBD		69.0	Male	White	No			0.0	12316857.0
+CSM79HGR_P	C3022	metagenomics	2.0	5	Cedars-Sinai	nonIBD		69.0	Male	White	No			17.0	15034661.0
+CSM79HGV_P	C3022	metagenomics	6.0	6	Cedars-Sinai	nonIBD		69.0	Male	White	No			28.0	21950843.0
+CSM79HGX	C3022	metagenomics	8.0	7	Cedars-Sinai	nonIBD		69.0	Male	White	No			13.0	6757311.0
+CSM79HGZ	C3022	metagenomics	10.0	8	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	9366416.0
+CSM79HOV	C3022	metagenomics	12.0	9	Cedars-Sinai	nonIBD		69.0	Male	White	No			16.0	6461568.0
+CSM79HOX	C3022	metagenomics	14.0	11	Cedars-Sinai	nonIBD		69.0	Male	White	No			12.0	16114362.0
+CSM79HOZ	C3022	metagenomics	16.0	13	Cedars-Sinai	nonIBD		69.0	Male	White	No			13.0	12259726.0
+CSM79HP2	C3022	metagenomics	18.0	14	Cedars-Sinai	nonIBD		69.0	Male	White	No			15.0	24495274.0
+CSM79HP4	C3022	metagenomics	21.0	15	Cedars-Sinai	nonIBD		69.0	Male	White	No			20.0	7912072.0
+CSM79HP6	C3022	metagenomics	23.0	16	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	9065735.0
+CSM7KOOH	C3022	metagenomics	26.0	19	Cedars-Sinai	nonIBD		69.0	Male	White	No			24.0	8460849.0
+CSM7KOOJ	C3022	metagenomics	28.0	20	Cedars-Sinai	nonIBD		69.0	Male	White	No			12.0	15859558.0
+CSM7KOOL	C3022	metagenomics	30.0	21	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	7530888.0
+CSM7KOON	C3022	metagenomics	32.0	22	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	12128966.0
+CSM7KOOP	C3022	metagenomics	34.0	23	Cedars-Sinai	nonIBD		69.0	Male	White	No			15.0	12589739.0
+CSM7KOOR	C3022	metagenomics	36.0	25	Cedars-Sinai	nonIBD		69.0	Male	White	No			13.0	2258.0
+CSMA8M9R	C3022	metagenomics	40.0	26	Cedars-Sinai	nonIBD		69.0	Male	White	No			27.0	21113407.0
+CSMAAEUA	C3022	metagenomics	42.0	27	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	12714279.0
+CSMAE44D	C3022	metagenomics	44.0	28	Cedars-Sinai	nonIBD		69.0	Male	White	No			14.0	14052348.0
+CSMAG78W	C3022	metagenomics	46.0	29	Cedars-Sinai	nonIBD		69.0	Male	White	No			16.0	10654087.0
+CSMAHYLR	C3022	metagenomics	48.0	30	Cedars-Sinai	nonIBD		69.0	Male	White	No			13.0	9177793.0
+CSM79HH2_P	C3023	metagenomics	2.0	5	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	21015256.0
+CSM79HH4	C3023	metagenomics	4.0	6	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	9116647.0
+CSM79HH8	C3023	metagenomics	8.0	8	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	8840623.0
+CSM79HHA	C3023	metagenomics	10.0	9	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	10986119.0
+CSM79HPA_TR	C3023	metagenomics	14.0	12	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	11692877.0
+CSM79HPA	C3023	metagenomics	14.0	12	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	8471114.0
+CSM79HPC	C3023	metagenomics	16.0	13	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	9387996.0
+CSM7KONA	C3023	metagenomics	24.0	18	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	2549066.0
+CSM7KONK	C3023	metagenomics	34.0	23	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	12549551.0
+CSM7KOTA	C3023	metagenomics	36.0	25	Cedars-Sinai	CD		60.0	Male	White	No		45.0	16.0	13799215.0
+CSM7KOTC	C3023	metagenomics	38.0	26	Cedars-Sinai	CD		60.0	Male	White	No		45.0	12.0	6073717.0
+CSM7KOTK	C3023	metagenomics	46.0	30	Cedars-Sinai	CD		60.0	Male	White	No		45.0	14.0	8913444.0
+CSM79HG7_P	C3024	metagenomics	0.0	4	Cedars-Sinai	CD		40.0	Female	White	Yes		28.0	0.0	6013840.0
+CSM79HHW_P	C3027	metagenomics	0.0	4	Cedars-Sinai	CD		36.0	Female	White	No		29.0	0.0	10353678.0
+CSM79HHW	C3027	metagenomics	0.0	4	Cedars-Sinai	CD		36.0	Female	White	No		29.0	0.0	8901332.0
+CSM79HJM	C3027	metagenomics	2.0	5	Cedars-Sinai	CD		36.0	Female	White	No		29.0	20.0	15262098.0
+CSM79HJO	C3027	metagenomics	3.0	6	Cedars-Sinai	CD		36.0	Female	White	No		29.0	7.0	13616749.0
+CSM79HJQ	C3027	metagenomics	5.0	7	Cedars-Sinai	CD		36.0	Female	White	No		29.0	8.0	354351.0
+CSM79HJS	C3027	metagenomics	8.0	8	Cedars-Sinai	CD		36.0	Female	White	No		29.0	21.0	10930422.0
+CSM79HJU	C3027	metagenomics	9.0	9	Cedars-Sinai	CD		36.0	Female	White	Yes		29.0	13.0	13580078.0
+CSM79HQV	C3027	metagenomics	11.0	11	Cedars-Sinai	CD		36.0	Female	White	Yes		29.0	14.0	20861845.0
+CSM79HQX	C3027	metagenomics	13.0	12	Cedars-Sinai	CD		36.0	Female	White	No		29.0	14.0	12439386.0
+CSM79HQZ	C3027	metagenomics	16.0	13	Cedars-Sinai	CD		36.0	Female	White	No		29.0	15.0	15421905.0
+CSM79HR2	C3027	metagenomics	17.0	14	Cedars-Sinai	CD		36.0	Female	White	No		29.0	13.0	11828074.0
+CSM79HR4	C3027	metagenomics	20.0	15	Cedars-Sinai	CD		36.0	Female	White	No		29.0	15.0	5721245.0
+CSM79HR6	C3027	metagenomics	21.0	16	Cedars-Sinai	CD		36.0	Female	White	Yes		29.0	13.0	9107834.0
+CSM7KOOT	C3027	metagenomics	23.0	18	Cedars-Sinai	CD		36.0	Female	White	Yes		29.0	14.0	15389292.0
+CSM7KOOV	C3027	metagenomics	26.0	19	Cedars-Sinai	CD		36.0	Female	White	No		29.0	15.0	5653761.0
+CSM7KOOX	C3027	metagenomics	28.0	20	Cedars-Sinai	CD		36.0	Female	White	No		29.0	14.0	11349850.0
+CSM7KOOZ	C3027	metagenomics	29.0	21	Cedars-Sinai	CD		36.0	Female	White	No		29.0	13.0	15559500.0
+CSM7KOP2	C3027	metagenomics	31.0	22	Cedars-Sinai	CD		36.0	Female	White	No		29.0	14.0	13818712.0
+CSMA88CB	C3027	metagenomics	36.0	23	Cedars-Sinai	CD		36.0	Female	White	No		29.0	34.0	5992713.0
+CSMA9J65	C3027	metagenomics	38.0	25	Cedars-Sinai	CD		36.0	Female	White	No		29.0	10.0	5371949.0
+CSMACTZP	C3027	metagenomics	39.0	26	Cedars-Sinai	CD		36.0	Female	White	No		29.0	12.0	12206940.0
+CSMAF72L	C3027	metagenomics	41.0	27	Cedars-Sinai	CD		36.0	Female	White	No		29.0	14.0	13626550.0
+CSMAH393	C3027	metagenomics	44.0	29	Cedars-Sinai	CD		36.0	Female	White	No		29.0	15.0	10702370.0
+CSMAIG7X	C3027	metagenomics	45.0	30	Cedars-Sinai	CD		36.0	Female	White	No		29.0	13.0	7107280.0
+CSM79HKX	C3028	metagenomics	1.0	5	Cedars-Sinai	CD		33.0	Male	White	No		22.0	13.0	22334780.0
+CSM79HKZ	C3028	metagenomics	4.0	6	Cedars-Sinai	CD		33.0	Male	White	No		22.0	16.0	23305321.0
+CSM79HL4	C3028	metagenomics	8.0	8	Cedars-Sinai	CD		33.0	Male	White	No		22.0	10.0	8539925.0
+CSM79HL6	C3028	metagenomics	11.0	9	Cedars-Sinai	CD		33.0	Male	White	No		22.0	19.0	7660597.0
+CSM7KOKR	C3028	metagenomics	13.0	11	Cedars-Sinai	CD		33.0	Male	White	No		22.0	14.0	9209463.0
+CSM7KOKT	C3028	metagenomics	15.0	12	Cedars-Sinai	CD		33.0	Male	White	No		22.0	16.0	7302255.0
+CSM7KOKZ	C3028	metagenomics	21.0	15	Cedars-Sinai	CD		33.0	Male	White	No		22.0	17.0	16964666.0
+CSM7KOL2	C3028	metagenomics	24.0	16	Cedars-Sinai	CD		33.0	Male	White	No		22.0	25.0	15914117.0
+CSM7KORC	C3028	metagenomics	25.0	18	Cedars-Sinai	CD		33.0	Male	White	No		22.0	7.0	7252466.0
+CSM7KORK	C3028	metagenomics	34.0	20	Cedars-Sinai	CD		33.0	Male	White	No		22.0	36.0	12259075.0
+CSM7KORI	C3028	metagenomics	36.0	21	Cedars-Sinai	CD		33.0	Male	White	No		22.0	18.0	10311596.0
+CSM7KORG	C3028	metagenomics	38.0	22	Cedars-Sinai	CD		33.0	Male	White	No		22.0	13.0	10674842.0
+CSM79HNE	C3029	metagenomics	1.0	5	Cedars-Sinai	UC		32.0	Male	White	No		20.0	13.0	7140753.0
+CSM79HNG_P	C3029	metagenomics	3.0	6	Cedars-Sinai	UC		32.0	Male	White	No		20.0	13.0	6553811.0
+CSM79HNI	C3029	metagenomics	5.0	7	Cedars-Sinai	UC		32.0	Male	White	No		20.0	14.0	14781980.0
+CSM79HNK	C3029	metagenomics	7.0	8	Cedars-Sinai	UC		32.0	Male	White	No		20.0	14.0	8606372.0
+CSM79HNM	C3029	metagenomics	9.0	9	Cedars-Sinai	UC		32.0	Male	White	No		20.0	14.0	17935082.0
+CSM7KOLY	C3029	metagenomics	15.0	13	Cedars-Sinai	UC		32.0	Male	White	No		20.0	15.0	19915417.0
+CSM7KOS7	C3029	metagenomics	23.0	18	Cedars-Sinai	UC		32.0	Male	White	No		20.0	15.0	14483813.0
+CSM7KOSH	C3029	metagenomics	33.0	23	Cedars-Sinai	UC		32.0	Male	White	No		20.0	13.0	13333606.0
+CSM9X1Y5	C3029	metagenomics	35.0	25	Cedars-Sinai	UC		32.0	Male	White	No		20.0	15.0	11357459.0
+CSM79HJI_P	C3030	metagenomics	0.0	4	Cedars-Sinai	CD		44.0	Male	White	No		5.0	0.0	20290544.0
+CSM79HNO	C3030	metagenomics	1.0	5	Cedars-Sinai	CD		44.0	Male	White	No		5.0	13.0	11501890.0
+CSM79HNU	C3030	metagenomics	7.0	8	Cedars-Sinai	CD		44.0	Male	White	No		5.0	14.0	8416488.0
+CSM79HNW	C3030	metagenomics	9.0	9	Cedars-Sinai	CD		44.0	Male	White	No		5.0	14.0	7413021.0
+CSM7KOMB	C3030	metagenomics	16.0	13	Cedars-Sinai	CD		44.0	Male	White	No		5.0	17.0	9126828.0
+CSM7KOMH	C3030	metagenomics	21.0	16	Cedars-Sinai	CD		44.0	Male	White	No		5.0	14.0	18618530.0
+CSM7KOSL	C3030	metagenomics	25.0	18	Cedars-Sinai	CD		44.0	Male	White	No		5.0	28.0	3049081.0
+CSM7KOSP	C3030	metagenomics	29.0	20	Cedars-Sinai	CD		44.0	Male	White	No		5.0	14.0	14369885.0
+CSM7KOST	C3030	metagenomics	34.0	21	Cedars-Sinai	CD		44.0	Male	White	No		5.0	30.0	13412418.0
+CSM7KOSJ	C3030	metagenomics	37.0	22	Cedars-Sinai	CD		44.0	Male	White	No		5.0	26.0	2909162.0
+CSM79HNY_P	C3031	metagenomics	0.0	4	Cedars-Sinai	CD			Female	White	No		18.0	0.0	4357671.0
+CSM79HR8	C3031	metagenomics	5.0	5	Cedars-Sinai	CD			Female	White	No		18.0	37.0	1525315.0
+CSM79HRC	C3031	metagenomics	7.0	8	Cedars-Sinai	CD			Female	White	No		18.0	2.0	10334087.0
+CSM79HRE	C3031	metagenomics	9.0	9	Cedars-Sinai	CD			Female	White	Yes		18.0	19.0	13863727.0
+CSM79HRG	C3031	metagenomics	10.0	11	Cedars-Sinai	CD			Female	White	Yes		18.0	4.0	7055814.0
+CSM7KOO5	C3031	metagenomics	14.0	12	Cedars-Sinai	CD			Female	White	Yes		18.0	27.0	10664988.0
+CSM7KOO9	C3031	metagenomics	19.0	14	Cedars-Sinai	CD			Female	White	No		18.0	7.0	9427223.0
+CSM7KOOD	C3031	metagenomics	24.0	15	Cedars-Sinai	CD			Female	White	No		18.0	34.0	10482915.0
+CSM7KOOF	C3031	metagenomics	33.0	16	Cedars-Sinai	CD			Female	White	No		18.0	61.0	9094311.0
+CSM9X1Z4	C3031	metagenomics	38.0	18	Cedars-Sinai	CD			Female	White	No		18.0	38.0	10166719.0
+CSM9X1ZC	C3031	metagenomics	49.0	20	Cedars-Sinai	CD			Female	White	No		18.0	18.0	7071212.0
+CSM7KOP6	C3032	metagenomics	2.0	5	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	11020119.0
+CSM7KOP8	C3032	metagenomics	4.0	6	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	18650313.0
+CSM7KOPE	C3032	metagenomics	10.0	9	Cedars-Sinai	UC		42.0	Female	White	Yes		19.0	14.0	15570007.0
+CSM7KOU7_P	C3032	metagenomics	12.0	11	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	13097931.0
+CSM7KOU9	C3032	metagenomics	14.0	12	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	14297345.0
+CSM7KOUB	C3032	metagenomics	16.0	13	Cedars-Sinai	UC		42.0	Female	White	No		19.0	16.0	11471665.0
+CSM9X1ZO	C3032	metagenomics	24.0	18	Cedars-Sinai	UC		42.0	Female	White	No		19.0	15.0	18606034.0
+CSM9X1ZQ	C3032	metagenomics	26.0	19	Cedars-Sinai	UC		42.0	Female	White	No		19.0	14.0	21460533.0
+CSM9X1ZY	C3032	metagenomics	33.0	23	Cedars-Sinai	UC		42.0	Female	White	No		19.0	8.0	7465055.0
+CSM9X22G	C3032	metagenomics	37.0	25	Cedars-Sinai	UC		42.0	Female	White	No		19.0	27.0	17021410.0
+CSM9X22I	C3032	metagenomics	38.0	26	Cedars-Sinai	UC		42.0	Female	White	No		19.0	2.0	19918623.0
+CSM9X22K	C3032	metagenomics	40.0	27	Cedars-Sinai	UC		42.0	Female	White	No		19.0	15.0	11010853.0
+CSM7KOQP_P	C3033	metagenomics	8.0	6	Cedars-Sinai	CD		40.0	Female	White	No		11.0	18.0	7985457.0
+CSM79HQR_P	C3034	metagenomics	0.0	4	Cedars-Sinai	UC		36.0	Female	White	No		35.0	0.0	2354873.0
+CSM7KORO	C3034	metagenomics	2.0	5	Cedars-Sinai	UC		36.0	Female	White	No		35.0	14.0	3959417.0
+CSM7KORM	C3034	metagenomics	4.0	6	Cedars-Sinai	UC		36.0	Female	White	No		35.0	15.0	8565055.0
+CSM7KORU	C3034	metagenomics	8.0	8	Cedars-Sinai	UC		36.0	Female	White	Yes		35.0	14.0	7783786.0
+CSM7KORS	C3034	metagenomics	10.0	9	Cedars-Sinai	UC		36.0	Female	White	Yes		35.0	15.0	11323988.0
+CSM9X1XU	C3034	metagenomics	14.0	12	Cedars-Sinai	UC		36.0	Female	White	Yes		35.0	12.0	8069774.0
+CSM9X1Y3	C3034	metagenomics	26.0	16	Cedars-Sinai	UC		36.0	Female	White	No		35.0	40.0	8789337.0
+CSM9X21J	C3034	metagenomics	34.0	20	Cedars-Sinai	UC		36.0	Female	White	No		35.0	13.0	10947529.0
+CSM9X21L	C3034	metagenomics	36.0	21	Cedars-Sinai	UC		36.0	Female	White	No		35.0	17.0	10628067.0
+CSM9X21N	C3034	metagenomics	38.0	22	Cedars-Sinai	UC		36.0	Female	White	No		35.0	11.0	15264904.0
+CSM7KOTO	C3035	metagenomics	4.0	6	Cedars-Sinai	CD		62.0	Male	White	No		30.0	14.0	9631421.0
+CSM7KOTQ	C3035	metagenomics	6.0	7	Cedars-Sinai	CD		62.0	Male	White	No		30.0	14.0	8614081.0
+CSM7KOTS	C3035	metagenomics	8.0	8	Cedars-Sinai	CD		62.0	Male	White	No		30.0	16.0	5955172.0
+CSM7KOTU	C3035	metagenomics	12.0	9	Cedars-Sinai	CD		62.0	Male	White	No		30.0	26.0	7232412.0
+CSM9X1YV	C3035	metagenomics	16.0	12	Cedars-Sinai	CD		62.0	Male	White	No		30.0	12.0	12410312.0
+CSM9X21R	C3035	metagenomics	24.0	16	Cedars-Sinai	CD		62.0	Male	White	No		30.0	17.0	14778418.0
+CSM9X21T	C3035	metagenomics	26.0	18	Cedars-Sinai	CD		62.0	Male	White	No		30.0	13.0	7856633.0
+CSM9X222	C3035	metagenomics	34.0	22	Cedars-Sinai	CD		62.0	Male	White	No		30.0	16.0	10070024.0
+CSM9X233	C3035	metagenomics	36.0	23	Cedars-Sinai	CD		62.0	Male	White	No		30.0	14.0	9650694.0
+CSM9X235	C3035	metagenomics	38.0	25	Cedars-Sinai	CD		62.0	Male	White	No		30.0	11.0	6975044.0
+CSM9X237	C3035	metagenomics	41.0	26	Cedars-Sinai	CD		62.0	Male	White	No		30.0	23.0	8744133.0
+CSM9X23B	C3035	metagenomics	44.0	28	Cedars-Sinai	CD		62.0	Male	White	No		30.0	16.0	11979303.0
+CSM7KOQ5_P	C3036	metagenomics	0.0	4	Cedars-Sinai	UC		26.0	Female	White	No		6.0	0.0	8945567.0
+CSM7KOUJ_P	C3037	metagenomics	2.0	5	Cedars-Sinai	UC		46.0	Female	White	No		28.0	17.0	9813218.0
+CSM7KOUL	C3037	metagenomics	4.0	6	Cedars-Sinai	UC		46.0	Female	White	No		28.0	13.0	7888945.0
+CSM7KOUN	C3037	metagenomics	6.0	7	Cedars-Sinai	UC		46.0	Female	White	No		28.0	14.0	11184522.0
+CSM9X219	C3037	metagenomics	13.0	11	Cedars-Sinai	UC		46.0	Female	White	No		28.0	23.0	10478375.0
+CSM9X213	C3037	metagenomics	14.0	12	Cedars-Sinai	UC		46.0	Female	White	No		28.0	5.0	12203272.0
+CSM9X215	C3037	metagenomics	16.0	13	Cedars-Sinai	UC		46.0	Female	White	No		28.0	14.0	22183613.0
+CSM9X211	C3037	metagenomics	22.0	15	Cedars-Sinai	UC		46.0	Female	White	No		28.0	28.0	20407907.0
+CSM9X22S	C3037	metagenomics	32.0	21	Cedars-Sinai	UC		46.0	Female	White	No		28.0	14.0	9935944.0
+CSM9X22U	C3037	metagenomics	34.0	22	Cedars-Sinai	UC		46.0	Female	White	No		28.0	15.0	11444469.0
+CSM9X23H	C3037	metagenomics	38.0	23	Cedars-Sinai	UC		46.0	Female	White	No		28.0	28.0	13509059.0
+CSM9X23N	C3037	metagenomics	44.0	27	Cedars-Sinai	UC		46.0	Female	White	No		28.0	12.0	10529625.0
+ESM5MEDZ_P	E5001	metagenomics	0.0	4	Emory	CD		8.0	Female	More than one race	No		8.0	0.0	11855575.0
+ESM5MEE2_P	E5001	metagenomics	2.0	5	Emory	CD		8.0	Female	More than one race	No		8.0	14.0	19353081.0
+HSM5MEE5_P	E5001	metagenomics	4.0	6	Emory	CD		8.0	Female	More than one race	No		8.0	14.0	12023527.0
+ESM5MEE6_P	E5001	metagenomics	6.0	7	Emory	CD		8.0	Female	More than one race	No		8.0	14.0	20127813.0
+ESM5ME9D_P	E5001	metagenomics	12.0	11	Emory	CD		8.0	Female	More than one race	No		8.0	15.0	13445131.0
+ESM5ME9G_P	E5001	metagenomics	14.0	12	Emory	CD		8.0	Female	More than one race	No		8.0	15.0	4899406.0
+ESM5MEBA_P	E5001	metagenomics	15.0	13	Emory	CD		8.0	Female	More than one race	No		8.0	12.0	2132727.0
+ESM5MEBE	E5001	metagenomics	19.0	15	Emory	CD		8.0	Female	More than one race	No		8.0	28.0	8735553.0
+ESM5GEXY	E5001	metagenomics	24.0	16	Emory	CD		8.0	Female	More than one race	No		8.0	35.0	16526433.0
+ESM5MEBG	E5001	metagenomics	31.0	21	Emory	CD		8.0	Female	More than one race	No		8.0	13.0	13106686.0
+ESM5MECQ	E5001	metagenomics	33.0	22	Emory	CD		8.0	Female	More than one race	No		8.0	14.0	12120273.0
+ESM5MEBI	E5001	metagenomics	36.0	25	Emory	CD		8.0	Female	More than one race	No		8.0	21.0	18213857.0
+ESM5MECL	E5001	metagenomics	37.0	26	Emory	CD		8.0	Female	More than one race	No		8.0	13.0	17864647.0
+ESM5GEYU_P	E5002	metagenomics	2.0	5	Emory	nonIBD		15.0	Female	Black or African American	No			20.0	14028775.0
+ESM5GEZ1_P	E5002	metagenomics	4.0	6	Emory	nonIBD		15.0	Female	Black or African American	No			8.0	15773544.0
+ESM5GEZ3_P	E5002	metagenomics	5.0	7	Emory	nonIBD		15.0	Female	Black or African American	No			13.0	10938360.0
+ESM5MEBP_P	E5002	metagenomics	7.0	8	Emory	nonIBD		15.0	Female	Black or African American	No			14.0	12047920.0
+ESM5ME9H_P	E5002	metagenomics	9.0	9	Emory	nonIBD		15.0	Female	Black or African American	No			14.0	19311791.0
+ESM5GEYX_P	E5003	metagenomics	1.0	5	Emory	CD		15.0	Male	Black or African American	No		15.0	12.0	10920888.0
+ESM5MEEJ_P	E5004	metagenomics	1.0	5	Emory	UC		7.0	Female	Black or African American	No		7.0	12.0	15487760.0
+ESM5GEZ4_P	E5004	metagenomics	3.0	6	Emory	UC		7.0	Female	Black or African American	No		7.0	15.0	22757337.0
+ESM5GEZ6_P	E5004	metagenomics	5.0	7	Emory	UC		7.0	Female	Black or African American	No		7.0	13.0	15509134.0
+ESM5GEZA_P	E5004	metagenomics	9.0	9	Emory	UC		7.0	Female	Black or African American	No		7.0	14.0	19767385.0
+ESM5MEBS	E5004	metagenomics	13.0	12	Emory	UC		7.0	Female	Black or African American	No		7.0	15.0	12248421.0
+ESM5MEBU	E5004	metagenomics	15.0	13	Emory	UC		7.0	Female	Black or African American	No		7.0	14.0	11249841.0
+ESM5MEC3	E5004	metagenomics	24.0	18	Emory	UC		7.0	Female	Black or African American	No		7.0	19.0	11609808.0
+ESM5MEC5	E5004	metagenomics	26.0	19	Emory	UC		7.0	Female	Black or African American	No		7.0	9.0	8206601.0
+ESM5MEDU	E5004	metagenomics	32.0	22	Emory	UC		7.0	Female	Black or African American	No		7.0	19.0	9667543.0
+ESM5MEC9	E5004	metagenomics	36.0	25	Emory	UC		7.0	Female	Black or African American	No		7.0	25.0	16002434.0
+ESM718SY	E5004	metagenomics	39.0	26	Emory	UC		7.0	Female	Black or African American	No		7.0	20.0	15277728.0
+ESM5ME9U	E5004	metagenomics	42.0	28	Emory	UC		7.0	Female	Black or African American	No		7.0	18.0	13755773.0
+ESM5GEYY_P	E5006	metagenomics	0.0	4	Emory	CD			Male	Black or African American	No		12.0	0.0	19086041.0
+ESM5GEYW_P	E5006	metagenomics	3.0	5	Emory	CD			Male	Black or African American	No		12.0	27.0	11443363.0
+ESM5MEAB_P	E5008	metagenomics	1.0	5	Emory	UC		13.0	Male	Black or African American	Yes		13.0	13.0	5966585.0
+ESM5MEA7_P	E5008	metagenomics	2.0	6	Emory	UC		13.0	Male	Black or African American	Yes		13.0	2.0	9900786.0
+ESM5MEA9_P	E5008	metagenomics	4.0	7	Emory	UC		13.0	Male	Black or African American	No		13.0	14.0	11648051.0
+ESM5MEDN	E5009	metagenomics	2.0	5	Emory	CD		17.0	Female	White	Yes			16.0	4953101.0
+ESM5MEDP_P	E5009	metagenomics	4.0	6	Emory	CD		17.0	Female	White	No			15.0	16108375.0
+ESM5MEDK	E5009	metagenomics	7.0	8	Emory	CD		17.0	Female	White	No			14.0	15102309.0
+ESM5MEDD	E5009	metagenomics	9.0	9	Emory	CD		17.0	Female	White	No			14.0	20097546.0
+ESM5MEDF	E5009	metagenomics	11.0	11	Emory	CD		17.0	Female	White	No			14.0	9836954.0
+ESM718UH	E5009	metagenomics	15.0	13	Emory	CD		17.0	Female	White	No			12.0	8571979.0
+ESM7F5AK	E5009	metagenomics	25.0	18	Emory	CD		17.0	Female	White	No			20.0	13248853.0
+ESM7F5AM	E5009	metagenomics	26.0	19	Emory	CD		17.0	Female	White	No			8.0	18977788.0
+ESM7F5CB	E5009	metagenomics	34.0	23	Emory	CD		17.0	Female	White	No			5.0	13201583.0
+ESM7F5CD	E5009	metagenomics	36.0	25	Emory	CD		17.0	Female	White	No			15.0	14152967.0
+ESM7F5CF	E5009	metagenomics	38.0	26	Emory	CD		17.0	Female	White	No			13.0	17565108.0
+ESM5MEB9_P	E5013	metagenomics	0.0	4	Emory	CD		15.0	Female	More than one race	No		15.0	0.0	17354020.0
+ESM5MEB7	E5013	metagenomics	1.0	5	Emory	CD		15.0	Female	More than one race	No		15.0	12.0	13633269.0
+ESM5MED2	E5013	metagenomics	3.0	6	Emory	CD		15.0	Female	More than one race	No		15.0	14.0	17899624.0
+ESM718V8	E5013	metagenomics	7.0	8	Emory	CD		15.0	Female	More than one race	No		15.0	12.0	16286706.0
+ESM718V4	E5013	metagenomics	9.0	9	Emory	CD		15.0	Female	More than one race	No		15.0	14.0	16075116.0
+ESM718TK	E5013	metagenomics	14.0	12	Emory	CD		15.0	Female	More than one race	No		15.0	19.0	14787612.0
+ESM718TM	E5013	metagenomics	16.0	13	Emory	CD		15.0	Female	More than one race	No		15.0	17.0	5434094.0
+ESM718TF	E5013	metagenomics	21.0	16	Emory	CD		15.0	Female	More than one race	No		15.0	13.0	12409479.0
+ESM718T9	E5013	metagenomics	23.0	18	Emory	CD		15.0	Female	More than one race	No		15.0	15.0	10642295.0
+ESM718T7	E5013	metagenomics	26.0	19	Emory	CD		15.0	Female	More than one race	No		15.0	20.0	16942105.0
+ESM7F5C5	E5013	metagenomics	29.0	21	Emory	CD		15.0	Female	More than one race	No		15.0	15.0	10603699.0
+ESM7F5C7	E5013	metagenomics	31.0	22	Emory	CD		15.0	Female	More than one race	No		15.0	13.0	12526412.0
+ESM9IEP1	E5013	metagenomics	39.0	26	Emory	CD		15.0	Female	More than one race	No		15.0	57.0	7226136.0
+ESM7F5AE_P	E5019	metagenomics	0.0	4	Emory	CD		8.0	Male	More than one race	Yes		8.0	0.0	12084547.0
+ESM5MEC7_P	E5022	metagenomics	1.0	5	Emory	UC		15.0	Male	Black or African American	No		15.0	7.0	24092774.0
+ESM718U9_P	E5023	metagenomics	1.0	5	Emory	CD			Female	White	No		14.0	8.0	7063156.0
+HSM5FZBQ_P	H4001	metagenomics	5.0	7	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	3702614.0
+HSM5FZBR_P	H4001	metagenomics	7.0	8	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	20358013.0
+HSM5FZBP_P	H4001	metagenomics	10.0	9	Cincinnati	CD		14.0	Male	White	No		14.0	15.0	14739882.0
+HSM5MD7W_P	H4001	metagenomics	11.0	11	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	16009266.0
+HSM5MD5H_P	H4001	metagenomics	13.0	12	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	7882784.0
+HSM5MD5K_P	H4001	metagenomics	15.0	13	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	9468753.0
+HSM5FZC2_P	H4001	metagenomics	17.0	14	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	15536670.0
+HSM5FZBZ	H4001	metagenomics	20.0	15	Cincinnati	CD		14.0	Male	White	No		14.0	16.0	5938620.0
+HSM5MD7J	H4001	metagenomics	23.0	18	Cincinnati	CD		14.0	Male	White	No		14.0	12.0	7796160.0
+HSM5MD79	H4001	metagenomics	33.0	23	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	5447245.0
+HSM67VDZ	H4001	metagenomics	36.0	25	Cincinnati	CD		14.0	Male	White	No		14.0	15.0	4603687.0
+HSM67VE4	H4001	metagenomics	37.0	26	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	4788388.0
+HSM5MD4U_P	H4004	metagenomics	2.0	5	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	9367072.0
+HSM5MD4W_P	H4004	metagenomics	4.0	6	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	15820740.0
+HSM5MD4Y	H4004	metagenomics	6.0	7	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	7291657.0
+HSM5MD53	H4004	metagenomics	10.0	9	Cincinnati	CD		14.0	Male	White	No		14.0	16.0	8953138.0
+HSM5MD5P	H4004	metagenomics	16.0	13	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	14930732.0
+HSM6XRSG	H4004	metagenomics	24.0	18	Cincinnati	CD		14.0	Male	White	No		14.0	15.0	14298105.0
+HSM6XRSI	H4004	metagenomics	26.0	19	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	11995485.0
+HSM67VDP	H4004	metagenomics	34.0	23	Cincinnati	CD		14.0	Male	White	No		14.0	9.0	8771701.0
+HSM7CYZT	H4004	metagenomics	36.0	25	Cincinnati	CD		14.0	Male	White	No		14.0	13.0	7354566.0
+HSM7CYZV	H4004	metagenomics	38.0	26	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	14665853.0
+HSM7CZ14	H4004	metagenomics	46.0	30	Cincinnati	CD		14.0	Male	White	No		14.0	14.0	8954624.0
+HSM5MD4B_P	H4006	metagenomics	4.0	6	Cincinnati	CD		8.0	Male	White	No		8.0	15.0	9927567.0
+HSM5MD4A_P	H4006	metagenomics	6.0	7	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	12409291.0
+HSM5MD49_P	H4006	metagenomics	8.0	8	Cincinnati	CD		8.0	Male	White	Yes		8.0	16.0	17666845.0
+HSM5MD48	H4006	metagenomics	10.0	9	Cincinnati	CD		8.0	Male	White	Yes		8.0	12.0	11015049.0
+HSM5MD7K	H4006	metagenomics	12.0	11	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	11880477.0
+HSM5MD7M	H4006	metagenomics	14.0	12	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	791121.0
+HSM5MD7O	H4006	metagenomics	16.0	13	Cincinnati	CD		8.0	Male	White	Yes		8.0	14.0	285604.0
+HSM5MD7Q	H4006	metagenomics	18.0	14	Cincinnati	CD		8.0	Male	White	Yes		8.0	14.0	6243882.0
+HSM5MD7S	H4006	metagenomics	20.0	15	Cincinnati	CD		8.0	Male	White	Yes		8.0	17.0	8232814.0
+HSM5MD7U	H4006	metagenomics	22.0	16	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	9448370.0
+HSM67VEC	H4006	metagenomics	24.0	18	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	8397530.0
+HSM67VEE	H4006	metagenomics	26.0	19	Cincinnati	CD		8.0	Male	White	No		8.0	12.0	10562616.0
+HSM67VEG	H4006	metagenomics	28.0	20	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	2452178.0
+HSM67VEI	H4006	metagenomics	32.0	21	Cincinnati	CD		8.0	Male	White	No		8.0	28.0	9780466.0
+HSM67VEK	H4006	metagenomics	33.0	22	Cincinnati	CD		8.0	Male	White	No		8.0	7.0	12998741.0
+HSM67VEM	H4006	metagenomics	34.0	23	Cincinnati	CD		8.0	Male	White	No		8.0	9.0	17020557.0
+HSM67VEM_TR	H4006	metagenomics	34.0	23	Cincinnati	CD		8.0	Male	White	No		8.0	9.0	10332908.0
+HSM7CYX2	H4006	metagenomics	36.0	25	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	18268120.0
+HSM7CYX4	H4006	metagenomics	38.0	26	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	13287027.0
+HSM7CYX6	H4006	metagenomics	40.0	27	Cincinnati	CD		8.0	Male	White	No		8.0	15.0	11713750.0
+HSM7CYX8	H4006	metagenomics	42.0	28	Cincinnati	CD		8.0	Male	White	No		8.0	13.0	11848931.0
+HSM7CYXA	H4006	metagenomics	44.0	29	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	10983739.0
+HSM7CYXC	H4006	metagenomics	46.0	30	Cincinnati	CD		8.0	Male	White	No		8.0	14.0	9139454.0
+HSM5MD7Z_P	H4007	metagenomics	0.0	4	Cincinnati	CD		15.0	Female	White	No		15.0	0.0	17059956.0
+HSM5MD4P_P	H4007	metagenomics	6.0	7	Cincinnati	CD		15.0	Female	White	No		15.0	15.0	15664391.0
+HSM5MD4O	H4007	metagenomics	9.0	8	Cincinnati	CD		15.0	Female	White	No		15.0	21.0	13777876.0
+HSM5MD4N	H4007	metagenomics	10.0	9	Cincinnati	CD		15.0	Female	White	No		15.0	8.0	14423993.0
+HSM6XRSN	H4007	metagenomics	16.0	13	Cincinnati	CD		15.0	Female	White	No		15.0	15.0	16826511.0
+HSM6XRST	H4007	metagenomics	22.0	16	Cincinnati	CD		15.0	Female	White	No		15.0	14.0	18518965.0
+HSM67VHQ	H4007	metagenomics	24.0	18	Cincinnati	CD		15.0	Female	White	No		15.0	16.0	10025310.0
+HSM67VHS	H4007	metagenomics	26.0	19	Cincinnati	CD		15.0	Female	White	No		15.0	12.0	9786365.0
+HSM67VHW	H4007	metagenomics	31.0	21	Cincinnati	CD		15.0	Female	White	No		15.0	5.0	13303844.0
+HSM67VI1	H4007	metagenomics	34.0	23	Cincinnati	CD		15.0	Female	White	No		15.0	23.0	10561736.0
+HSM7CYXQ	H4007	metagenomics	37.0	25	Cincinnati	CD		15.0	Female	White	No		15.0	22.0	8212298.0
+HSM7CYXS	H4007	metagenomics	38.0	26	Cincinnati	CD		15.0	Female	White	No		15.0	5.0	10791089.0
+HSM5MD8A_P	H4008	metagenomics	0.0	4	Cincinnati	nonIBD		13.0	Female	White	No			0.0	15404727.0
+HSM5MD57_P	H4008	metagenomics	2.0	5	Cincinnati	nonIBD		13.0	Female	White	No			17.0	10824193.0
+HSM5MD59_P	H4008	metagenomics	4.0	6	Cincinnati	nonIBD		13.0	Female	White	No			11.0	18633451.0
+HSM5MD5B_P	H4008	metagenomics	6.0	7	Cincinnati	nonIBD		13.0	Female	White	No			14.0	16548850.0
+HSM5MD5B	H4008	metagenomics	6.0	7	Cincinnati	nonIBD		13.0	Female	White	No			14.0	15746810.0
+HSM5MD5D_P	H4008	metagenomics	8.0	8	Cincinnati	nonIBD		13.0	Female	White	No			14.0	15156053.0
+HSM5MD5D	H4008	metagenomics	8.0	8	Cincinnati	nonIBD		13.0	Female	White	No			14.0	10734168.0
+HSM5MD5F_P	H4008	metagenomics	10.0	9	Cincinnati	nonIBD		13.0	Female	White	No			14.0	12640225.0
+HSM6XRSX_P	H4008	metagenomics	11.0	11	Cincinnati	nonIBD		13.0	Female	White	No			13.0	14140683.0
+HSM6XRSX	H4008	metagenomics	11.0	11	Cincinnati	nonIBD		13.0	Female	White	No			13.0	11374178.0
+HSM6XRT6_P	H4008	metagenomics	14.0	12	Cincinnati	nonIBD		13.0	Female	White	No			15.0	9406756.0
+HSM6XRSZ_P	H4008	metagenomics	16.0	13	Cincinnati	nonIBD		13.0	Female	White	No			14.0	11780397.0
+HSM6XRT4_P	H4008	metagenomics	18.0	14	Cincinnati	nonIBD		13.0	Female	White	No			15.0	16366926.0
+HSM6XRT2_P	H4008	metagenomics	20.0	15	Cincinnati	nonIBD		13.0	Female	White	No			14.0	9839809.0
+HSM67VFX_P	H4008	metagenomics	24.0	18	Cincinnati	nonIBD		13.0	Female	White	No			14.0	12226301.0
+HSM67VFX	H4008	metagenomics	24.0	18	Cincinnati	nonIBD		13.0	Female	White	No			14.0	9856185.0
+HSM67VFZ	H4008	metagenomics	26.0	19	Cincinnati	nonIBD		13.0	Female	White	No			14.0	14927168.0
+HSM67VG2_P	H4008	metagenomics	28.0	20	Cincinnati	nonIBD		13.0	Female	White	No			14.0	15527567.0
+HSM67VG6_P	H4008	metagenomics	32.0	22	Cincinnati	nonIBD		13.0	Female	White	No			14.0	11252583.0
+HSM67VG8	H4008	metagenomics	34.0	23	Cincinnati	nonIBD		13.0	Female	White	No			15.0	18484823.0
+CSM7CZ2F_P	H4008	metagenomics	36.0	25	Cincinnati	nonIBD		13.0	Female	White	No			13.0	10759472.0
+HSM7CZ2H	H4008	metagenomics	38.0	26	Cincinnati	nonIBD		13.0	Female	White	No			14.0	6353868.0
+HSM7CZ2J_P	H4008	metagenomics	40.0	27	Cincinnati	nonIBD		13.0	Female	White	No			14.0	4333572.0
+HSM7CZ2L_P	H4008	metagenomics	42.0	28	Cincinnati	nonIBD		13.0	Female	White	No			17.0	7946959.0
+HSM5MD82_P	H4009	metagenomics	0.0	4	Cincinnati	nonIBD		6.0	Female	White	No			0.0	17589864.0
+HSM5MD8P_P	H4009	metagenomics	1.0	5	Cincinnati	nonIBD		6.0	Female	White	No			11.0	11999328.0
+HSM5MD8N_P	H4009	metagenomics	3.0	6	Cincinnati	nonIBD		6.0	Female	White	No			14.0	25293963.0
+HSM5MD8L_P	H4009	metagenomics	5.0	7	Cincinnati	nonIBD		6.0	Female	White	No			14.0	20158407.0
+HSM5MD8B_P	H4009	metagenomics	7.0	8	Cincinnati	nonIBD		6.0	Female	White	No			14.0	23166836.0
+HSM5MD8D_P	H4009	metagenomics	9.0	9	Cincinnati	nonIBD		6.0	Female	White	No			15.0	12299635.0
+HSM6XRT8	H4009	metagenomics	11.0	11	Cincinnati	nonIBD		6.0	Female	White	No			13.0	9839797.0
+HSM6XRTA_P	H4009	metagenomics	13.0	12	Cincinnati	nonIBD		6.0	Female	White	No			14.0	7036043.0
+HSM6XRTC_P	H4009	metagenomics	15.0	13	Cincinnati	nonIBD		6.0	Female	White	No			14.0	8048210.0
+HSM6XRTE_P	H4009	metagenomics	17.0	14	Cincinnati	nonIBD		6.0	Female	White	No			15.0	13460154.0
+HSM6XRTG_P	H4009	metagenomics	19.0	15	Cincinnati	nonIBD		6.0	Female	White	No			14.0	18178364.0
+HSM6XRTG	H4009	metagenomics	19.0	15	Cincinnati	nonIBD		6.0	Female	White	No			14.0	12090034.0
+HSM67VGA_P	H4009	metagenomics	23.0	18	Cincinnati	nonIBD		6.0	Female	White	No			15.0	5613134.0
+HSM67VGA	H4009	metagenomics	23.0	18	Cincinnati	nonIBD		6.0	Female	White	No			15.0	6257809.0
+HSM67VGC	H4009	metagenomics	27.0	20	Cincinnati	nonIBD		6.0	Female	White	No			28.0	10772354.0
+HSM67VGE_P	H4009	metagenomics	29.0	21	Cincinnati	nonIBD		6.0	Female	White	No			13.0	16814342.0
+HSM67VGG	H4009	metagenomics	31.0	22	Cincinnati	nonIBD		6.0	Female	White	No			15.0	11439786.0
+HSM67VGI_P	H4009	metagenomics	33.0	23	Cincinnati	nonIBD		6.0	Female	White	No			13.0	1535178.0
+HSM67VGK	H4009	metagenomics	35.0	25	Cincinnati	nonIBD		6.0	Female	White	No			14.0	11073432.0
+HSM67VGK_TR	H4009	metagenomics	35.0	25	Cincinnati	nonIBD		6.0	Female	White	No			14.0	12130776.0
+HSM7CYYR_P	H4009	metagenomics	37.0	26	Cincinnati	nonIBD		6.0	Female	White	No			14.0	14693183.0
+HSM7CYYV_P	H4009	metagenomics	41.0	28	Cincinnati	nonIBD		6.0	Female	White	No			13.0	4551241.0
+HSM5MD87_P	H4010	metagenomics	0.0	4	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	0.0	14192930.0
+HSM5MD47_P	H4010	metagenomics	2.0	5	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	14.0	5498646.0
+HSM5MD44_P	H4010	metagenomics	4.0	6	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	17.0	5923905.0
+HSM5MD43_P	H4010	metagenomics	6.0	7	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	13.0	16715936.0
+HSM5MD43	H4010	metagenomics	6.0	7	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	13.0	12500366.0
+HSM5MD3Y	H4010	metagenomics	11.0	9	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	33.0	3072948.0
+HSM5MD41	H4010	metagenomics	14.0	12	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	22.0	14185240.0
+HSM6XRTM	H4010	metagenomics	22.0	16	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	14.0	7153480.0
+HSM6XRTQ	H4010	metagenomics	26.0	19	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	34.0	2493579.0
+HSM6XRTO	H4010	metagenomics	33.0	22	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	45.0	17488485.0
+HSM6XRTS	H4010	metagenomics	35.0	23	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	12.0	12537515.0
+HSM67VGY	H4010	metagenomics	36.0	25	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	8.0	15315397.0
+HSM67VH1	H4010	metagenomics	47.0	30	Cincinnati	UC		13.0	Male	Black or African American	No		13.0	29.0	10581353.0
+HSM5MD8J_P	H4011	metagenomics	0.0	4	Cincinnati	CD		7.0	Female	White	No		7.0	0.0	9357453.0
+HSM5MD8F_P	H4012	metagenomics	0.0	4	Cincinnati	CD		16.0	Female	White	No		16.0	0.0	9826580.0
+HSM5MD8H_P	H4013	metagenomics	0.0	4	Cincinnati	nonIBD		8.0	Male	More than one race	No			0.0	8312225.0
+HSM5MD6E_P	H4013	metagenomics	2.0	5	Cincinnati	nonIBD		8.0	Male	More than one race	Yes			19.0	26316121.0
+HSM5MD6I_P	H4013	metagenomics	5.0	7	Cincinnati	nonIBD		8.0	Male	More than one race	No			13.0	16936075.0
+HSM5MD6I	H4013	metagenomics	5.0	7	Cincinnati	nonIBD		8.0	Male	More than one race	No			13.0	16180523.0
+HSM5MD6K_P	H4013	metagenomics	7.0	8	Cincinnati	nonIBD		8.0	Male	More than one race	No			15.0	19325483.0
+HSM5MD6K	H4013	metagenomics	7.0	8	Cincinnati	nonIBD		8.0	Male	More than one race	No			15.0	11689514.0
+HSM5MD6M	H4013	metagenomics	9.0	9	Cincinnati	nonIBD		8.0	Male	More than one race	No			13.0	6304581.0
+HSM6XRRJ	H4013	metagenomics	15.0	13	Cincinnati	nonIBD		8.0	Male	More than one race	Yes			16.0	16145227.0
+HSM6XRVA	H4013	metagenomics	24.0	18	Cincinnati	nonIBD		8.0	Male	More than one race	No			10.0	9880611.0
+HSM6XRVC	H4013	metagenomics	25.0	19	Cincinnati	nonIBD		8.0	Male	More than one race	No			5.0	17247647.0
+HSM6XRVC_TR	H4013	metagenomics	25.0	19	Cincinnati	nonIBD		8.0	Male	More than one race	No			5.0	13128415.0
+HSM6XRVK	H4013	metagenomics	31.0	23	Cincinnati	nonIBD		8.0	Male	More than one race	No			15.0	9088498.0
+HSM7J4QZ	H4013	metagenomics	36.0	25	Cincinnati	nonIBD		8.0	Male	More than one race	No			33.0	10804767.0
+HSM7J4R2	H4013	metagenomics	41.0	28	Cincinnati	nonIBD		8.0	Male	More than one race	No			37.0	17189889.0
+HSM5MD3L_P	H4014	metagenomics	0.0	4	Cincinnati	CD		10.0	Female	White	No		10.0	0.0	3718178.0
+HSM5MD66	H4014	metagenomics	4.0	6	Cincinnati	CD		10.0	Female	White	No		10.0	28.0	4790863.0
+HSM5MD6A	H4014	metagenomics	8.0	8	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	7765825.0
+HSM5MD6A_TR	H4014	metagenomics	8.0	8	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	11481091.0
+HSM5MD6C	H4014	metagenomics	10.0	9	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	4510676.0
+HSM6XRRV	H4014	metagenomics	16.0	13	Cincinnati	CD		10.0	Female	White	No		10.0	16.0	6697708.0
+HSM6XRS2	H4014	metagenomics	23.0	16	Cincinnati	CD		10.0	Female	White	No		10.0	20.0	3078257.0
+HSM6XRVM	H4014	metagenomics	25.0	18	Cincinnati	CD		10.0	Female	White	No		10.0	13.0	5494415.0
+HSM6XRVO	H4014	metagenomics	27.0	19	Cincinnati	CD		10.0	Female	White	No		10.0	14.0	5686861.0
+HSM6XRVU	H4014	metagenomics	36.0	25	Cincinnati	CD		10.0	Female	White	No		10.0	31.0	11940739.0
+HSM6XRVW	H4014	metagenomics	38.0	26	Cincinnati	CD		10.0	Female	White	No		10.0	11.0	13175819.0
+HSM7J4QT	H4014	metagenomics	50.0	30	Cincinnati	CD		10.0	Female	White	No		10.0	31.0	3944003.0
+HSM5MD5X_P	H4015	metagenomics	0.0	4	Cincinnati	CD		15.0	Male	White	No		15.0	0.0	19877473.0
+HSM5MD62	H4015	metagenomics	2.0	5	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	15404321.0
+HSM5MD6Y	H4015	metagenomics	4.0	6	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	12610073.0
+HSM5MD71	H4015	metagenomics	6.0	7	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	6804760.0
+HSM5MD73	H4015	metagenomics	8.0	8	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	11153295.0
+HSM5MD75	H4015	metagenomics	11.0	9	Cincinnati	CD		15.0	Male	White	No		15.0	19.0	974861.0
+HSM6XRS4	H4015	metagenomics	12.0	11	Cincinnati	CD		15.0	Male	White	Yes		15.0	7.0	2469233.0
+HSM6XRS6	H4015	metagenomics	14.0	12	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	3747411.0
+HSM6XRS8	H4015	metagenomics	16.0	13	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	187078.0
+HSM6XRSE	H4015	metagenomics	22.0	16	Cincinnati	CD		15.0	Male	White	No		15.0	29.0	2837208.0
+HSM7CYZ5	H4015	metagenomics	24.0	18	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	11870251.0
+HSM7CYZ7	H4015	metagenomics	26.0	19	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	12423983.0
+HSM7CYZ9	H4015	metagenomics	28.0	20	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	5463019.0
+HSM7CYZB	H4015	metagenomics	30.0	21	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	3611138.0
+HSM7CYZD	H4015	metagenomics	32.0	22	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	1936712.0
+HSM7CYZF	H4015	metagenomics	34.0	23	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	2859713.0
+HSM7J4QB	H4015	metagenomics	36.0	25	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	3973175.0
+HSM7J4QD	H4015	metagenomics	38.0	26	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	718594.0
+HSM7J4QF	H4015	metagenomics	40.0	27	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	17278097.0
+HSM7J4QH	H4015	metagenomics	42.0	28	Cincinnati	CD		15.0	Male	White	No		15.0	16.0	4088357.0
+HSM7J4QJ	H4015	metagenomics	44.0	29	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	8522.0
+HSM7J4QL	H4015	metagenomics	46.0	30	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	6908770.0
+HSM5MD5Z_P	H4016	metagenomics	0.0	4	Cincinnati	nonIBD		10.0	Female	White	No			0.0	547146.0
+HSM5MD6O_P	H4016	metagenomics	2.0	5	Cincinnati	nonIBD		10.0	Female	White	No			20.0	8369939.0
+HSM5MD6Q	H4016	metagenomics	5.0	6	Cincinnati	nonIBD		10.0	Female	White	No			15.0	6823355.0
+HSM5MD6S_P	H4016	metagenomics	5.0	7	Cincinnati	nonIBD		10.0	Female	White	No			6.0	12507146.0
+HSM5MD6U_P	H4016	metagenomics	8.0	8	Cincinnati	nonIBD		10.0	Female	White	No			15.0	13536542.0
+HSM5MD6W	H4016	metagenomics	10.0	9	Cincinnati	nonIBD		10.0	Female	White	Yes			14.0	11984665.0
+HSM67VF3	H4016	metagenomics	15.0	13	Cincinnati	nonIBD		10.0	Female	White	No			7.0	16904253.0
+HSM7CYXE	H4016	metagenomics	24.0	18	Cincinnati	nonIBD		10.0	Female	White	No			16.0	11266688.0
+HSM7CYXG	H4016	metagenomics	26.0	19	Cincinnati	nonIBD		10.0	Female	White	No			12.0	9792112.0
+HSM7CYXI	H4016	metagenomics	27.0	20	Cincinnati	nonIBD		10.0	Female	White	No			13.0	2413772.0
+HSM7CYXO	H4016	metagenomics	34.0	23	Cincinnati	nonIBD		10.0	Female	White	Yes			15.0	12876812.0
+HSM7J4I3	H4016	metagenomics	35.0	25	Cincinnati	nonIBD		10.0	Female	White	No			13.0	18779325.0
+HSM7J4KO	H4016	metagenomics	38.0	26	Cincinnati	nonIBD		10.0	Female	White	No			17.0	10527376.0
+HSM7J4KQ	H4016	metagenomics	47.0	30	Cincinnati	nonIBD		10.0	Female	White	No			19.0	14400346.0
+HSM6XRQB_P	H4017	metagenomics	0.0	4	Cincinnati	CD		16.0	Female	White	Yes		16.0	0.0	20453579.0
+HSM6XRQB	H4017	metagenomics	0.0	4	Cincinnati	CD		16.0	Female	White	Yes		16.0	0.0	10590141.0
+HSM67VHK	H4017	metagenomics	2.0	5	Cincinnati	CD		16.0	Female	White	Yes		16.0	14.0	1358610.0
+HSM6XRQI	H4017	metagenomics	4.0	6	Cincinnati	CD		16.0	Female	White	Yes		16.0	14.0	2823476.0
+HSM6XRQK	H4017	metagenomics	5.0	7	Cincinnati	CD		16.0	Female	White	Yes		16.0	13.0	9734036.0
+HSM6XRQM	H4017	metagenomics	9.0	8	Cincinnati	CD		16.0	Female	White	No		16.0	22.0	14240758.0
+HSM6XRQO	H4017	metagenomics	11.0	9	Cincinnati	CD		16.0	Female	White	No		16.0	15.0	7567564.0
+HSM67VF9	H4017	metagenomics	13.0	11	Cincinnati	CD		16.0	Female	White	Yes		16.0	13.0	15684693.0
+HSM67VFD	H4017	metagenomics	19.0	14	Cincinnati	CD		16.0	Female	White	Yes		16.0	42.0	12216232.0
+HSM67VFF	H4017	metagenomics	21.0	15	Cincinnati	CD		16.0	Female	White	Yes		16.0	14.0	9051441.0
+HSM67VFH	H4017	metagenomics	23.0	16	Cincinnati	CD		16.0	Female	White	Yes		16.0	14.0	6567040.0
+HSM67VFJ	H4017	metagenomics	25.0	18	Cincinnati	CD		16.0	Female	White	Yes		16.0	15.0	12465126.0
+HSM7CYY3	H4017	metagenomics	26.0	19	Cincinnati	CD		16.0	Female	White	Yes		16.0	12.0	9592411.0
+HSM7CYY5	H4017	metagenomics	29.0	20	Cincinnati	CD		16.0	Female	White	No		16.0	15.0	8323595.0
+HSM7CYY7	H4017	metagenomics	30.0	21	Cincinnati	CD		16.0	Female	White	No		16.0	13.0	15081248.0
+HSM7CYYD	H4017	metagenomics	34.0	23	Cincinnati	CD		16.0	Female	White	No		16.0	28.0	16720131.0
+HSM7CYY9	H4017	metagenomics	36.0	25	Cincinnati	CD		16.0	Female	White	No		16.0	9.0	17805099.0
+HSM7CYYB	H4017	metagenomics	37.0	26	Cincinnati	CD		16.0	Female	White	Yes		16.0	12.0	6602463.0
+HSM6XRQC_P	H4018	metagenomics	0.0	4	Cincinnati	nonIBD		13.0	Female	White	No			0.0	2459699.0
+HSM6XRQS	H4018	metagenomics	4.0	6	Cincinnati	nonIBD		13.0	Female	White	No			14.0	10206731.0
+HSM6XRQU	H4018	metagenomics	6.0	7	Cincinnati	nonIBD		13.0	Female	White	No			15.0	13284535.0
+HSM6XRQW	H4018	metagenomics	8.0	8	Cincinnati	nonIBD		13.0	Female	White	No			14.0	10993415.0
+HSM6XRQY	H4018	metagenomics	10.0	9	Cincinnati	nonIBD		13.0	Female	White	No			19.0	8656003.0
+HSM67VFR	H4018	metagenomics	18.0	14	Cincinnati	nonIBD		13.0	Female	White	No			14.0	11703610.0
+HSM7CYYF	H4018	metagenomics	24.0	18	Cincinnati	nonIBD		13.0	Female	White	No			14.0	11992730.0
+HSM7CYYH	H4018	metagenomics	26.0	19	Cincinnati	nonIBD		13.0	Female	White	No			14.0	15068309.0
+HSM7CYYP	H4018	metagenomics	34.0	23	Cincinnati	nonIBD		13.0	Female	White	No			14.0	7250968.0
+HSM7J4LD	H4018	metagenomics	36.0	25	Cincinnati	nonIBD		13.0	Female	White	No			15.0	14440610.0
+HSM7J4LF	H4018	metagenomics	38.0	26	Cincinnati	nonIBD		13.0	Female	White	No			13.0	9318082.0
+HSM7J4LH	H4018	metagenomics	40.0	27	Cincinnati	nonIBD		13.0	Female	White	No			14.0	2522.0
+HSM7J4LN	H4018	metagenomics	46.0	30	Cincinnati	nonIBD		13.0	Female	White	Yes			14.0	13770999.0
+HSM6XRQE_P	H4019	metagenomics	0.0	4	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	0.0	8264797.0
+HSM6XRR5	H4019	metagenomics	2.0	5	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	3415124.0
+HSM6XRR7	H4019	metagenomics	4.0	6	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	7135469.0
+HSM6XRR9	H4019	metagenomics	6.0	7	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	15.0	1176.0
+HSM6XRRB	H4019	metagenomics	9.0	8	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	20.0	15688766.0
+HSM6XRRD	H4019	metagenomics	10.0	9	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	14781295.0
+HSM6XRUX	H4019	metagenomics	12.0	11	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	8253965.0
+HSM6XRUZ	H4019	metagenomics	14.0	12	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	4196479.0
+HSM6XRV2	H4019	metagenomics	16.0	13	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	3561086.0
+HSM6XRV4	H4019	metagenomics	18.0	14	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	12864911.0
+HSM6XRV6	H4019	metagenomics	20.0	15	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	16286620.0
+HSM6XRV8	H4019	metagenomics	22.0	16	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	15.0	13817528.0
+HSM7J4PC	H4019	metagenomics	24.0	18	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	13.0	3562116.0
+HSM7J4PE	H4019	metagenomics	28.0	19	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	28.0	6637483.0
+HSM7J4PG	H4019	metagenomics	29.0	20	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	12147907.0
+HSM7J4PI	H4019	metagenomics	31.0	21	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	15.0	6347335.0
+HSM7J4PK	H4019	metagenomics	33.0	22	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	256241.0
+HSM7J4PM	H4019	metagenomics	36.0	23	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	20.0	8179108.0
+HSM7J4M4	H4019	metagenomics	37.0	25	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	5824234.0
+HSM7J4M6	H4019	metagenomics	38.0	26	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	6565927.0
+HSM7J4M8	H4019	metagenomics	40.0	27	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	15.0	11662024.0
+HSM7J4MA	H4019	metagenomics	43.0	28	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	20.0	13440896.0
+HSM7J4MC	H4019	metagenomics	45.0	29	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	14.0	12968093.0
+HSM7J4ME	H4019	metagenomics	46.0	30	Cincinnati	UC		11.0	Female	Black or African American	No		11.0	7.0	12841605.0
+HSM6XRR3	H4020	metagenomics	0.0	4	Cincinnati	CD		13.0	Male	White	No		13.0	0.0	12349955.0
+HSM67VCX_P	H4020	metagenomics	2.0	5	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	12063515.0
+HSM67VCZ	H4020	metagenomics	4.0	6	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	10834802.0
+HSM67VD2	H4020	metagenomics	6.0	7	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	18998684.0
+HSM67VD4	H4020	metagenomics	8.0	8	Cincinnati	CD		13.0	Male	White	No		13.0	16.0	12331290.0
+HSM67VD6	H4020	metagenomics	10.0	9	Cincinnati	CD		13.0	Male	White	No		13.0	12.0	11253783.0
+HSM67VHB	H4020	metagenomics	13.0	11	Cincinnati	CD		13.0	Male	White	No		13.0	21.0	12062829.0
+HSM67VHD	H4020	metagenomics	14.0	12	Cincinnati	CD		13.0	Male	White	No		13.0	8.0	8723510.0
+HSM67VHF	H4020	metagenomics	16.0	13	Cincinnati	CD		13.0	Male	White	No		13.0	13.0	14112482.0
+HSM67VHH	H4020	metagenomics	18.0	14	Cincinnati	CD		13.0	Male	White	No		13.0	17.0	5483222.0
+HSM67VHJ	H4020	metagenomics	20.0	15	Cincinnati	CD		13.0	Male	White	No		13.0	13.0	19733683.0
+HSM6XRUV	H4020	metagenomics	22.0	16	Cincinnati	CD		13.0	Male	White	No		13.0	12.0	16559344.0
+HSM7J4PO	H4020	metagenomics	24.0	18	Cincinnati	CD		13.0	Male	White	No		13.0	16.0	11770258.0
+HSM7J4PQ	H4020	metagenomics	26.0	19	Cincinnati	CD		13.0	Male	White	No		13.0	18.0	13573453.0
+HSM7J4PS	H4020	metagenomics	28.0	20	Cincinnati	CD		13.0	Male	White	No		13.0	8.0	12876696.0
+HSM7J4PU	H4020	metagenomics	30.0	21	Cincinnati	CD		13.0	Male	White	No		13.0	15.0	5243148.0
+HSM7J4PW	H4020	metagenomics	32.0	22	Cincinnati	CD		13.0	Male	White	No		13.0	16.0	9167170.0
+HSM7J4PY	H4020	metagenomics	35.0	23	Cincinnati	CD		13.0	Male	White	No		13.0	19.0	10429937.0
+HSM7J4IO	H4020	metagenomics	37.0	25	Cincinnati	CD		13.0	Male	White	No		13.0	13.0	9126017.0
+HSM7J4IP	H4020	metagenomics	38.0	26	Cincinnati	CD		13.0	Male	White	No		13.0	8.0	11035186.0
+HSM7J4IQ	H4020	metagenomics	40.0	27	Cincinnati	CD		13.0	Male	White	No		13.0	16.0	13974774.0
+HSM7J4IR	H4020	metagenomics	42.0	28	Cincinnati	CD		13.0	Male	White	No		13.0	11.0	13399787.0
+HSM7J4IS	H4020	metagenomics	44.0	29	Cincinnati	CD		13.0	Male	White	No		13.0	14.0	10574061.0
+HSM67VDX_P	H4022	metagenomics	0.0	4	Cincinnati	nonIBD		9.0	Female	White	No			0.0	16676857.0
+HSM67VEO	H4022	metagenomics	2.0	5	Cincinnati	nonIBD		9.0	Female	White	No			15.0	13063009.0
+HSM67VEQ	H4022	metagenomics	4.0	6	Cincinnati	nonIBD		9.0	Female	White	No			13.0	8976123.0
+HSM67VES	H4022	metagenomics	6.0	7	Cincinnati	nonIBD		9.0	Female	White	No			14.0	16980669.0
+HSM67VEU	H4022	metagenomics	8.0	8	Cincinnati	nonIBD		9.0	Female	White	No			14.0	14646639.0
+HSM67VEW	H4022	metagenomics	10.0	9	Cincinnati	nonIBD		9.0	Female	White	No			14.0	7267662.0
+HSM7CYZJ	H4022	metagenomics	14.0	12	Cincinnati	nonIBD		9.0	Female	White	No			15.0	10923180.0
+HSM7CYZL	H4022	metagenomics	16.0	13	Cincinnati	nonIBD		9.0	Female	White	No			13.0	9854870.0
+HSM7CYZR	H4022	metagenomics	22.0	16	Cincinnati	nonIBD		9.0	Female	White	No			15.0	13992680.0
+HSM7J4RE	H4022	metagenomics	26.0	19	Cincinnati	nonIBD		9.0	Female	White	No			14.0	10672395.0
+HSM7J4G1	H4022	metagenomics	28.0	20	Cincinnati	nonIBD		9.0	Female	White	No			16.0	8439380.0
+HSM7J4G8	H4022	metagenomics	34.0	23	Cincinnati	nonIBD		9.0	Female	White	No			14.0	9618991.0
+HSM7J4IU	H4022	metagenomics	36.0	25	Cincinnati	nonIBD		9.0	Female	White	No			14.0	8942491.0
+HSM7J4IW	H4022	metagenomics	38.0	26	Cincinnati	nonIBD		9.0	Female	White	No			15.0	7615060.0
+HSM67VDR_P	H4023	metagenomics	0.0	4	Cincinnati	nonIBD		16.0	Male	White	No			0.0	10713263.0
+HSM6XRUL	H4023	metagenomics	1.0	5	Cincinnati	nonIBD		16.0	Male	White	No			11.0	12563320.0
+HSM6XRUN	H4023	metagenomics	3.0	6	Cincinnati	nonIBD		16.0	Male	White	No			14.0	12244288.0
+HSM6XRUR	H4023	metagenomics	7.0	8	Cincinnati	nonIBD		16.0	Male	White	No			28.0	15410076.0
+HSM6XRQ8	H4023	metagenomics	9.0	9	Cincinnati	nonIBD		16.0	Male	White	No			14.0	15117987.0
+HSM7CZ16	H4023	metagenomics	11.0	11	Cincinnati	nonIBD		16.0	Male	White	No			16.0	6392758.0
+HSM7CZ18	H4023	metagenomics	13.0	12	Cincinnati	nonIBD		16.0	Male	White	No			13.0	5635830.0
+HSM7CZ1A	H4023	metagenomics	15.0	13	Cincinnati	nonIBD		16.0	Male	White	No			14.0	20086639.0
+HSM7CZ1C	H4023	metagenomics	17.0	14	Cincinnati	nonIBD		16.0	Male	White	No			14.0	17357857.0
+HSM7CZ1E	H4023	metagenomics	19.0	15	Cincinnati	nonIBD		16.0	Male	White	No			14.0	13821849.0
+HSM7CZ1G	H4023	metagenomics	21.0	16	Cincinnati	nonIBD		16.0	Male	White	No			14.0	9832517.0
+HSM7J4HA	H4023	metagenomics	23.0	18	Cincinnati	nonIBD		16.0	Male	White	No			13.0	8028972.0
+HSM7J4HC	H4023	metagenomics	24.0	19	Cincinnati	nonIBD		16.0	Male	White	No			7.0	14390429.0
+HSM7J4HE	H4023	metagenomics	25.0	20	Cincinnati	nonIBD		16.0	Male	White	No			7.0	13268015.0
+HSM7J4HG	H4023	metagenomics	29.0	21	Cincinnati	nonIBD		16.0	Male	White	No			28.0	6349040.0
+HSM7J4HI	H4023	metagenomics	31.0	22	Cincinnati	nonIBD		16.0	Male	White	No			14.0	14150156.0
+HSM7J4HK	H4023	metagenomics	33.0	23	Cincinnati	nonIBD		16.0	Male	White	No			15.0	9233816.0
+HSM7J4KC	H4023	metagenomics	35.0	25	Cincinnati	nonIBD		16.0	Male	White	No			15.0	15183983.0
+HSM7J4KG	H4023	metagenomics	39.0	27	Cincinnati	nonIBD		16.0	Male	White	No			13.0	7425164.0
+HSM7J4KI	H4023	metagenomics	41.0	28	Cincinnati	nonIBD		16.0	Male	White	No			15.0	12371155.0
+HSM7J4KK	H4023	metagenomics	43.0	29	Cincinnati	nonIBD		16.0	Male	White	No			14.0	18120340.0
+HSM7J4KM	H4023	metagenomics	45.0	30	Cincinnati	nonIBD		16.0	Male	White	No			14.0	10525734.0
+HSM67VDT_P	H4024	metagenomics	0.0	4	Cincinnati	nonIBD		11.0	Male	White	No			0.0	15649988.0
+HSM67VDT	H4024	metagenomics	0.0	4	Cincinnati	nonIBD		11.0	Male	White	No			0.0	15307557.0
+HSM67VI3	H4024	metagenomics	2.0	5	Cincinnati	nonIBD		11.0	Male	White	No			14.0	13121552.0
+HSM67VI5	H4024	metagenomics	3.0	6	Cincinnati	nonIBD		11.0	Male	White	No			13.0	14885497.0
+HSM67VI7	H4024	metagenomics	6.0	7	Cincinnati	nonIBD		11.0	Male	White	No			21.0	11385678.0
+HSM67VI9	H4024	metagenomics	7.0	8	Cincinnati	nonIBD		11.0	Male	White	Yes			7.0	20288788.0
+HSM67VIB	H4024	metagenomics	9.0	9	Cincinnati	nonIBD		11.0	Male	White	Yes			14.0	16051294.0
+HSM7CZ24	H4024	metagenomics	12.0	11	Cincinnati	nonIBD		11.0	Male	White	No			17.0	9615570.0
+HSM7CZ26	H4024	metagenomics	14.0	12	Cincinnati	nonIBD		11.0	Male	White	No			13.0	12758807.0
+HSM7CZ28	H4024	metagenomics	15.0	13	Cincinnati	nonIBD		11.0	Male	White	No			12.0	13150127.0
+HSM7CZ2A	H4024	metagenomics	18.0	14	Cincinnati	nonIBD		11.0	Male	White	No			16.0	9369441.0
+HSM7CZ2E	H4024	metagenomics	21.0	15	Cincinnati	nonIBD		11.0	Male	White	No			26.0	11486231.0
+HSM7J4HW	H4024	metagenomics	24.0	18	Cincinnati	nonIBD		11.0	Male	White	No			15.0	11636357.0
+HSM7J4HY	H4024	metagenomics	25.0	19	Cincinnati	nonIBD		11.0	Male	White	No			13.0	15349082.0
+HSM7J4I5	H4024	metagenomics	29.0	21	Cincinnati	nonIBD		11.0	Male	White	No			28.0	10492470.0
+HSM7J4I7	H4024	metagenomics	32.0	22	Cincinnati	nonIBD		11.0	Male	White	No			15.0	9847418.0
+HSM7J4I9	H4024	metagenomics	34.0	23	Cincinnati	nonIBD		11.0	Male	White	No			19.0	8498056.0
+HSM7J4O1	H4024	metagenomics	38.0	25	Cincinnati	nonIBD		11.0	Male	White	No			28.0	15048360.0
+HSM7J4NY	H4024	metagenomics	39.0	26	Cincinnati	nonIBD		11.0	Male	White	No			4.0	13815596.0
+HSM7J4O3	H4024	metagenomics	40.0	27	Cincinnati	nonIBD		11.0	Male	White	No			5.0	15271553.0
+HSM7J4O5	H4024	metagenomics	42.0	28	Cincinnati	nonIBD		11.0	Male	White	No			19.0	12639266.0
+HSM7J4O7	H4024	metagenomics	44.0	29	Cincinnati	nonIBD		11.0	Male	White	No			10.0	21529693.0
+HSM7J4O9	H4024	metagenomics	46.0	30	Cincinnati	nonIBD		11.0	Male	White	No			13.0	17636992.0
+HSM7CZ1T_P	H4027	metagenomics	2.0	5	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	16353180.0
+HSM7CZ1V	H4027	metagenomics	3.0	6	Cincinnati	UC		15.0	Male	White	No		15.0	13.0	20224822.0
+HSM7CZ1Z	H4027	metagenomics	7.0	8	Cincinnati	UC		15.0	Male	White	No		15.0	13.0	13113792.0
+HSM7CZ22	H4027	metagenomics	10.0	9	Cincinnati	UC		15.0	Male	White	No		15.0	15.0	7518889.0
+HSM7J4GP	H4027	metagenomics	15.0	13	Cincinnati	UC		15.0	Male	White	No		15.0	13.0	14459980.0
+HSM7J4GR	H4027	metagenomics	17.0	14	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	13462231.0
+HSM7J4NC	H4027	metagenomics	24.0	18	Cincinnati	UC		15.0	Male	White	No		15.0	20.0	9604725.0
+HSM7J4NE	H4027	metagenomics	25.0	19	Cincinnati	UC		15.0	Male	White	No		15.0	7.0	7657083.0
+HSM7J4NM	H4027	metagenomics	33.0	23	Cincinnati	UC		15.0	Male	White	No		15.0	13.0	14142146.0
+HSMA33O1	H4027	metagenomics	35.0	25	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	2771250.0
+HSMA33O3	H4027	metagenomics	37.0	26	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	1693756.0
+HSM67VID	H4028	metagenomics	1.0	5	Cincinnati	CD		13.0	Female	White	No		13.0	13.0	6047043.0
+HSM67VIF	H4028	metagenomics	3.0	6	Cincinnati	CD		13.0	Female	White	No		13.0	13.0	7291844.0
+HSM67VIJ_P	H4028	metagenomics	8.0	8	Cincinnati	CD		13.0	Female	White	No		13.0	11.0	17312257.0
+HSM67VIL	H4028	metagenomics	9.0	9	Cincinnati	CD		13.0	Female	White	No		13.0	11.0	13179061.0
+HSM7J4GD	H4028	metagenomics	15.0	13	Cincinnati	CD		13.0	Female	White	No		13.0	13.0	13835956.0
+HSM7J4MY	H4028	metagenomics	24.0	18	Cincinnati	CD		13.0	Female	White	No		13.0	14.0	14020076.0
+HSM7J4N4	H4028	metagenomics	28.0	20	Cincinnati	CD		13.0	Female	White	No		13.0	31.0	10139752.0
+HSM7J4N6	H4028	metagenomics	32.0	21	Cincinnati	CD		13.0	Female	White	No		13.0	24.0	14898819.0
+HSM7J4N8	H4028	metagenomics	33.0	22	Cincinnati	CD		13.0	Female	White	No		13.0	7.0	14798724.0
+HSM7J4NA	H4028	metagenomics	34.0	23	Cincinnati	CD		13.0	Female	White	No		13.0	7.0	10565043.0
+HSM7CYWS_P	H4030	metagenomics	0.0	4	Cincinnati	CD		16.0	Male	White	Yes		16.0	0.0	6723822.0
+HSM7CZ2Z	H4030	metagenomics	1.0	5	Cincinnati	CD		16.0	Male	White	Yes		16.0	13.0	7175423.0
+HSM7CZ32	H4030	metagenomics	4.0	6	Cincinnati	CD		16.0	Male	White	No		16.0	17.0	8722919.0
+HSM7CZ36	H4030	metagenomics	8.0	8	Cincinnati	CD		16.0	Male	White	No		16.0	14.0	12038080.0
+HSM7CZ38	H4030	metagenomics	9.0	9	Cincinnati	CD		16.0	Male	White	No		16.0	13.0	14508227.0
+HSM7J4L5	H4030	metagenomics	16.0	13	Cincinnati	CD		16.0	Male	White	No		16.0	15.0	12979706.0
+HSM7J4L9	H4030	metagenomics	19.0	15	Cincinnati	CD		16.0	Male	White	No		16.0	7.0	12230143.0
+HSM7J4ON	H4030	metagenomics	24.0	18	Cincinnati	CD		16.0	Male	White	No		16.0	7.0	10214400.0
+HSM7J4OP	H4030	metagenomics	26.0	19	Cincinnati	CD		16.0	Male	White	No		16.0	14.0	7646401.0
+HSM7J4OT	H4030	metagenomics	31.0	21	Cincinnati	CD		16.0	Male	White	No		16.0	15.0	11821500.0
+HSM7J4OV	H4030	metagenomics	31.0	22	Cincinnati	CD		16.0	Male	White	No		16.0	5.0	7690608.0
+HSM7J4OX	H4030	metagenomics	35.0	23	Cincinnati	CD		16.0	Male	White	No		16.0	27.0	14351362.0
+HSMA33JZ	H4030	metagenomics	37.0	25	Cincinnati	CD		16.0	Male	White	No		16.0	9.0	707976.0
+HSM7CZ2V_P	H4031	metagenomics	0.0	4	Cincinnati	CD		12.0	Male	White	No		12.0	0.0	13826024.0
+HSM7CZ3A	H4031	metagenomics	2.0	5	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	13274882.0
+HSM7CZ3C	H4031	metagenomics	4.0	6	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	11701393.0
+HSM7CZ3E	H4031	metagenomics	6.0	7	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	9767072.0
+HSM7CZ3G	H4031	metagenomics	8.0	8	Cincinnati	CD		12.0	Male	White	No		12.0	13.0	9272335.0
+HSM7J4PA	H4031	metagenomics	10.0	9	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	8696598.0
+HSM7J4MK	H4031	metagenomics	16.0	13	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	10785520.0
+HSM7J4OB	H4031	metagenomics	24.0	18	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	13851988.0
+HSM7J4OE	H4031	metagenomics	26.0	19	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	14565544.0
+HSM7J4OL	H4031	metagenomics	35.0	23	Cincinnati	CD		12.0	Male	White	No		12.0	18.0	23154366.0
+HSMA33JB	H4031	metagenomics	36.0	25	Cincinnati	CD		12.0	Male	White	No		12.0	7.0	19184571.0
+HSMA33JD	H4031	metagenomics	38.0	26	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	10737528.0
+HSM7J4Q1	H4032	metagenomics	1.0	5	Cincinnati	CD		12.0	Male	White	No		12.0	13.0	14916483.0
+HSM7J4Q3_P	H4032	metagenomics	4.0	6	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	13509055.0
+HSM7J4Q7	H4032	metagenomics	7.0	8	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	11768659.0
+HSM7J4Q9	H4032	metagenomics	10.0	9	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	14688449.0
+HSM7J4MS	H4032	metagenomics	12.0	11	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	10896310.0
+HSM7J4MW	H4032	metagenomics	16.0	13	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	11206541.0
+HSM7J4IC	H4032	metagenomics	18.0	14	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	14615363.0
+HSM7J4OZ	H4032	metagenomics	23.0	18	Cincinnati	CD		12.0	Male	White	No		12.0	13.0	5948323.0
+HSM7J4P2	H4032	metagenomics	27.0	19	Cincinnati	CD		12.0	Male	White	No		12.0	22.0	19267233.0
+HSMA33MV	H4032	metagenomics	34.0	23	Cincinnati	CD		12.0	Male	White	No		12.0	20.0	13942581.0
+HSMA33JN	H4032	metagenomics	35.0	25	Cincinnati	CD		12.0	Male	White	No		12.0	8.0	15110108.0
+HSMA33JP	H4032	metagenomics	37.0	26	Cincinnati	CD		12.0	Male	White	No		12.0	14.0	19442231.0
+HSMA33JR	H4032	metagenomics	40.0	27	Cincinnati	CD		12.0	Male	White	No		12.0	15.0	12791224.0
+HSM7CZ2X_P	H4035	metagenomics	0.0	4	Cincinnati	UC		16.0	Male	White	No		16.0	0.0	10190933.0
+HSM7J4HM	H4035	metagenomics	2.0	5	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	10932463.0
+HSM7J4HO	H4035	metagenomics	4.0	6	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	10515892.0
+HSM7J4HQ	H4035	metagenomics	6.0	7	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	9308837.0
+HSM7J4HS	H4035	metagenomics	8.0	8	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	2565286.0
+HSM7J4HU	H4035	metagenomics	10.0	9	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	2377807.0
+HSM7J4JZ	H4035	metagenomics	12.0	11	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	1085628.0
+HSM7J4K2	H4035	metagenomics	15.0	12	Cincinnati	UC		16.0	Male	White	No		16.0	21.0	7226887.0
+HSM7J4K4	H4035	metagenomics	16.0	13	Cincinnati	UC		16.0	Male	White	No		16.0	7.0	355331.0
+HSM7J4K6	H4035	metagenomics	18.0	14	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	3168885.0
+HSM7J4K8	H4035	metagenomics	20.0	15	Cincinnati	UC		16.0	Male	White	No		16.0	15.0	2778564.0
+HSM7J4KA	H4035	metagenomics	22.0	16	Cincinnati	UC		16.0	Male	White	No		16.0	13.0	297656.0
+HSMA33OP	H4035	metagenomics	24.0	18	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	747950.0
+HSMA33OR	H4035	metagenomics	26.0	19	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	1575344.0
+HSMA33OT	H4035	metagenomics	28.0	20	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	1076581.0
+HSMA33OV	H4035	metagenomics	30.0	21	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	13298124.0
+HSMA33OX	H4035	metagenomics	32.0	22	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	7913141.0
+HSMA33OZ	H4035	metagenomics	34.0	23	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	17216043.0
+HSMA33MA	H4035	metagenomics	37.0	25	Cincinnati	UC		16.0	Male	White	No		16.0	21.0	6406050.0
+HSMA33MC	H4035	metagenomics	38.0	26	Cincinnati	UC		16.0	Male	White	Yes		16.0	7.0	2606768.0
+HSMA33ME	H4035	metagenomics	40.0	27	Cincinnati	UC		16.0	Male	White	Yes		16.0	14.0	1380481.0
+HSMA33MG	H4035	metagenomics	42.0	28	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	1091349.0
+HSMA33MI	H4035	metagenomics	44.0	29	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	495864.0
+HSMA33MK	H4035	metagenomics	46.0	30	Cincinnati	UC		16.0	Male	White	No		16.0	14.0	904471.0
+HSM7J4J7	H4038	metagenomics	2.0	5	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	12666841.0
+HSM7J4J9	H4038	metagenomics	4.0	6	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	10655262.0
+HSM7J4JD	H4038	metagenomics	8.0	8	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	13365293.0
+HSM7J4JF	H4038	metagenomics	10.0	9	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	15646868.0
+HSMA33NA	H4038	metagenomics	14.0	12	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	13106647.0
+HSMA33NC	H4038	metagenomics	16.0	13	Cincinnati	CD		15.0	Male	White	Yes		15.0	15.0	13188455.0
+HSMA33NG_P	H4038	metagenomics	20.0	15	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	13105194.0
+HSMA33KE	H4038	metagenomics	24.0	18	Cincinnati	CD		15.0	Male	White	No		15.0	12.0	10869291.0
+HSMA33KM	H4038	metagenomics	34.0	23	Cincinnati	CD		15.0	Male	White	No		15.0	15.0	12289543.0
+HSMA33KO	H4038	metagenomics	36.0	25	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	9562210.0
+HSMA33PX	H4038	metagenomics	38.0	26	Cincinnati	CD		15.0	Male	White	No		15.0	14.0	11131994.0
+HSMA33PZ	H4038	metagenomics	41.0	27	Cincinnati	CD		15.0	Male	White	Yes		15.0	20.0	16776657.0
+HSMA33Q6	H4038	metagenomics	48.0	30	Cincinnati	CD		15.0	Male	White	No		15.0	13.0	11039915.0
+HSM7J4LP	H4039	metagenomics	0.0	4	Cincinnati	CD		12.0	Female	White	Yes		12.0	0.0	201473.0
+HSM7J4JH	H4039	metagenomics	2.0	5	Cincinnati	CD		12.0	Female	White	Yes		12.0	15.0	5429628.0
+HSM7J4JJ	H4039	metagenomics	4.0	6	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	13354597.0
+HSM7J4JN	H4039	metagenomics	8.0	8	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	5823381.0
+HSM7J4JP	H4039	metagenomics	10.0	9	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	9891418.0
+HSMA33NO	H4039	metagenomics	16.0	13	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	13994575.0
+HSMA33NQ	H4039	metagenomics	18.0	14	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	6682428.0
+HSMA33KQ	H4039	metagenomics	24.0	18	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	6753788.0
+HSMA33KS	H4039	metagenomics	26.0	19	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	13211670.0
+HSMA33KU	H4039	metagenomics	29.0	20	Cincinnati	CD		12.0	Female	White	No		12.0	21.0	11835019.0
+HSMA33L1	H4039	metagenomics	34.0	23	Cincinnati	CD		12.0	Female	White	No		12.0	13.0	10097398.0
+HSMA33PL	H4039	metagenomics	36.0	25	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	10346691.0
+HSMA33PN	H4039	metagenomics	38.0	26	Cincinnati	CD		12.0	Female	White	No		12.0	14.0	12354902.0
+HSM7J4JT_P	H4040	metagenomics	0.0	4	Cincinnati	UC		17.0	Female	White	No		13.0	0.0	18156804.0
+HSM7J4NO	H4040	metagenomics	2.0	5	Cincinnati	UC		17.0	Female	White	No		13.0	19.0	19098642.0
+HSM7J4NS	H4040	metagenomics	7.0	7	Cincinnati	UC		17.0	Female	White	No		13.0	14.0	14408922.0
+HSM7J4NU	H4040	metagenomics	9.0	8	Cincinnati	UC		17.0	Female	White	No		13.0	20.0	15833273.0
+HSMA33OD	H4040	metagenomics	16.0	13	Cincinnati	UC		17.0	Female	White	No		13.0	8.0	12621529.0
+HSMA33OJ	H4040	metagenomics	22.0	18	Cincinnati	UC		17.0	Female	White	No		13.0	12.0	15904735.0
+HSMA33OL	H4040	metagenomics	26.0	19	Cincinnati	UC		17.0	Female	White	No		13.0	22.0	14850127.0
+HSMA33LX	H4040	metagenomics	34.0	23	Cincinnati	UC		17.0	Female	White	No		13.0	57.0	16115545.0
+HSMA33LZ	H4040	metagenomics	37.0	25	Cincinnati	UC		17.0	Female	White	No		13.0	20.0	16962394.0
+HSMA33M2	H4040	metagenomics	38.0	26	Cincinnati	UC		17.0	Female	White	No		13.0	7.0	9505963.0
+HSMA33M8	H4040	metagenomics	44.0	29	Cincinnati	UC		17.0	Female	White	No		13.0	19.0	12497910.0
+HSM7J4JV_P	H4042	metagenomics	0.0	4	Cincinnati	UC		15.0	Male	White	Yes		15.0	0.0	7664448.0
+HSMA33MX	H4042	metagenomics	2.0	5	Cincinnati	UC		15.0	Male	White	No		15.0	17.0	213433.0
+HSMA33MZ	H4042	metagenomics	4.0	6	Cincinnati	UC		15.0	Male	White	No		15.0	14.0	7618149.0
+HSMA33N4	H4042	metagenomics	8.0	8	Cincinnati	UC		15.0	Male	White	No		15.0	8.0	195363.0
+HSMA33IO	H4042	metagenomics	16.0	13	Cincinnati	UC		15.0	Male	White	No		15.0	41.0	129901.0
+HSMA33IS	H4042	metagenomics	25.0	18	Cincinnati	UC		15.0	Male	White	No		15.0	31.0	1931688.0
+HSMA33RD	H4042	metagenomics	36.0	23	Cincinnati	UC		15.0	Male	White	No		15.0	28.0	15211153.0
+HSMA33RF	H4042	metagenomics	39.0	26	Cincinnati	UC		15.0	Male	White	No		15.0	21.0	8089018.0
+HSMA33IE	H4043	metagenomics	2.0	5	Cincinnati	CD		14.0	Female	White	No		14.0	14.0	8404210.0
+HSMA33IG	H4043	metagenomics	4.0	6	Cincinnati	CD		14.0	Female	White	No		14.0	15.0	10332792.0
+HSMA33IK	H4043	metagenomics	8.0	8	Cincinnati	CD		14.0	Female	White	No		14.0	14.0	9933722.0
+HSMA33LP	H4043	metagenomics	16.0	13	Cincinnati	CD		14.0	Female	White	No		14.0	8.0	15872061.0
+HSMA33QY	H4043	metagenomics	25.0	16	Cincinnati	CD		14.0	Female	White	No		14.0	21.0	6582004.0
+HSMA33R1	H4043	metagenomics	26.0	18	Cincinnati	CD		14.0	Female	White	No		14.0	7.0	13133187.0
+HSMA33R5	H4043	metagenomics	30.0	21	Cincinnati	CD		14.0	Female	White	No		14.0	18.0	14055123.0
+HSMA33R7	H4043	metagenomics	33.0	22	Cincinnati	CD		14.0	Female	White	No		14.0	20.0	8556180.0
+HSMA33R9	H4043	metagenomics	35.0	25	Cincinnati	CD		14.0	Female	White	No		14.0	16.0	5614559.0
+HSMA33S4	H4043	metagenomics	38.0	26	Cincinnati	CD		14.0	Female	White	No		14.0	21.0	9016669.0
+HSMA33NW	H4044	metagenomics	0.0	4	Cincinnati	UC		16.0	Male	White	No		16.0	0.0	9290162.0
+HSMA33P2_P	H4044	metagenomics	2.0	5	Cincinnati	UC		16.0	Male	White	No		16.0	20.0	14815734.0
+HSMA33P6	H4044	metagenomics	6.0	7	Cincinnati	UC		16.0	Male	White	No		16.0	24.0	10189134.0
+HSMA33IA	H4044	metagenomics	6.0	8	Cincinnati	UC		16.0	Male	White	No		16.0	4.0	17280649.0
+HSMA33IC	H4044	metagenomics	8.0	9	Cincinnati	UC		16.0	Male	White	No		16.0	10.0	14231082.0
+HSMA33LB	H4044	metagenomics	16.0	13	Cincinnati	UC		16.0	Male	White	No		16.0	26.0	1725829.0
+HSMA33LH	H4044	metagenomics	23.0	16	Cincinnati	UC		16.0	Male	White	No		16.0	15.0	3781297.0
+HSMA33LH_TR	H4044	metagenomics	23.0	16	Cincinnati	UC		16.0	Male	White	No		16.0	15.0	7815959.0
+HSMA33LJ	H4044	metagenomics	24.0	18	Cincinnati	UC		16.0	Male	White	No		16.0	11.0	11202531.0
+HSMA33RR	H4044	metagenomics	28.0	20	Cincinnati	UC		16.0	Male	White	No		16.0	13.0	2449780.0
+HSMA33RT	H4044	metagenomics	38.0	26	Cincinnati	UC		16.0	Male	White	No		16.0	69.0	12661030.0
+HSMA33RX	H4044	metagenomics	45.0	27	Cincinnati	UC		16.0	Male	White	No		16.0	45.0	18775617.0
+HSMA33RX_TR	H4044	metagenomics	45.0	27	Cincinnati	UC		16.0	Male	White	No		16.0	45.0	13529188.0
+HSMA33NY	H4045	metagenomics	0.0	4	Cincinnati	nonIBD		14.0	Female	White	No			0.0	10499204.0
+HSMA33J1_P	H4045	metagenomics	1.0	5	Cincinnati	nonIBD		14.0	Female	White	No			11.0	9511098.0
+HSMA33J3	H4045	metagenomics	3.0	6	Cincinnati	nonIBD		14.0	Female	White	No			15.0	18002612.0
+HSMA33J5	H4045	metagenomics	5.0	7	Cincinnati	nonIBD		14.0	Female	White	No			15.0	13917542.0
+HSMA33J7	H4045	metagenomics	7.0	8	Cincinnati	nonIBD		14.0	Female	White	No			12.0	9794393.0
+HSMA33J9	H4045	metagenomics	10.0	9	Cincinnati	nonIBD		14.0	Female	White	No			23.0	10143866.0
+HSMA33MS	H4045	metagenomics	16.0	13	Cincinnati	nonIBD		14.0	Female	White	No			17.0	13819974.0
+HSMA33QM	H4045	metagenomics	23.0	18	Cincinnati	nonIBD		14.0	Female	White	No			11.0	14368372.0
+HSMA33QO	H4045	metagenomics	25.0	19	Cincinnati	nonIBD		14.0	Female	White	No			17.0	15278706.0
+HSMA33SE	H4045	metagenomics	33.0	23	Cincinnati	nonIBD		14.0	Female	White	No			12.0	15224233.0
+HSMA33SG	H4045	metagenomics	35.0	25	Cincinnati	nonIBD		14.0	Female	White	No			15.0	6476332.0
+HSMA33SI	H4045	metagenomics	37.0	26	Cincinnati	nonIBD		14.0	Female	White	No			15.0	11849372.0
+HSMA33SK	H4045	metagenomics	39.0	27	Cincinnati	nonIBD		14.0	Female	White	No			13.0	13138926.0
+MSM5LLDI	M2008	metagenomics	0.0	4	MGH	CD		30.0	Female	White	No		30.0	0.0	5639380.0
+MSM5LLDK	M2008	metagenomics	1.0	5	MGH	CD		30.0	Female	White	No		30.0	8.0	7051289.0
+MSM5LLDM	M2008	metagenomics	4.0	6	MGH	CD		30.0	Female	White	No		30.0	20.0	9001671.0
+MSM5LLDQ	M2008	metagenomics	8.0	8	MGH	CD		30.0	Female	White	No		30.0	16.0	11476191.0
+MSM5LLDS	M2008	metagenomics	10.0	9	MGH	CD		30.0	Female	White	No		30.0	14.0	5174442.0
+MSM5LLDU	M2008	metagenomics	12.0	11	MGH	CD		30.0	Female	White	No		30.0	14.0	45690.0
+MSM5LLHX_P	M2008	metagenomics	14.0	12	MGH	CD		30.0	Female	White	No		30.0	16.0	16202547.0
+MSM5LLI2_P	M2008	metagenomics	18.0	14	MGH	CD		30.0	Female	White	No		30.0	8.0	19353892.0
+MSM5LLI8_P	M2008	metagenomics	21.0	15	MGH	CD		30.0	Female	White	No		30.0	21.0	31662986.0
+MSM5LLI6_P	M2008	metagenomics	22.0	16	MGH	CD		30.0	Female	White	No		30.0	7.0	18908999.0
+MSM5LLI4_P	M2008	metagenomics	25.0	18	MGH	CD		30.0	Female	White	No		30.0	21.0	13856736.0
+MSM5LLHQ_P	M2008	metagenomics	27.0	19	MGH	CD		30.0	Female	White	No		30.0	14.0	15033648.0
+MSM5LLD6_P	M2008	metagenomics	31.0	21	MGH	CD		30.0	Female	White	No		30.0	7.0	10997414.0
+MSM5LLDC	M2008	metagenomics	34.0	22	MGH	CD		30.0	Female	White	No		30.0	21.0	9964918.0
+MSM5LLDE	M2008	metagenomics	35.0	23	MGH	CD		30.0	Female	White	No		30.0	7.0	3071277.0
+MSM5LLDA	M2008	metagenomics	37.0	25	MGH	CD		30.0	Female	White	No		30.0	12.0	8326075.0
+MSM6J2LB	M2008	metagenomics	52.0	28	MGH	CD		30.0	Female	White	No		30.0	71.0	2154281.0
+MSM5FZ9N_P	M2010	metagenomics	6.0	7	MGH	CD		18.0	Male	White	No		18.0	15.0	17111653.0
+MSM5LLE3_P	M2010	metagenomics	19.0	12	MGH	CD		18.0	Male	White	No		18.0	22.0	14637530.0
+MSM5LLE9_P	M2010	metagenomics	22.0	15	MGH	CD		18.0	Male	White	No		18.0	8.0	2272177.0
+MSM5FZ9X_P	M2014	metagenomics	4.0	6	MGH	CD		30.0	Male	White	No		30.0	7.0	12213471.0
+MSM5FZA2_P	M2014	metagenomics	8.0	8	MGH	CD		30.0	Male	White	No		30.0	14.0	13568673.0
+MSM5ZOJY_P	M2014	metagenomics	10.0	9	MGH	CD		30.0	Male	White	No		30.0	14.0	17682968.0
+MSM633FF_P	M2014	metagenomics	12.0	11	MGH	CD		30.0	Male	White	No		30.0	14.0	2457312.0
+CSM5LLGB_P	M2014	metagenomics	14.0	12	MGH	CD		30.0	Male	White	No		30.0	14.0	19834697.0
+MSM5LLGH_P	M2014	metagenomics	16.0	13	MGH	CD		30.0	Male	White	No		30.0	14.0	19078642.0
+MSM5LLGF_P	M2014	metagenomics	18.0	14	MGH	CD		30.0	Male	White	No		30.0	14.0	17752305.0
+MSM5LLGD_P	M2014	metagenomics	20.0	15	MGH	CD		30.0	Male	White	No		30.0	14.0	21302964.0
+MSM5LLGJ_P	M2014	metagenomics	22.0	16	MGH	CD		30.0	Male	White	No		30.0	14.0	23021048.0
+MSM5LLGL	M2014	metagenomics	24.0	18	MGH	CD		30.0	Male	White	No		30.0	16.0	18129640.0
+MSM6J2IQ	M2014	metagenomics	26.0	19	MGH	CD		30.0	Male	White	No		30.0	13.0	15465326.0
+MSM6J2IY	M2014	metagenomics	34.0	23	MGH	CD		30.0	Male	White	No		30.0	14.0	27148672.0
+MSM6J2J1	M2014	metagenomics	36.0	25	MGH	CD		30.0	Male	White	No		30.0	14.0	12939779.0
+MSM6J2QR	M2014	metagenomics	38.0	26	MGH	CD		30.0	Male	White	No		30.0	14.0	14164131.0
+MSM5LLHR_P	M2021	metagenomics	0.0	4	MGH	CD		26.0	Male	White	No		26.0	0.0	19747144.0
+MSM5LLIE_P	M2021	metagenomics	4.0	5	MGH	CD		26.0	Male	White	No		26.0	30.0	13009634.0
+MSM5LLIG_P	M2021	metagenomics	6.0	6	MGH	CD		26.0	Male	White	No		26.0	13.0	3544001.0
+MSM5LLIK_P	M2021	metagenomics	10.0	8	MGH	CD		26.0	Male	White	Yes		26.0	12.0	20233677.0
+MSM5LLIM_P	M2021	metagenomics	12.0	9	MGH	CD		26.0	Male	White	No		26.0	14.0	21453369.0
+MSM5LLEP	M2021	metagenomics	21.0	14	MGH	CD		26.0	Male	White	No		26.0	17.0	15957882.0
+MSM5LLER	M2021	metagenomics	25.0	15	MGH	CD		26.0	Male	White	No		26.0	27.0	14120658.0
+MSM6J2LT	M2021	metagenomics	34.0	22	MGH	CD		26.0	Male	White	No		26.0	28.0	16053514.0
+MSM5LLHV_P	M2024	metagenomics	0.0	4	MGH	UC		38.0	Female	White	No		38.0	0.0	9300999.0
+MSM5LLIC_P	M2025	metagenomics	0.0	4	MGH	CD		43.0	Female	White	No		43.0	0.0	17728244.0
+MSM5LLHE_P	M2025	metagenomics	3.0	5	MGH	CD		43.0	Female	White	No		43.0	21.0	832354.0
+MSM5LLHG_P	M2025	metagenomics	6.0	6	MGH	CD		43.0	Female	White	No		43.0	23.0	15755442.0
+MSM5LLHI_P	M2025	metagenomics	8.0	7	MGH	CD		43.0	Female	White	Yes		43.0	14.0	18938480.0
+MSM5LLHO_P	M2025	metagenomics	14.0	11	MGH	CD		43.0	Female	White	Yes		43.0	14.0	20428923.0
+MSM6J2J3	M2025	metagenomics	16.0	12	MGH	CD		43.0	Female	White	No		43.0	13.0	8958447.0
+MSM6J2J5	M2025	metagenomics	18.0	13	MGH	CD		43.0	Female	White	No		43.0	15.0	11220804.0
+MSM6J2JB	M2025	metagenomics	23.0	15	MGH	CD		43.0	Female	White	No		43.0	13.0	6159505.0
+MSM6J2JD	M2025	metagenomics	24.0	16	MGH	CD		43.0	Female	White	No		43.0	10.0	11632012.0
+MSM6J2PK	M2025	metagenomics	35.0	22	MGH	CD		43.0	Female	White	Yes		43.0	20.0	13777712.0
+MSM6J2PM	M2025	metagenomics	38.0	25	MGH	CD		43.0	Female	White	No		43.0	24.0	16724365.0
+MSM5LLIQ_P	M2026	metagenomics	0.0	4	MGH	UC		21.0	Female	White	No		21.0	0.0	8349067.0
+MSM5LLFK_P	M2026	metagenomics	2.0	5	MGH	UC		21.0	Female	White	No		21.0	14.0	5535288.0
+MSM5LLFM_P	M2026	metagenomics	4.0	6	MGH	UC		21.0	Female	White	No		21.0	16.0	6180020.0
+MSM5LLFO_P	M2026	metagenomics	6.0	7	MGH	UC		21.0	Female	White	No		21.0	14.0	12596485.0
+MSM5LLFU_P	M2026	metagenomics	12.0	11	MGH	UC		21.0	Female	White	No		21.0	13.0	6998794.0
+MSM6J2HB	M2026	metagenomics	16.0	12	MGH	UC		21.0	Female	White	No		21.0	28.0	1496.0
+MSM6J2HD	M2026	metagenomics	17.0	13	MGH	UC		21.0	Female	White	No		21.0	7.0	6535443.0
+MSM6J2HF	M2026	metagenomics	18.0	14	MGH	UC		21.0	Female	White	No		21.0	8.0	7711575.0
+MSM6J2HH	M2026	metagenomics	20.0	15	MGH	UC		21.0	Female	White	No		21.0	13.0	1341509.0
+MSM6J2HJ	M2026	metagenomics	22.0	16	MGH	UC		21.0	Female	White	No		21.0	15.0	4167639.0
+MSM6J2HL	M2026	metagenomics	24.0	18	MGH	UC		21.0	Female	White	No		21.0	14.0	8328934.0
+MSM6J2OH	M2026	metagenomics	26.0	19	MGH	UC		21.0	Female	White	No		21.0	18.0	2856587.0
+MSM6J2OJ	M2026	metagenomics	29.0	20	MGH	UC		21.0	Female	White	No		21.0	16.0	18645528.0
+MSM6J2OL	M2026	metagenomics	31.0	21	MGH	UC		21.0	Female	White	No		21.0	15.0	13480509.0
+MSM6J2ON	M2026	metagenomics	33.0	22	MGH	UC		21.0	Female	White	No		21.0	13.0	9754761.0
+MSM6J2OP	M2026	metagenomics	40.0	27	MGH	UC		21.0	Female	White	No		21.0	48.0	16176572.0
+MSM79HEA	M2026	metagenomics	45.0	29	MGH	UC		21.0	Female	White	No		21.0	40.0	16351468.0
+MSM5LLIS_P	M2027	metagenomics	0.0	4	MGH	CD		41.0	Male	Other	No		41.0	0.0	17572603.0
+MSM5LLH2_P	M2027	metagenomics	2.0	5	MGH	CD		41.0	Male	Other	No		41.0	18.0	14542645.0
+MSM5LLH4_P	M2027	metagenomics	4.0	6	MGH	CD		41.0	Male	Other	No		41.0	14.0	25355007.0
+MSM5LLH8_P	M2027	metagenomics	8.0	8	MGH	CD		41.0	Male	Other	No		41.0	14.0	17902857.0
+MSM5LLHA_P	M2027	metagenomics	11.0	9	MGH	CD		41.0	Male	Other	No		41.0	21.0	11597662.0
+MSM5LLHC	M2027	metagenomics	15.0	11	MGH	CD		41.0	Male	Other	No		41.0	28.0	14184444.0
+MSM6J2KC	M2027	metagenomics	16.0	12	MGH	CD		41.0	Male	Other	No		41.0	7.0	14887547.0
+MSM6J2KE	M2027	metagenomics	18.0	13	MGH	CD		41.0	Male	Other	No		41.0	14.0	10969172.0
+MSM6J2KM	M2027	metagenomics	24.0	18	MGH	CD		41.0	Male	Other	No		41.0	14.0	10863730.0
+MSM6J2R2	M2027	metagenomics	26.0	19	MGH	CD		41.0	Male	Other	No		41.0	14.0	15312937.0
+MSM6J2R8	M2027	metagenomics	32.0	22	MGH	CD		41.0	Male	Other	No		41.0	14.0	14413696.0
+MSM6J2RA	M2027	metagenomics	36.0	23	MGH	CD		41.0	Male	Other	No		41.0	27.0	12760888.0
+MSM6J2RC	M2027	metagenomics	41.0	25	MGH	CD		41.0	Male	Other	No		41.0	35.0	16250888.0
+MSM5LLFG_P	M2028	metagenomics	0.0	4	MGH	CD		24.0	Female	White	No		24.0	0.0	10868961.0
+MSM5LLGN_P	M2028	metagenomics	2.0	5	MGH	CD		24.0	Female	White	No		24.0	15.0	20967711.0
+MSM5LLGR_P	M2028	metagenomics	6.0	7	MGH	CD		24.0	Female	White	No		24.0	13.0	17055958.0
+MSM6J2IE	M2028	metagenomics	14.0	12	MGH	CD		24.0	Female	White	Yes		24.0	14.0	11226152.0
+MSM6J2IG	M2028	metagenomics	17.0	13	MGH	CD		24.0	Female	White	Yes		24.0	21.0	10487420.0
+MSM6J2II	M2028	metagenomics	19.0	14	MGH	CD		24.0	Female	White	No		24.0	14.0	6776300.0
+MSM6J2IK	M2028	metagenomics	20.0	15	MGH	CD		24.0	Female	White	No		24.0	12.0	12927097.0
+MSM6J2IM	M2028	metagenomics	23.0	16	MGH	CD		24.0	Female	White	No		24.0	17.0	9202496.0
+MSM6J2IO	M2028	metagenomics	24.0	18	MGH	CD		24.0	Female	White	No		24.0	7.0	12765421.0
+MSM6J2Q3	M2028	metagenomics	26.0	19	MGH	CD		24.0	Female	White	No		24.0	13.0	9760979.0
+MSM6J2Q5	M2028	metagenomics	29.0	20	MGH	CD		24.0	Female	White	Yes		24.0	22.0	14152798.0
+MSM6J2Q7	M2028	metagenomics	30.0	21	MGH	CD		24.0	Female	White	Yes		24.0	11.0	14845118.0
+MSM6J2Q9	M2028	metagenomics	33.0	22	MGH	CD		24.0	Female	White	Yes		24.0	16.0	11343916.0
+MSM6J2QB	M2028	metagenomics	36.0	23	MGH	CD		24.0	Female	White	No		24.0	22.0	12072596.0
+MSM6J2QD	M2028	metagenomics	40.0	25	MGH	CD		24.0	Female	White	No		24.0	26.0	11012637.0
+MSM79H63	M2028	metagenomics	41.0	26	MGH	CD		24.0	Female	White	No		24.0	8.0	13889943.0
+MSM79H65	M2028	metagenomics	41.0	27	MGH	CD		24.0	Female	White	No		24.0	1.0	13493131.0
+MSM79H67	M2028	metagenomics	44.0	28	MGH	CD		24.0	Female	White	No		24.0	22.0	6810930.0
+MSM79H69	M2028	metagenomics	47.0	29	MGH	CD		24.0	Female	White	No		24.0	20.0	11045386.0
+MSM79H6B	M2028	metagenomics	49.0	30	MGH	CD		24.0	Female	White	No		24.0	14.0	15518701.0
+MSM5LLF2_P	M2034	metagenomics	5.0	7	MGH	CD		22.0	Female	White	No		22.0	14.0	5591291.0
+MSM5LLF4	M2034	metagenomics	7.0	8	MGH	CD		22.0	Female	White	No		22.0	15.0	6302589.0
+MSM5LLF6	M2034	metagenomics	10.0	9	MGH	CD		22.0	Female	White	No		22.0	19.0	15291927.0
+MSM5LLF8	M2034	metagenomics	11.0	11	MGH	CD		22.0	Female	White	No		22.0	9.0	7862394.0
+MSM6J2LH	M2034	metagenomics	14.0	12	MGH	CD		22.0	Female	White	No		22.0	15.0	7502492.0
+MSM6J2LJ	M2034	metagenomics	15.0	13	MGH	CD		22.0	Female	White	No		22.0	12.0	13283999.0
+MSM6J2LL	M2034	metagenomics	17.0	14	MGH	CD		22.0	Female	White	No		22.0	15.0	11602546.0
+MSM6J2LN	M2034	metagenomics	19.0	15	MGH	CD		22.0	Female	White	No		22.0	14.0	16264782.0
+MSM6J2LR	M2034	metagenomics	24.0	18	MGH	CD		22.0	Female	White	No		22.0	16.0	10081822.0
+MSM6J2MB	M2034	metagenomics	25.0	19	MGH	CD		22.0	Female	White	No		22.0	2.0	11343429.0
+MSM6J2MD	M2034	metagenomics	28.0	20	MGH	CD		22.0	Female	White	No		22.0	24.0	16135985.0
+MSM6J2MF	M2034	metagenomics	30.0	21	MGH	CD		22.0	Female	White	No		22.0	14.0	14188311.0
+MSM6J2MH	M2034	metagenomics	31.0	22	MGH	CD		22.0	Female	White	No		22.0	9.0	14120662.0
+MSM6J2MJ	M2034	metagenomics	33.0	23	MGH	CD		22.0	Female	White	No		22.0	14.0	6882452.0
+MSM6J2ML	M2034	metagenomics	36.0	25	MGH	CD		22.0	Female	White	No		22.0	16.0	10316542.0
+MSM79HBN	M2034	metagenomics	38.0	26	MGH	CD		22.0	Female	White	No		22.0	13.0	7161612.0
+MSM79HBP	M2034	metagenomics	39.0	27	MGH	CD		22.0	Female	White	No		22.0	12.0	5606398.0
+MSM79HBR	M2034	metagenomics	42.0	28	MGH	CD		22.0	Female	White	Yes		22.0	21.0	11697504.0
+MSM79HBT	M2034	metagenomics	43.0	29	MGH	CD		22.0	Female	White	Yes		22.0	8.0	6867907.0
+MSM79HBV	M2034	metagenomics	45.0	30	MGH	CD		22.0	Female	White	No		22.0	13.0	6801912.0
+CSM6J2H9_P	M2039	metagenomics	0.0	4	MGH	nonIBD		40.0	Female	White	No			0.0	27866359.0
+MSM6J2HN	M2039	metagenomics	2.0	5	MGH	nonIBD		40.0	Female	White	No			17.0	19863682.0
+MSM6J2HP	M2039	metagenomics	5.0	6	MGH	nonIBD		40.0	Female	White	No			19.0	9743569.0
+MSM6J2HR	M2039	metagenomics	7.0	7	MGH	nonIBD		40.0	Female	White	No			17.0	16507857.0
+MSM6J2HT	M2039	metagenomics	10.0	8	MGH	nonIBD		40.0	Female	White	No			19.0	18879988.0
+MSM6J2QL	M2039	metagenomics	16.0	12	MGH	nonIBD		40.0	Female	White	No			14.0	16570404.0
+MSM6J2QH	M2039	metagenomics	18.0	13	MGH	nonIBD		40.0	Female	White	No			14.0	13923448.0
+MSM6J2QP	M2039	metagenomics	20.0	14	MGH	nonIBD		40.0	Female	White	No			15.0	14261247.0
+MSM6J2QJ	M2039	metagenomics	24.0	16	MGH	nonIBD		40.0	Female	White	No			18.0	10390727.0
+MSM6J2QF	M2039	metagenomics	26.0	18	MGH	nonIBD		40.0	Female	White	No			14.0	14057161.0
+MSM79H5Q	M2039	metagenomics	31.0	21	MGH	nonIBD		40.0	Female	White	No			15.0	13949897.0
+MSM79H5U	M2039	metagenomics	33.0	22	MGH	nonIBD		40.0	Female	White	No			12.0	9972410.0
+MSM79H5Y	M2039	metagenomics	35.0	23	MGH	nonIBD		40.0	Female	White	No			14.0	15788305.0
+MSM79H5S	M2039	metagenomics	37.0	25	MGH	nonIBD		40.0	Female	White	No			14.0	13716619.0
+MSM79HAH	M2039	metagenomics	48.0	30	MGH	nonIBD		40.0	Female	White	No			13.0	10628913.0
+MSM6J2JF_P	M2041	metagenomics	0.0	4	MGH	nonIBD		55.0	Male	White	No			0.0	19008632.0
+MSM6J2JN	M2041	metagenomics	2.0	5	MGH	nonIBD		55.0	Male	White	No			14.0	16261036.0
+MSM6J2JP	M2041	metagenomics	3.0	6	MGH	nonIBD		55.0	Male	White	No			12.0	7997664.0
+MSM6J2JR	M2041	metagenomics	8.0	7	MGH	nonIBD		55.0	Male	White	No			30.0	14800110.0
+MSM6J2JT	M2041	metagenomics	9.0	8	MGH	nonIBD		55.0	Male	White	No			12.0	13135152.0
+MSM6J2LV	M2041	metagenomics	16.0	12	MGH	nonIBD		55.0	Male	White	No			26.0	9108193.0
+MSM6J2SE	M2041	metagenomics	18.0	13	MGH	nonIBD		55.0	Male	White	No			14.0	13141049.0
+MSM6J2SI	M2041	metagenomics	24.0	15	MGH	nonIBD		55.0	Male	White	No			16.0	12549592.0
+MSM6J2SK	M2041	metagenomics	25.0	16	MGH	nonIBD		55.0	Male	White	No			13.0	14604275.0
+MSM79HES	M2041	metagenomics	33.0	21	MGH	nonIBD		55.0	Male	White	No			12.0	12954701.0
+MSM79HEU	M2041	metagenomics	35.0	22	MGH	nonIBD		55.0	Male	White	No			14.0	11752116.0
+MSM79HEW	M2041	metagenomics	36.0	23	MGH	nonIBD		55.0	Male	White	No			8.0	5558757.0
+MSM79HEY	M2041	metagenomics	39.0	25	MGH	nonIBD		55.0	Male	White	No			20.0	11924315.0
+MSM79HB6	M2041	metagenomics	50.0	30	MGH	nonIBD		55.0	Male	White	No			6.0	11028924.0
+MSM6J2JH_P	M2042	metagenomics	0.0	4	MGH	nonIBD		44.0	Male	White	No			0.0	12207051.0
+MSM6J2JZ	M2042	metagenomics	1.0	5	MGH	nonIBD		44.0	Male	White	No			8.0	12711145.0
+MSM6J2K2	M2042	metagenomics	2.0	6	MGH	nonIBD		44.0	Male	White	No			6.0	12402471.0
+MSM6J2K4	M2042	metagenomics	3.0	7	MGH	nonIBD		44.0	Male	White	No			7.0	21160242.0
+MSM6J2K6	M2042	metagenomics	4.0	8	MGH	nonIBD		44.0	Male	White	No			7.0	17642530.0
+MSM6J2K8	M2042	metagenomics	5.0	9	MGH	nonIBD		44.0	Male	White	No			7.0	8662962.0
+MSM6J2KA	M2042	metagenomics	6.0	11	MGH	nonIBD		44.0	Male	White	No			7.0	15028907.0
+MSM6J2RK	M2042	metagenomics	12.0	12	MGH	nonIBD		44.0	Male	White	No			43.0	20347690.0
+MSM6J2RM	M2042	metagenomics	14.0	13	MGH	nonIBD		44.0	Male	White	No			13.0	18445065.0
+MSM6J2RO	M2042	metagenomics	15.0	14	MGH	nonIBD		44.0	Male	White	No			8.0	15280604.0
+MSM6J2RQ	M2042	metagenomics	16.0	15	MGH	nonIBD		44.0	Male	White	No			6.0	23353077.0
+MSM6J2RU	M2042	metagenomics	19.0	16	MGH	nonIBD		44.0	Male	White	No			21.0	20893143.0
+MSM6J2RS	M2042	metagenomics	20.0	18	MGH	nonIBD		44.0	Male	White	No			8.0	16682192.0
+MSM79H6D	M2042	metagenomics	26.0	19	MGH	nonIBD		44.0	Male	White	No			41.0	20152279.0
+MSM79H6F	M2042	metagenomics	27.0	20	MGH	nonIBD		44.0	Male	White	No			8.0	1771479.0
+MSM79H6J	M2042	metagenomics	28.0	21	MGH	nonIBD		44.0	Male	White	No			7.0	16280114.0
+MSM79H6H	M2042	metagenomics	29.0	22	MGH	nonIBD		44.0	Male	White	No			7.0	15182830.0
+MSM79H6L	M2042	metagenomics	30.0	23	MGH	nonIBD		44.0	Male	White	No			7.0	15880828.0
+MSM79H6N	M2042	metagenomics	31.0	25	MGH	nonIBD		44.0	Male	White	No			9.0	18785851.0
+MSM79H9Y	M2042	metagenomics	34.0	26	MGH	nonIBD		44.0	Male	White	No			18.0	12894067.0
+MSM79HA1	M2042	metagenomics	35.0	27	MGH	nonIBD		44.0	Male	White	No			9.0	19711129.0
+MSM79HA3	M2042	metagenomics	40.0	28	MGH	nonIBD		44.0	Male	White	No			34.0	15933358.0
+MSM79HA7	M2042	metagenomics	44.0	29	MGH	nonIBD		44.0	Male	White	No			27.0	15797824.0
+MSM6J2PO	M2047	metagenomics	0.0	4	MGH	nonIBD		57.0	Male	White	No			0.0	8027696.0
+MSM6J2PQ_P	M2047	metagenomics	2.0	5	MGH	nonIBD		57.0	Male	White	No			15.0	16450297.0
+MSM6J2PS	M2047	metagenomics	4.0	6	MGH	nonIBD		57.0	Male	White	No			13.0	12806959.0
+MSM6J2PU	M2047	metagenomics	7.0	7	MGH	nonIBD		57.0	Male	White	No			22.0	2121841.0
+MSM6J2PW	M2047	metagenomics	10.0	8	MGH	nonIBD		57.0	Male	White	No			20.0	8909541.0
+MSM79HC4	M2047	metagenomics	15.0	13	MGH	nonIBD		57.0	Male	White	No			13.0	13126820.0
+MSM79HC8	M2047	metagenomics	20.0	15	MGH	nonIBD		57.0	Male	White	No			11.0	12071512.0
+MSM79H7O	M2047	metagenomics	25.0	18	MGH	nonIBD		57.0	Male	White	No			28.0	13062195.0
+MSM79H7Q	M2047	metagenomics	28.0	19	MGH	nonIBD		57.0	Male	White	No			16.0	14672725.0
+MSM79H7W	M2047	metagenomics	32.0	23	MGH	nonIBD		57.0	Male	White	No			7.0	12407665.0
+MSM79H7Y	M2047	metagenomics	33.0	25	MGH	nonIBD		57.0	Male	White	No			7.0	11811153.0
+MSM9VZNH	M2047	metagenomics	35.0	26	MGH	nonIBD		57.0	Male	White	No			14.0	12252642.0
+MSM9VZNH_TR	M2047	metagenomics	35.0	26	MGH	nonIBD		57.0	Male	White	No			14.0	8637268.0
+MSM9VZNL	M2047	metagenomics	39.0	28	MGH	nonIBD		57.0	Male	White	No			14.0	10476754.0
+MSM6J2Q1	M2048	metagenomics	0.0	4	MGH	nonIBD		28.0	Male	White	No			0.0	16589743.0
+MSM6J2LW	M2048	metagenomics	2.0	5	MGH	nonIBD		28.0	Male	White	No			18.0	19719936.0
+MSM6J2LY	M2048	metagenomics	4.0	6	MGH	nonIBD		28.0	Male	White	No			13.0	12775930.0
+MSM6J2M3_P	M2048	metagenomics	9.0	8	MGH	nonIBD		28.0	Male	White	No			28.0	16609415.0
+MSM6J2M3	M2048	metagenomics	9.0	8	MGH	nonIBD		28.0	Male	White	No			28.0	14739325.0
+MSM79HBL	M2048	metagenomics	17.0	12	MGH	nonIBD		28.0	Male	White	No			21.0	14822086.0
+MSM79HFW	M2048	metagenomics	25.0	15	MGH	nonIBD		28.0	Male	White	No			23.0	14940584.0
+MSM79HFY	M2048	metagenomics	26.0	16	MGH	nonIBD		28.0	Male	White	No			11.0	15001823.0
+MSM79H6Y	M2048	metagenomics	33.0	20	MGH	nonIBD		28.0	Male	White	No			45.0	5790065.0
+MSM79HBB	M2048	metagenomics	38.0	23	MGH	nonIBD		28.0	Male	White	No			39.0	11458399.0
+MSM6J2RG_P	M2058	metagenomics	0.0	4	MGH	CD		25.0	Female	Black or African American	No		25.0	0.0	19205233.0
+MSM6J2N6_P	M2059	metagenomics	0.0	4	MGH	UC			Male	Black or African American	Yes		24.0	0.0	9104324.0
+MSM79H52_P	M2060	metagenomics	2.0	5	MGH	nonIBD		62.0	Female	White	No			16.0	7804179.0
+MSM79H54	M2060	metagenomics	4.0	6	MGH	nonIBD		62.0	Female	White	No			14.0	12883607.0
+MSM79H58	M2060	metagenomics	8.0	8	MGH	nonIBD		62.0	Female	White	No			14.0	13023942.0
+MSM79H5A	M2060	metagenomics	10.0	9	MGH	nonIBD		62.0	Female	White	No			14.0	11650081.0
+MSM79H9A	M2060	metagenomics	14.0	12	MGH	nonIBD		62.0	Female	White	No			1.0	14364027.0
+MSM79H9C	M2060	metagenomics	16.0	13	MGH	nonIBD		62.0	Female	White	No			14.0	12704952.0
+MSM79H9G	M2060	metagenomics	22.0	16	MGH	nonIBD		62.0	Female	White	No			14.0	14159958.0
+MSM79H9K	M2060	metagenomics	23.0	18	MGH	nonIBD		62.0	Female	White	No			7.0	11627896.0
+MSM9VZF7	M2060	metagenomics	27.0	19	MGH	nonIBD		62.0	Female	White	No			27.0	18105050.0
+MSM9VZFF	M2060	metagenomics	34.0	23	MGH	nonIBD		62.0	Female	White	No			8.0	14351844.0
+MSM9VZFH	M2060	metagenomics	36.0	25	MGH	nonIBD		62.0	Female	White	No			14.0	13961871.0
+MSM9VZPT	M2060	metagenomics	38.0	26	MGH	nonIBD		62.0	Female	White	No			13.0	14702391.0
+MSM79H5E	M2061	metagenomics	2.0	5	MGH	nonIBD		56.0	Male	White	No			16.0	10532933.0
+MSM79H5G	M2061	metagenomics	4.0	6	MGH	nonIBD		56.0	Male	White	No			13.0	11536010.0
+MSM79H5K	M2061	metagenomics	8.0	8	MGH	nonIBD		56.0	Male	White	No			14.0	13776375.0
+MSM79H5M	M2061	metagenomics	10.0	9	MGH	nonIBD		56.0	Male	White	No			14.0	15638139.0
+MSM79H9M	M2061	metagenomics	15.0	12	MGH	nonIBD		56.0	Male	White	No			15.0	13350083.0
+MSM79H9Q	M2061	metagenomics	19.0	14	MGH	nonIBD		56.0	Male	White	No			15.0	10685804.0
+MSM79H9W	M2061	metagenomics	25.0	16	MGH	nonIBD		56.0	Male	White	No			29.0	13394122.0
+MSM9VZGO	M2061	metagenomics	30.0	19	MGH	nonIBD		56.0	Male	White	No			15.0	11530104.0
+MSM9VZGS	M2061	metagenomics	34.0	21	MGH	nonIBD		56.0	Male	White	No			16.0	8578633.0
+MSM9VZGU	M2061	metagenomics	36.0	22	MGH	nonIBD		56.0	Male	White	No			14.0	10431815.0
+MSM9VZLJ	M2061	metagenomics	38.0	23	MGH	nonIBD		56.0	Male	White	No			12.0	12982663.0
+MSM9VZHB	M2061	metagenomics	46.0	27	MGH	nonIBD		56.0	Male	White	No			14.0	12199674.0
+MSM9VZHF	M2061	metagenomics	51.0	29	MGH	nonIBD		56.0	Male	White	No			22.0	9562684.0
+MSM79HF1_P	M2064	metagenomics	0.0	4	MGH	UC		74.0	Male	More than one race	No		74.0	0.0	9829688.0
+MSM79HF3	M2064	metagenomics	2.0	5	MGH	UC		74.0	Male	More than one race	No		74.0	15.0	6640025.0
+MSM79HF5	M2064	metagenomics	4.0	6	MGH	UC		74.0	Male	More than one race	No		74.0	14.0	11721218.0
+MSM79HF7	M2064	metagenomics	6.0	7	MGH	UC		74.0	Male	More than one race	No		74.0	14.0	16129289.0
+MSM79HF9	M2064	metagenomics	8.0	8	MGH	UC		74.0	Male	More than one race	Yes		74.0	14.0	5421604.0
+MSM79HF9_TR	M2064	metagenomics	8.0	8	MGH	UC		74.0	Male	More than one race	Yes		74.0	14.0	5021352.0
+MSM79HFB	M2064	metagenomics	10.0	9	MGH	UC		74.0	Male	More than one race	No		74.0	14.0	22578495.0
+MSM79HAJ	M2064	metagenomics	11.0	11	MGH	UC		74.0	Male	More than one race	No		74.0	7.0	9090227.0
+MSM79HAL	M2064	metagenomics	14.0	12	MGH	UC		74.0	Male	More than one race	No		74.0	20.0	9928526.0
+MSM79HAN	M2064	metagenomics	16.0	13	MGH	UC		74.0	Male	More than one race	No		74.0	15.0	15067932.0
+MSM79HAT	M2064	metagenomics	20.0	14	MGH	UC		74.0	Male	More than one race	No		74.0	27.0	9384124.0
+MSM79HAR	M2064	metagenomics	22.0	15	MGH	UC		74.0	Male	More than one race	Yes		74.0	20.0	14631084.0
+MSM9VZLL	M2064	metagenomics	24.0	16	MGH	UC		74.0	Male	More than one race	Yes		74.0	13.0	15229108.0
+MSM9VZLN	M2064	metagenomics	28.0	18	MGH	UC		74.0	Male	More than one race	No		74.0	23.0	13757202.0
+MSM9VZLP	M2064	metagenomics	28.0	19	MGH	UC		74.0	Male	More than one race	No		74.0	5.0	6975345.0
+MSM9VZLR	M2064	metagenomics	30.0	20	MGH	UC		74.0	Male	More than one race	No		74.0	15.0	7395333.0
+MSM9VZLV	M2064	metagenomics	33.0	21	MGH	UC		74.0	Male	More than one race	No		74.0	21.0	10572096.0
+MSM9VZLT	M2064	metagenomics	37.0	23	MGH	UC		74.0	Male	More than one race	No		74.0	28.0	8825479.0
+MSMA26ER	M2064	metagenomics	41.0	25	MGH	UC		74.0	Male	More than one race	Yes		74.0	28.0	5098685.0
+MSMA26ET	M2064	metagenomics	50.0	27	MGH	UC		74.0	Male	More than one race	No		74.0	23.0	8025801.0
+MSMA26EZ	M2064	metagenomics	50.0	28	MGH	UC		74.0	Male	More than one race	No		74.0	5.0	8864836.0
+MSMA2688	M2064	metagenomics	53.0	29	MGH	UC		74.0	Male	More than one race	No		74.0	15.0	9755597.0
+MSM79H9U_P	M2067	metagenomics	12.0	9	MGH	UC		35.0	Male	Other	No		33.0	35.0	14682567.0
+MSM79HBX_P	M2068	metagenomics	0.0	4	MGH	CD		19.0	Female	White	Yes		19.0	0.0	11800437.0
+MSM79HDK	M2068	metagenomics	2.0	5	MGH	CD		19.0	Female	White	Yes		19.0	15.0	10424978.0
+MSM79HDM	M2068	metagenomics	3.0	6	MGH	CD		19.0	Female	White	Yes		19.0	12.0	6278414.0
+MSM79HDO	M2068	metagenomics	5.0	7	MGH	CD		19.0	Female	White	Yes		19.0	14.0	3216800.0
+MSM79HDQ	M2068	metagenomics	8.0	8	MGH	CD		19.0	Female	White	No		19.0	15.0	9126150.0
+MSM79HDQ_TR	M2068	metagenomics	8.0	8	MGH	CD		19.0	Female	White	No		19.0	15.0	5163534.0
+MSM79HDS	M2068	metagenomics	9.0	9	MGH	CD		19.0	Female	White	No		19.0	13.0	5020564.0
+MSM79HDU	M2068	metagenomics	11.0	11	MGH	CD		19.0	Female	White	Yes		19.0	14.0	11261291.0
+MSM79H98	M2068	metagenomics	13.0	12	MGH	CD		19.0	Female	White	Yes		19.0	14.0	16910683.0
+MSM9VZEK	M2068	metagenomics	15.0	13	MGH	CD		19.0	Female	White	Yes		19.0	14.0	5030166.0
+MSM9VZEK_TR	M2068	metagenomics	15.0	13	MGH	CD		19.0	Female	White	Yes		19.0	14.0	3667324.0
+MSM9VZEM	M2068	metagenomics	17.0	14	MGH	CD		19.0	Female	White	Yes		19.0	14.0	9037288.0
+MSM9VZEO	M2068	metagenomics	20.0	15	MGH	CD		19.0	Female	White	Yes		19.0	15.0	11438906.0
+MSM9VZEQ	M2068	metagenomics	23.0	16	MGH	CD		19.0	Female	White	No		19.0	21.0	12346861.0
+MSM9VZES	M2068	metagenomics	23.0	18	MGH	CD		19.0	Female	White	No		19.0	6.0	7508987.0
+MSM7J16J	M2068	metagenomics	26.0	19	MGH	CD		19.0	Female	White	No		19.0	15.0	8091156.0
+MSM7J16L	M2068	metagenomics	28.0	20	MGH	CD		19.0	Female	White	No		19.0	16.0	15423943.0
+MSM7J16N	M2068	metagenomics	30.0	21	MGH	CD		19.0	Female	White	No		19.0	17.0	7978027.0
+MSM7J16P	M2068	metagenomics	32.0	22	MGH	CD		19.0	Female	White	No		19.0	10.0	11480282.0
+MSM7J16R	M2068	metagenomics	34.0	23	MGH	CD		19.0	Female	White	No		19.0	19.0	13624751.0
+MSM9VZJB	M2068	metagenomics	36.0	25	MGH	CD		19.0	Female	White	No		19.0	10.0	9217819.0
+MSMA26AL	M2068	metagenomics	39.0	26	MGH	CD		19.0	Female	White	No		19.0	25.0	7034993.0
+MSMA26AN	M2068	metagenomics	42.0	27	MGH	CD		19.0	Female	White	No		19.0	15.0	4239583.0
+MSMA26AP	M2068	metagenomics	43.0	28	MGH	CD		19.0	Female	White	No		19.0	13.0	10327053.0
+MSMA26AR	M2068	metagenomics	46.0	29	MGH	CD		19.0	Female	White	No		19.0	15.0	6995001.0
+MSMA26AT	M2068	metagenomics	47.0	30	MGH	CD		19.0	Female	White	No		19.0	13.0	8879781.0
+MSM79HBZ	M2069	metagenomics	0.0	4	MGH	UC		29.0	Female	White	Yes		29.0	0.0	2570503.0
+MSM79HD8_P	M2069	metagenomics	2.0	5	MGH	UC		29.0	Female	White	Yes		29.0	18.0	24257061.0
+MSM79HDA	M2069	metagenomics	4.0	6	MGH	UC		29.0	Female	White	No		29.0	14.0	5514572.0
+MSM79HDC	M2069	metagenomics	6.0	7	MGH	UC		29.0	Female	White	No		29.0	14.0	15080750.0
+MSM79HDE	M2069	metagenomics	8.0	8	MGH	UC		29.0	Female	White	No		29.0	14.0	13369023.0
+MSM79HDG	M2069	metagenomics	10.0	9	MGH	UC		29.0	Female	White	No		29.0	14.0	6552112.0
+MSM79HDG_TR	M2069	metagenomics	10.0	9	MGH	UC		29.0	Female	White	No		29.0	14.0	10152220.0
+MSM79HDI	M2069	metagenomics	12.0	11	MGH	UC		29.0	Female	White	No		29.0	14.0	9090422.0
+MSM9VZEU	M2069	metagenomics	14.0	12	MGH	UC		29.0	Female	White	No		29.0	14.0	11097405.0
+MSM9VZEW	M2069	metagenomics	16.0	13	MGH	UC		29.0	Female	White	No		29.0	14.0	11924213.0
+MSM9VZEY	M2069	metagenomics	18.0	14	MGH	UC		29.0	Female	White	No		29.0	14.0	16213222.0
+MSM9VZF1	M2069	metagenomics	20.0	15	MGH	UC		29.0	Female	White	No		29.0	14.0	8173074.0
+MSM9VZF3	M2069	metagenomics	22.0	16	MGH	UC		29.0	Female	White	No		29.0	15.0	13187252.0
+MSM9VZF5	M2069	metagenomics	24.0	18	MGH	UC		29.0	Female	White	No		29.0	13.0	5116710.0
+MSM9VZOY	M2069	metagenomics	26.0	19	MGH	UC		29.0	Female	White	No		29.0	14.0	8032830.0
+MSM9VZOU	M2069	metagenomics	28.0	20	MGH	UC		29.0	Female	White	No		29.0	14.0	3082897.0
+MSM9VZOW	M2069	metagenomics	30.0	21	MGH	UC		29.0	Female	White	No		29.0	14.0	16170330.0
+MSM9VZOS	M2069	metagenomics	32.0	22	MGH	UC		29.0	Female	White	No		29.0	14.0	9495177.0
+MSM9VZP1	M2069	metagenomics	35.0	23	MGH	UC		29.0	Female	White	No		29.0	17.0	10786198.0
+MSM9VZP3	M2069	metagenomics	36.0	25	MGH	UC		29.0	Female	White	No		29.0	11.0	8549173.0
+MSMA26EH	M2069	metagenomics	39.0	26	MGH	UC		29.0	Female	White	Yes		29.0	21.0	397590.0
+MSMA26EJ	M2069	metagenomics	41.0	27	MGH	UC		29.0	Female	White	No		29.0	15.0	8281176.0
+MSMA26EL	M2069	metagenomics	43.0	28	MGH	UC		29.0	Female	White	No		29.0	13.0	5049637.0
+MSMA26EN	M2069	metagenomics	45.0	29	MGH	UC		29.0	Female	White	No		29.0	15.0	4847948.0
+MSMA26EP	M2069	metagenomics	46.0	30	MGH	UC		29.0	Female	White	Yes		29.0	6.0	307328.0
+MSM79HD6_P	M2071	metagenomics	0.0	4	MGH	UC		26.0	Female	White	No		23.0	0.0	14129311.0
+MSM79H7C	M2071	metagenomics	2.0	5	MGH	UC		26.0	Female	White	No		23.0	18.0	16518327.0
+MSM79H7E	M2071	metagenomics	4.0	6	MGH	UC		26.0	Female	White	No		23.0	11.0	13123561.0
+MSM79H7M	M2071	metagenomics	11.0	7	MGH	UC		26.0	Female	White	Yes		23.0	54.0	10128088.0
+MSM79H7G	M2071	metagenomics	15.0	9	MGH	UC		26.0	Female	White	No		23.0	19.0	13852177.0
+MSMA26AX	M2071	metagenomics	33.0	11	MGH	UC		26.0	Female	White	No		23.0	120.0	6902798.0
+MSMA26AZ	M2071	metagenomics	34.0	12	MGH	UC		26.0	Female	White	No		23.0	13.0	12127595.0
+MSMA26AZ_TR	M2071	metagenomics	34.0	12	MGH	UC		26.0	Female	White	No		23.0	13.0	9753125.0
+MSMA26AV	M2071	metagenomics	39.0	13	MGH	UC		26.0	Female	White	No		23.0	30.0	8362699.0
+MSMB4LZ4	M2071	metagenomics	57.0	16	MGH	UC		26.0	Female	White	No		23.0	13.0	10514614.0
+MSM79HCG	M2072	metagenomics	0.0	4	MGH	nonIBD		51.0	Male	White	No			0.0	18371846.0
+MSM79HCI	M2072	metagenomics	4.0	5	MGH	nonIBD		51.0	Male	White	No			31.0	11843957.0
+MSM79HCK	M2072	metagenomics	5.0	6	MGH	nonIBD		51.0	Male	White	No			8.0	10869850.0
+MSM79HCN_P	M2072	metagenomics	6.0	7	MGH	nonIBD		51.0	Male	White	No			7.0	14653452.0
+MSM79HCP	M2072	metagenomics	7.0	8	MGH	nonIBD		51.0	Male	White	No			8.0	14093427.0
+MSM79HCR	M2072	metagenomics	9.0	9	MGH	nonIBD		51.0	Male	White	No			13.0	5520739.0
+MSM79H81	M2072	metagenomics	11.0	11	MGH	nonIBD		51.0	Male	White	No			14.0	11815294.0
+MSM79H83	M2072	metagenomics	13.0	12	MGH	nonIBD		51.0	Male	White	No			14.0	21042081.0
+MSM79H85	M2072	metagenomics	15.0	13	MGH	nonIBD		51.0	Male	White	No			14.0	17512754.0
+MSM79H87	M2072	metagenomics	17.0	14	MGH	nonIBD		51.0	Male	White	No			14.0	17794753.0
+MSM79H89	M2072	metagenomics	19.0	15	MGH	nonIBD		51.0	Male	White	No			14.0	9913975.0
+MSM79H8B	M2072	metagenomics	21.0	16	MGH	nonIBD		51.0	Male	White	No			14.0	11095172.0
+MSM9VZOG	M2072	metagenomics	24.0	18	MGH	nonIBD		51.0	Male	White	No			21.0	18029932.0
+MSM9VZOI	M2072	metagenomics	25.0	19	MGH	nonIBD		51.0	Male	White	No			7.0	11499970.0
+MSM9VZOK	M2072	metagenomics	27.0	20	MGH	nonIBD		51.0	Male	White	No			14.0	6676181.0
+MSM9VZOM	M2072	metagenomics	29.0	21	MGH	nonIBD		51.0	Male	White	No			15.0	12022190.0
+MSM9VZOO	M2072	metagenomics	31.0	22	MGH	nonIBD		51.0	Male	White	No			12.0	10324255.0
+MSM9VZOQ	M2072	metagenomics	33.0	23	MGH	nonIBD		51.0	Male	White	No			14.0	8452248.0
+MSM9VZHJ	M2072	metagenomics	35.0	25	MGH	nonIBD		51.0	Male	White	No			14.0	9431840.0
+MSM9VZHL	M2072	metagenomics	37.0	26	MGH	nonIBD		51.0	Male	White	No			15.0	5108691.0
+MSM9VZHN	M2072	metagenomics	39.0	27	MGH	nonIBD		51.0	Male	White	No			13.0	16419751.0
+MSM9VZHP	M2072	metagenomics	41.0	28	MGH	nonIBD		51.0	Male	White	No			15.0	9043707.0
+MSM9VZHR	M2072	metagenomics	43.0	29	MGH	nonIBD		51.0	Male	White	No			13.0	11051956.0
+MSM9VZHT	M2072	metagenomics	45.0	30	MGH	nonIBD		51.0	Male	White	No			16.0	7554986.0
+MSM79H8D	M2075	metagenomics	0.0	4	MGH	nonIBD		61.0	Male	White	No			0.0	16390538.0
+MSM79H8F	M2075	metagenomics	2.0	5	MGH	nonIBD		61.0	Male	White	No			14.0	12526071.0
+MSM79H8H	M2075	metagenomics	3.0	6	MGH	nonIBD		61.0	Male	White	No			11.0	7718850.0
+MSM79H8J_P	M2075	metagenomics	5.0	7	MGH	nonIBD		61.0	Male	White	No			14.0	28714049.0
+MSM79H8L	M2075	metagenomics	7.0	8	MGH	nonIBD		61.0	Male	White	No			15.0	10471041.0
+MSM79H8N	M2075	metagenomics	9.0	9	MGH	nonIBD		61.0	Male	White	No			13.0	14249226.0
+MSM9VZJZ	M2075	metagenomics	14.0	13	MGH	nonIBD		61.0	Male	White	No			8.0	19071426.0
+MSM9VZGW	M2075	metagenomics	24.0	18	MGH	nonIBD		61.0	Male	White	No			21.0	11353226.0
+MSM9VZGY	M2075	metagenomics	26.0	19	MGH	nonIBD		61.0	Male	White	No			16.0	5810084.0
+MSM9VZH7	M2075	metagenomics	34.0	23	MGH	nonIBD		61.0	Male	White	No			14.0	6555427.0
+MSMAPC7J	M2075	metagenomics	37.0	25	MGH	nonIBD		61.0	Male	White	No			22.0	13372313.0
+MSM79H94_P	M2077	metagenomics	0.0	4	MGH	nonIBD		32.0	Female	White	No			0.0	33089513.0
+MSM9VZMA	M2077	metagenomics	5.0	5	MGH	nonIBD		32.0	Female	White	No			40.0	20671643.0
+MSM9VZMA_TR	M2077	metagenomics	5.0	5	MGH	nonIBD		32.0	Female	White	No			40.0	11562185.0
+MSM9VZME	M2077	metagenomics	9.0	6	MGH	nonIBD		32.0	Female	White	No			0.0	10749286.0
+MSM9VZMC	M2077	metagenomics	9.0	7	MGH	nonIBD		32.0	Female	White	No			29.0	16154671.0
+MSM9VZMI	M2077	metagenomics	16.0	9	MGH	nonIBD		32.0	Female	White	No			21.0	20950171.0
+MSM9VZHX	M2077	metagenomics	21.0	13	MGH	nonIBD		32.0	Female	White	No			18.0	14400849.0
+MSM9VZHZ	M2077	metagenomics	24.0	14	MGH	nonIBD		32.0	Female	White	Yes			24.0	7008941.0
+MSM9VZI2	M2077	metagenomics	26.0	15	MGH	nonIBD		32.0	Female	White	No			10.0	13082293.0
+MSM9VZI6	M2077	metagenomics	31.0	18	MGH	nonIBD		32.0	Female	White	Yes			25.0	14992158.0
+MSMAPC7P	M2077	metagenomics	36.0	19	MGH	nonIBD		32.0	Female	White	No			33.0	11011855.0
+MSMAPC7R	M2077	metagenomics	38.0	20	MGH	nonIBD		32.0	Female	White	No			12.0	11057861.0
+MSMAPC7T	M2077	metagenomics	39.0	21	MGH	nonIBD		32.0	Female	White	No			7.0	11207488.0
+MSMB4LZC	M2077	metagenomics	51.0	27	MGH	nonIBD		32.0	Female	White	No			15.0	7753138.0
+MSM9VZFJ_P	M2079	metagenomics	0.0	4	MGH	nonIBD		29.0	Male	White	No			0.0	16808508.0
+MSM9VZFL	M2079	metagenomics	1.0	5	MGH	nonIBD		29.0	Male	White	No			13.0	11083441.0
+MSM9VZFN	M2079	metagenomics	3.0	6	MGH	nonIBD		29.0	Male	White	No			14.0	10919691.0
+MSM9VZFR	M2079	metagenomics	8.0	8	MGH	nonIBD		29.0	Male	White	No			15.0	14472060.0
+MSM9VZFT	M2079	metagenomics	9.0	9	MGH	nonIBD		29.0	Male	White	No			13.0	10426685.0
+MSM9VZKC	M2079	metagenomics	15.0	12	MGH	nonIBD		29.0	Male	White	No			28.0	8937777.0
+MSM9VZKE	M2079	metagenomics	17.0	13	MGH	nonIBD		29.0	Male	White	No			14.0	14778616.0
+MSM9VZKI	M2079	metagenomics	21.0	15	MGH	nonIBD		29.0	Male	White	No			14.0	13555921.0
+MSMA26BN	M2079	metagenomics	28.0	16	MGH	nonIBD		29.0	Male	White	No			44.0	13566056.0
+MSMA26BR	M2079	metagenomics	32.0	19	MGH	nonIBD		29.0	Male	White	No			13.0	7756376.0
+MSMA26BT	M2079	metagenomics	34.0	20	MGH	nonIBD		29.0	Male	White	No			15.0	15619928.0
+MSMA26BV	M2079	metagenomics	36.0	21	MGH	nonIBD		29.0	Male	White	No			13.0	7704656.0
+MSMA26BX	M2079	metagenomics	38.0	22	MGH	nonIBD		29.0	Male	White	No			14.0	10635585.0
+MSMB4LZ8	M2079	metagenomics	57.0	27	MGH	nonIBD		29.0	Male	White	No			20.0	11138007.0
+MSM9VZN4_P	M2081	metagenomics	7.0	7	MGH	UC		39.0	Male	Other	No		38.0	20.0	10084287.0
+MSM9VZLX_P	M2082	metagenomics	0.0	4	MGH	CD			Male	White	No		18.0	0.0	13698753.0
+MSM9VZLZ	M2083	metagenomics	0.0	4	MGH	UC		25.0	Male	White	Yes		20.0	0.0	292768.0
+MSM9VZNR	M2083	metagenomics	3.0	5	MGH	UC		25.0	Male	White	No		20.0	23.0	10298354.0
+MSM9VZNX	M2083	metagenomics	8.0	7	MGH	UC		25.0	Male	White	No		20.0	13.0	17647359.0
+MSM9VZNZ	M2083	metagenomics	10.0	8	MGH	UC		25.0	Male	White	No		20.0	16.0	10617660.0
+MSM9VZO2	M2083	metagenomics	13.0	9	MGH	UC		25.0	Male	White	No		20.0	21.0	14558211.0
+MSM9VZIM	M2083	metagenomics	15.0	11	MGH	UC		25.0	Male	White	No		20.0	14.0	7429005.0
+MSM9VZIO	M2083	metagenomics	17.0	12	MGH	UC		25.0	Male	White	No		20.0	12.0	3795891.0
+MSM9VZIQ	M2083	metagenomics	20.0	13	MGH	UC		25.0	Male	White	No		20.0	21.0	14363648.0
+MSM9VZIS	M2083	metagenomics	23.0	14	MGH	UC		25.0	Male	White	No		20.0	22.0	11367884.0
+MSM9VZIU	M2083	metagenomics	25.0	15	MGH	UC		25.0	Male	White	No		20.0	15.0	15764742.0
+MSM9VZIW	M2083	metagenomics	26.0	16	MGH	UC		25.0	Male	White	No		20.0	7.0	10898091.0
+MSMAPC55	M2083	metagenomics	33.0	18	MGH	UC		25.0	Male	White	No		20.0	50.0	13479111.0
+MSMAPC57	M2083	metagenomics	35.0	19	MGH	UC		25.0	Male	White	No		20.0	12.0	7978958.0
+MSMAPC59	M2083	metagenomics	36.0	20	MGH	UC		25.0	Male	White	No		20.0	6.0	9972420.0
+MSMAPC5B	M2083	metagenomics	37.0	21	MGH	UC		25.0	Male	White	No		20.0	8.0	7163705.0
+MSMAPC5D	M2083	metagenomics	44.0	22	MGH	UC		25.0	Male	White	No		20.0	51.0	11218296.0
+MSMB4LZP	M2083	metagenomics	46.0	23	MGH	UC		25.0	Male	White	No		20.0	14.0	8741949.0
+MSMB4LZR	M2083	metagenomics	48.0	25	MGH	UC		25.0	Male	White	No		20.0	13.0	12422467.0
+MSM9VZMM	M2084	metagenomics	0.0	4	MGH	nonIBD		23.0	Female	White	No			0.0	21739912.0
+MSM9VZMO	M2084	metagenomics	2.0	5	MGH	nonIBD		23.0	Female	White	No			15.0	10554324.0
+MSM9VZMS	M2084	metagenomics	6.0	7	MGH	nonIBD		23.0	Female	White	No			13.0	11814786.0
+MSM9VZMU	M2084	metagenomics	8.0	8	MGH	nonIBD		23.0	Female	White	No			14.0	16988079.0
+MSM9VZMW	M2084	metagenomics	10.0	9	MGH	nonIBD		23.0	Female	White	No			14.0	11325540.0
+MSM9VZL7	M2084	metagenomics	12.0	11	MGH	nonIBD		23.0	Female	White	No			14.0	9261757.0
+MSM9VZL9	M2084	metagenomics	14.0	12	MGH	nonIBD		23.0	Female	White	No			14.0	14309984.0
+MSM9VZLB	M2084	metagenomics	16.0	13	MGH	nonIBD		23.0	Female	White	No			15.0	17093858.0
+MSM9VZLD	M2084	metagenomics	18.0	14	MGH	nonIBD		23.0	Female	White	No			13.0	8733249.0
+MSM9VZLF	M2084	metagenomics	21.0	15	MGH	nonIBD		23.0	Female	White	No			20.0	8932030.0
+MSM9VZLH	M2084	metagenomics	23.0	16	MGH	nonIBD		23.0	Female	White	No			16.0	9406564.0
+MSMA26BB	M2084	metagenomics	25.0	18	MGH	nonIBD		23.0	Female	White	No			13.0	16251559.0
+MSMA26BD	M2084	metagenomics	27.0	19	MGH	nonIBD		23.0	Female	White	No			15.0	9363011.0
+MSMA26BF	M2084	metagenomics	29.0	20	MGH	nonIBD		23.0	Female	White	No			13.0	10650765.0
+MSMA26BH	M2084	metagenomics	31.0	21	MGH	nonIBD		23.0	Female	White	No			14.0	10200812.0
+MSMA26BJ	M2084	metagenomics	33.0	22	MGH	nonIBD		23.0	Female	White	No			15.0	10429533.0
+MSMA26BL	M2084	metagenomics	35.0	23	MGH	nonIBD		23.0	Female	White	No			13.0	13146562.0
+MSMAPC6K	M2084	metagenomics	37.0	25	MGH	nonIBD		23.0	Female	White	No			15.0	15686087.0
+MSMAPC6M	M2084	metagenomics	39.0	26	MGH	nonIBD		23.0	Female	White	No			14.0	11322698.0
+MSMAPC6O	M2084	metagenomics	41.0	27	MGH	nonIBD		23.0	Female	White	No			13.0	9758259.0
+MSMB4LZZ	M2084	metagenomics	43.0	28	MGH	nonIBD		23.0	Female	White	Yes			14.0	12027284.0
+MSMB4LZV	M2084	metagenomics	45.0	29	MGH	nonIBD		23.0	Female	White	Yes			14.0	7456846.0
+MSMB4LZX	M2084	metagenomics	47.0	30	MGH	nonIBD		23.0	Female	White	No			15.0	7922089.0
+MSM9VZM4_P	M2085	metagenomics	0.0	4	MGH	CD		23.0	Male	White	Yes		24.0	0.0	632217.0
+MSM9VZPH	M2085	metagenomics	3.0	5	MGH	CD		23.0	Male	White	No		24.0	24.0	12773622.0
+MSM9VZPL	M2085	metagenomics	7.0	7	MGH	CD		23.0	Male	White	No		24.0	15.0	14302902.0
+MSM9VZPN	M2085	metagenomics	9.0	8	MGH	CD		23.0	Male	White	No		24.0	13.0	6833647.0
+MSM9VZIY	M2085	metagenomics	15.0	12	MGH	CD		23.0	Male	White	No		24.0	7.0	9276312.0
+MSM9VZJ3	M2085	metagenomics	19.0	14	MGH	CD		23.0	Male	White	No		24.0	19.0	23275018.0
+MSMA26CV	M2085	metagenomics	23.0	15	MGH	CD		23.0	Male	White	No		24.0	34.0	11689750.0
+MSMA26CX	M2085	metagenomics	26.0	16	MGH	CD		23.0	Male	White	No		24.0	16.0	15982393.0
+MSMAPC6A	M2085	metagenomics	31.0	18	MGH	CD		23.0	Male	White	No		24.0	38.0	8398609.0
+MSMAPC6C	M2085	metagenomics	33.0	19	MGH	CD		23.0	Male	White	No		24.0	10.0	13187671.0
+MSMAPC6E	M2085	metagenomics	34.0	20	MGH	CD		23.0	Male	White	No		24.0	7.0	14501527.0
+MSMAPC6G	M2085	metagenomics	36.0	22	MGH	CD		23.0	Male	White	No		24.0	14.0	14755955.0
+MSMB4LXY	M2085	metagenomics	40.0	25	MGH	CD		23.0	Male	White	No		24.0	15.0	17089759.0
+MSMB4LYB	M2085	metagenomics	50.0	28	MGH	CD		23.0	Male	White	No		24.0	57.0	11707557.0
+MSM9VZJJ_P	M2086	metagenomics	8.0	6	MGH	CD		22.0	Male	White	No		22.0	11.0	14476019.0
+MSM9VZJF_P	M2091	metagenomics	0.0	4	MGH	UC		56.0	Male	White	No		54.0	0.0	13262753.0
+MSM9VZL5	M2097	metagenomics	0.0	4	MGH	nonIBD		21.0	Male	White	No			0.0	17176262.0
+MSMA26DM	M2097	metagenomics	4.0	5	MGH	nonIBD		21.0	Male	White	No			28.0	15526691.0
+MSMA26DG	M2097	metagenomics	9.0	6	MGH	nonIBD		21.0	Male	White	No			36.0	7273557.0
+MSMA26DI	M2097	metagenomics	11.0	7	MGH	nonIBD		21.0	Male	White	No			14.0	12892288.0
+MSMA26DO	M2097	metagenomics	12.0	8	MGH	nonIBD		21.0	Male	White	No			6.0	15652757.0
+MSMA26DK	M2097	metagenomics	14.0	9	MGH	nonIBD		21.0	Male	White	No			14.0	16059504.0
+MSMAPC5H	M2097	metagenomics	22.0	14	MGH	nonIBD		21.0	Male	White	No			6.0	10057134.0
+MSMAPC5L	M2097	metagenomics	24.0	16	MGH	nonIBD		21.0	Male	White	No			14.0	12643903.0
+MSMB4LXW	M2097	metagenomics	31.0	20	MGH	nonIBD		21.0	Male	White	No			6.0	6685647.0
+MSMB4LXS	M2097	metagenomics	32.0	21	MGH	nonIBD		21.0	Male	White	Yes			8.0	10456109.0
+MSMB4LZK	M2097	metagenomics	38.0	22	MGH	nonIBD		21.0	Male	White	No			42.0	14967161.0
+MSMA267V	M2103	metagenomics	2.0	5	MGH	UC		35.0	Female	White	No		35.0	14.0	10969534.0
+MSMA267X	M2103	metagenomics	5.0	6	MGH	UC		35.0	Female	White	No		35.0	22.0	10688002.0
+MSMA2684	M2103	metagenomics	11.0	9	MGH	UC		35.0	Female	White	No		35.0	15.0	10199394.0
+MSMAPC5Z	M2103	metagenomics	17.0	12	MGH	UC		35.0	Female	White	No		35.0	32.0	10925369.0
+MSMAPC66	M2103	metagenomics	24.0	14	MGH	UC		35.0	Female	White	No		35.0	23.0	9064003.0
+MSMAPC64	M2103	metagenomics	26.0	15	MGH	UC		35.0	Female	White	No		35.0	14.0	9146295.0
+MSMB4LYH	M2103	metagenomics	35.0	19	MGH	UC		35.0	Female	White	No		35.0	21.0	9890677.0
+PSM6XBQM_P	P6005	metagenomics	0.0	4	MGH Pediatrics	CD		11.0	Male	White	No		11.0	0.0	6360537.0
+PSM6XBQS	P6005	metagenomics	2.0	5	MGH Pediatrics	CD		11.0	Male	White	No		11.0	18.0	11330977.0
+PSM6XBQU	P6005	metagenomics	4.0	6	MGH Pediatrics	CD		11.0	Male	White	No		11.0	15.0	13722413.0
+PSM6XBQY	P6005	metagenomics	8.0	8	MGH Pediatrics	CD		11.0	Male	White	No		11.0	15.0	1539039.0
+PSM6XBQY_TR	P6005	metagenomics	8.0	8	MGH Pediatrics	CD		11.0	Male	White	No		11.0	15.0	4488300.0
+PSM6XBR1	P6005	metagenomics	10.0	9	MGH Pediatrics	CD		11.0	Male	White	No		11.0	13.0	13874912.0
+PSM6XBSS	P6005	metagenomics	16.0	13	MGH Pediatrics	CD		11.0	Male	White	No		11.0	16.0	18033347.0
+PSM6XBSU	P6005	metagenomics	18.0	14	MGH Pediatrics	CD		11.0	Male	White	No		11.0	13.0	12447218.0
+PSM6XBSU_TR	P6005	metagenomics	18.0	14	MGH Pediatrics	CD		11.0	Male	White	No		11.0	13.0	833.0
+PSM6XBT1	P6005	metagenomics	24.0	18	MGH Pediatrics	CD		11.0	Male	White	No		11.0	14.0	5134636.0
+PSM7J1C8	P6005	metagenomics	26.0	19	MGH Pediatrics	CD		11.0	Male	White	No		11.0	14.0	17118024.0
+PSM7J1CC	P6005	metagenomics	30.0	21	MGH Pediatrics	CD		11.0	Male	White	No		11.0	12.0	13913140.0
+PSM7J1CG	P6005	metagenomics	34.0	23	MGH Pediatrics	CD		11.0	Male	White	Yes		11.0	14.0	15803635.0
+PSM7J1CI	P6005	metagenomics	37.0	25	MGH Pediatrics	CD		11.0	Male	White	No		11.0	21.0	15448023.0
+PSM7J136	P6005	metagenomics	41.0	26	MGH Pediatrics	CD		11.0	Male	White	No		11.0	28.0	12761785.0
+PSM7J13E	P6005	metagenomics	49.0	30	MGH Pediatrics	CD		11.0	Male	White	No		11.0	13.0	8745097.0
+PSM6XBRK_P	P6009	metagenomics	0.0	4	MGH Pediatrics	CD		16.0	Male	White	No		16.0	0.0	40035554.0
+PSM6XBRK	P6009	metagenomics	0.0	4	MGH Pediatrics	CD		16.0	Male	White	No		16.0	0.0	10640474.0
+PSM6XBRK_TR	P6009	metagenomics	0.0	4	MGH Pediatrics	CD		16.0	Male	White	No		16.0	0.0	7021122.0
+PSM6XBS2_P	P6009	metagenomics	1.0	5	MGH Pediatrics	CD		16.0	Male	White	No		16.0	13.0	19195989.0
+PSM6XBS4_P	P6009	metagenomics	3.0	6	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	19440384.0
+PSM6XBS4	P6009	metagenomics	3.0	6	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	14288910.0
+PSM6XBS8	P6009	metagenomics	7.0	8	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	11808834.0
+PSM6XBSA	P6009	metagenomics	10.0	9	MGH Pediatrics	CD		16.0	Male	White	No		16.0	16.0	11987449.0
+PSM6XBSC_P	P6009	metagenomics	11.0	11	MGH Pediatrics	CD		16.0	Male	White	No		16.0	12.0	11851454.0
+PSM6XBTF_P	P6009	metagenomics	13.0	12	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	15303370.0
+PSM6XBTH_P	P6009	metagenomics	15.0	13	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	15909562.0
+PSM6XBTL	P6009	metagenomics	19.0	15	MGH Pediatrics	CD		16.0	Male	White	Yes		16.0	14.0	17696156.0
+PSM6XBTN_P	P6009	metagenomics	21.0	16	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	18156719.0
+PSM6XBTP	P6009	metagenomics	23.0	18	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	14094445.0
+PSM7J1CK_P	P6009	metagenomics	25.0	19	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	15150338.0
+PSM7J1CS_P	P6009	metagenomics	33.0	23	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	7767085.0
+PSM7J1CU	P6009	metagenomics	36.0	25	MGH Pediatrics	CD		16.0	Male	White	No		16.0	21.0	12222284.0
+PSM7J13U_P	P6009	metagenomics	39.0	26	MGH Pediatrics	CD		16.0	Male	White	No		16.0	15.0	7626916.0
+PSM7J13Y_P	P6009	metagenomics	43.0	28	MGH Pediatrics	CD		16.0	Male	White	No		16.0	16.0	15572465.0
+PSM7J13Y	P6009	metagenomics	43.0	28	MGH Pediatrics	CD		16.0	Male	White	No		16.0	16.0	13080683.0
+PSM7J141	P6009	metagenomics	44.0	29	MGH Pediatrics	CD		16.0	Male	White	No		16.0	12.0	20771083.0
+PSM7J143_P	P6009	metagenomics	46.0	30	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	16307668.0
+PSM6XBRM_P	P6010	metagenomics	0.0	4	MGH Pediatrics	CD		10.0	Male	White	No		10.0	0.0	14052482.0
+PSM6XBSI	P6010	metagenomics	2.0	5	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	10714403.0
+PSM6XBSO	P6010	metagenomics	4.0	6	MGH Pediatrics	CD		10.0	Male	White	No		10.0	20.0	2410557.0
+PSM6XBSM	P6010	metagenomics	6.0	7	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	8614593.0
+PSM6XBSK	P6010	metagenomics	9.0	8	MGH Pediatrics	CD		10.0	Male	White	No		10.0	16.0	12022432.0
+PSM6XBV2	P6010	metagenomics	10.0	9	MGH Pediatrics	CD		10.0	Male	White	No		10.0	12.0	6000186.0
+PSM6XBV4	P6010	metagenomics	12.0	11	MGH Pediatrics	CD		10.0	Male	White	Yes		10.0	14.0	10140220.0
+PSM6XBUG	P6010	metagenomics	15.0	12	MGH Pediatrics	CD		10.0	Male	White	Yes		10.0	21.0	9894551.0
+PSM6XBUI	P6010	metagenomics	17.0	14	MGH Pediatrics	CD		10.0	Male	White	Yes		10.0	14.0	1484805.0
+PSM6XBUM	P6010	metagenomics	20.0	15	MGH Pediatrics	CD		10.0	Male	White	No		10.0	17.0	13792568.0
+PSM6XBUK	P6010	metagenomics	21.0	16	MGH Pediatrics	CD		10.0	Male	White	No		10.0	11.0	15132822.0
+PSM6XBUQ	P6010	metagenomics	23.0	18	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	18392585.0
+PSM6XBUO	P6010	metagenomics	25.0	19	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	12931886.0
+PSM7J18E	P6010	metagenomics	27.0	20	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	15328392.0
+PSM7J18G	P6010	metagenomics	29.0	21	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	14042650.0
+PSM7J18I	P6010	metagenomics	31.0	22	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	13924152.0
+PSM7J18K	P6010	metagenomics	34.0	23	MGH Pediatrics	CD		10.0	Male	White	No		10.0	16.0	12454794.0
+PSM7J18M	P6010	metagenomics	35.0	25	MGH Pediatrics	CD		10.0	Male	White	No		10.0	12.0	9290953.0
+PSM7J14L	P6010	metagenomics	40.0	26	MGH Pediatrics	CD		10.0	Male	White	No		10.0	29.0	10015758.0
+PSM7J14N	P6010	metagenomics	41.0	27	MGH Pediatrics	CD		10.0	Male	White	No		10.0	13.0	12313240.0
+PSM7J14P	P6010	metagenomics	44.0	28	MGH Pediatrics	CD		10.0	Male	White	No		10.0	15.0	13153319.0
+PSM7J14R	P6010	metagenomics	45.0	29	MGH Pediatrics	CD		10.0	Male	White	No		10.0	13.0	18882417.0
+PSM7J14T	P6010	metagenomics	47.0	30	MGH Pediatrics	CD		10.0	Male	White	No		10.0	14.0	7838658.0
+PSM6XBSE_P	P6012	metagenomics	0.0	4	MGH Pediatrics	UC		16.0	Female	White	No		16.0	0.0	11206838.0
+PSM6XBSE	P6012	metagenomics	0.0	4	MGH Pediatrics	UC		16.0	Female	White	No		16.0	0.0	3222005.0
+PSM6XBVI	P6012	metagenomics	2.0	5	MGH Pediatrics	UC		16.0	Female	White	No		16.0	18.0	12296239.0
+PSM6XBVK	P6012	metagenomics	4.0	6	MGH Pediatrics	UC		16.0	Female	White	No		16.0	15.0	11267690.0
+PSM6XBVM	P6012	metagenomics	6.0	7	MGH Pediatrics	UC		16.0	Female	White	No		16.0	15.0	10166042.0
+PSM6XBVO	P6012	metagenomics	8.0	8	MGH Pediatrics	UC		16.0	Female	White	No		16.0	12.0	9804402.0
+PSM6XBVQ	P6012	metagenomics	10.0	9	MGH Pediatrics	UC		16.0	Female	White	No		16.0	15.0	19448318.0
+PSM6XBVS	P6012	metagenomics	12.0	11	MGH Pediatrics	UC		16.0	Female	White	No		16.0	13.0	13479636.0
+PSM7J1B7	P6012	metagenomics	15.0	12	MGH Pediatrics	UC		16.0	Female	White	No		16.0	21.0	12047569.0
+PSM7J1B9	P6012	metagenomics	17.0	13	MGH Pediatrics	UC		16.0	Female	White	No		16.0	15.0	11459608.0
+PSM7J1BB	P6012	metagenomics	19.0	15	MGH Pediatrics	UC		16.0	Female	White	No		16.0	14.0	16198960.0
+PSM7J1BD	P6012	metagenomics	23.0	16	MGH Pediatrics	UC		16.0	Female	White	No		16.0	27.0	8443062.0
+PSM7J1BF	P6012	metagenomics	23.0	18	MGH Pediatrics	UC		16.0	Female	White	No		16.0	0.0	13050356.0
+PSM7J1BH	P6012	metagenomics	26.0	19	MGH Pediatrics	UC		16.0	Female	White	No		16.0	22.0	220.0
+PSM7J18Q	P6012	metagenomics	35.0	23	MGH Pediatrics	UC		16.0	Female	White	No		16.0	62.0	13010195.0
+PSM6XBSG_P	P6013	metagenomics	0.0	4	MGH Pediatrics	UC		6.0	Male	White	No		6.0	0.0	8185426.0
+PSM6XBT3	P6013	metagenomics	2.0	5	MGH Pediatrics	UC		6.0	Male	White	No		6.0	15.0	4554699.0
+PSM6XBT5	P6013	metagenomics	4.0	6	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	1780518.0
+PSM6XBT7	P6013	metagenomics	6.0	7	MGH Pediatrics	UC		6.0	Male	White	No		6.0	13.0	5463789.0
+PSM6XBT9	P6013	metagenomics	8.0	8	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	1513695.0
+PSM6XBTB	P6013	metagenomics	10.0	9	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	8909172.0
+PSM6XBTD	P6013	metagenomics	12.0	11	MGH Pediatrics	UC		6.0	Male	White	No		6.0	16.0	1901.0
+PSM7J1AM	P6013	metagenomics	14.0	12	MGH Pediatrics	UC		6.0	Male	White	No		6.0	13.0	7068364.0
+PSM7J1AS	P6013	metagenomics	16.0	13	MGH Pediatrics	UC		6.0	Male	White	No		6.0	13.0	13145432.0
+PSM7J1AU	P6013	metagenomics	18.0	14	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	10625108.0
+PSM7J1AO	P6013	metagenomics	20.0	15	MGH Pediatrics	UC		6.0	Male	White	No		6.0	15.0	8915020.0
+PSM7J1AQ	P6013	metagenomics	22.0	16	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	11450698.0
+PSM7J1AW	P6013	metagenomics	24.0	18	MGH Pediatrics	UC		6.0	Male	White	No		6.0	13.0	2498.0
+PSM7J193	P6013	metagenomics	26.0	19	MGH Pediatrics	UC		6.0	Male	White	No		6.0	16.0	12478984.0
+PSM7J127	P6013	metagenomics	28.0	20	MGH Pediatrics	UC		6.0	Male	White	No		6.0	13.0	15204626.0
+PSM7J129	P6013	metagenomics	30.0	21	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	927.0
+PSM7J12B	P6013	metagenomics	33.0	22	MGH Pediatrics	UC		6.0	Male	White	No		6.0	21.0	13473141.0
+PSM7J12D	P6013	metagenomics	35.0	23	MGH Pediatrics	UC		6.0	Male	White	No		6.0	16.0	12249634.0
+PSM7J12F	P6013	metagenomics	36.0	25	MGH Pediatrics	UC		6.0	Male	White	No		6.0	4.0	5997261.0
+PSM7J169	P6013	metagenomics	38.0	26	MGH Pediatrics	UC		6.0	Male	White	No		6.0	14.0	9823518.0
+PSM7J16F	P6013	metagenomics	40.0	27	MGH Pediatrics	UC		6.0	Male	White	No		6.0	15.0	9842374.0
+PSM7J16B	P6013	metagenomics	44.0	29	MGH Pediatrics	UC		6.0	Male	White	Yes		6.0	13.0	1157821.0
+PSM7J16H	P6013	metagenomics	46.0	30	MGH Pediatrics	UC		6.0	Male	White	Yes		6.0	14.0	231674.0
+PSM6XBTR	P6014	metagenomics	2.0	6	MGH Pediatrics	nonIBD		15.0	Male	White	Yes			14.0	16386647.0
+PSM6XBTT	P6014	metagenomics	3.0	7	MGH Pediatrics	nonIBD		15.0	Male	White	No			13.0	11352751.0
+PSM6XBTX	P6014	metagenomics	8.0	9	MGH Pediatrics	nonIBD		15.0	Male	White	No			17.0	6421675.0
+PSM6XBTZ_P	P6014	metagenomics	9.0	11	MGH Pediatrics	nonIBD		15.0	Male	White	No			12.0	9636301.0
+PSM6XBU2	P6014	metagenomics	12.0	12	MGH Pediatrics	nonIBD		15.0	Male	White	No			15.0	10469807.0
+PSM7J1DF	P6014	metagenomics	17.0	14	MGH Pediatrics	nonIBD		15.0	Male	White	No			21.0	6023090.0
+PSM7J1DL	P6014	metagenomics	22.0	18	MGH Pediatrics	nonIBD		15.0	Male	White	No			27.0	9838517.0
+PSM7J14X	P6014	metagenomics	28.0	19	MGH Pediatrics	nonIBD		15.0	Male	White	No			48.0	9230241.0
+PSM7J154	P6014	metagenomics	33.0	21	MGH Pediatrics	nonIBD		15.0	Male	White	No			27.0	11283164.0
+PSM7J156	P6014	metagenomics	36.0	22	MGH Pediatrics	nonIBD		15.0	Male	White	No			21.0	9469051.0
+PSM6XBVY_P	P6016	metagenomics	0.0	4	MGH Pediatrics	CD		16.0	Male	White	Yes		16.0	0.0	12191351.0
+PSM7J199	P6016	metagenomics	2.0	5	MGH Pediatrics	CD		16.0	Male	White	Yes		16.0	14.0	27283407.0
+PSM7J19B	P6016	metagenomics	4.0	6	MGH Pediatrics	CD		16.0	Male	White	Yes		16.0	15.0	19164661.0
+PSM7J19F	P6016	metagenomics	8.0	8	MGH Pediatrics	CD		16.0	Male	White	No		16.0	13.0	2319962.0
+PSM7J19H	P6016	metagenomics	10.0	9	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	2450165.0
+PSM7J19J	P6016	metagenomics	12.0	11	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	14472627.0
+PSM7J17L	P6016	metagenomics	16.0	13	MGH Pediatrics	CD		16.0	Male	White	No		16.0	12.0	15560528.0
+PSM7J17T	P6016	metagenomics	24.0	18	MGH Pediatrics	CD		16.0	Male	White	No		16.0	13.0	8871087.0
+PSM7J158	P6016	metagenomics	26.0	19	MGH Pediatrics	CD		16.0	Male	White	No		16.0	15.0	11064267.0
+PSM7J15A	P6016	metagenomics	28.0	20	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	10540149.0
+PSM7J15G	P6016	metagenomics	34.0	23	MGH Pediatrics	CD		16.0	Male	White	No		16.0	15.0	11954479.0
+PSM7J15I	P6016	metagenomics	36.0	25	MGH Pediatrics	CD		16.0	Male	White	No		16.0	14.0	7960372.0
+PSMA265N	P6016	metagenomics	38.0	26	MGH Pediatrics	CD		16.0	Male	White	No		16.0	13.0	5869394.0
+PSMA265T	P6016	metagenomics	45.0	29	MGH Pediatrics	CD		16.0	Male	White	No		16.0	21.0	12982079.0
+PSM6XBW1_P	P6017	metagenomics	0.0	4	MGH Pediatrics	nonIBD		11.0	Male	White	No			0.0	15134929.0
+PSM7J19N	P6017	metagenomics	5.0	6	MGH Pediatrics	nonIBD		11.0	Male	White	No			39.0	12328872.0
+PSM7J19P	P6017	metagenomics	6.0	7	MGH Pediatrics	nonIBD		11.0	Male	White	No			4.0	20363178.0
+PSM7J19R	P6017	metagenomics	7.0	8	MGH Pediatrics	nonIBD		11.0	Male	White	No			11.0	11203983.0
+PSM7J19T	P6017	metagenomics	9.0	9	MGH Pediatrics	nonIBD		11.0	Male	White	No			13.0	14485960.0
+PSM7J16U	P6017	metagenomics	16.0	13	MGH Pediatrics	nonIBD		11.0	Male	White	No			14.0	8486972.0
+PSM7J16W	P6017	metagenomics	22.0	15	MGH Pediatrics	nonIBD		11.0	Male	White	No			42.0	12213868.0
+PSM7J16Y	P6017	metagenomics	30.0	16	MGH Pediatrics	nonIBD		11.0	Male	White	No			56.0	12062555.0
+PSM7J171	P6017	metagenomics	32.0	18	MGH Pediatrics	nonIBD		11.0	Male	White	No			10.0	6301365.0
+PSM7J173	P6017	metagenomics	35.0	19	MGH Pediatrics	nonIBD		11.0	Male	White	No			25.0	12597698.0
+PSM6XBW3	P6018	metagenomics	0.0	4	MGH Pediatrics	nonIBD		17.0	Female	White	No			0.0	3105586.0
+PSM7J19X_P	P6018	metagenomics	2.0	5	MGH Pediatrics	nonIBD		17.0	Female	White	Yes			14.0	9829262.0
+PSM7J19Z	P6018	metagenomics	4.0	6	MGH Pediatrics	nonIBD		17.0	Female	White	Yes			15.0	3343262.0
+PSM7J1A2	P6018	metagenomics	6.0	7	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	6411574.0
+PSM7J1A4	P6018	metagenomics	8.0	8	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	7317154.0
+PSM7J1A6	P6018	metagenomics	10.0	9	MGH Pediatrics	nonIBD		17.0	Female	White	Yes			13.0	6268840.0
+PSM7J1A8	P6018	metagenomics	12.0	11	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	13162425.0
+PSM7J17V	P6018	metagenomics	14.0	12	MGH Pediatrics	nonIBD		17.0	Female	White	No			15.0	8877643.0
+PSM7J17X	P6018	metagenomics	16.0	13	MGH Pediatrics	nonIBD		17.0	Female	White	No			13.0	3036388.0
+PSM7J17Z	P6018	metagenomics	18.0	14	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	11785596.0
+PSM7J182	P6018	metagenomics	20.0	15	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	14537709.0
+PSM7J184	P6018	metagenomics	22.0	16	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	12654382.0
+PSM7J186	P6018	metagenomics	24.0	18	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	9091837.0
+PSM7J15K	P6018	metagenomics	26.0	19	MGH Pediatrics	nonIBD		17.0	Female	White	No			15.0	7652353.0
+PSM7J15M	P6018	metagenomics	28.0	20	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	5180227.0
+PSM7J15O	P6018	metagenomics	30.0	21	MGH Pediatrics	nonIBD		17.0	Female	White	No			13.0	7326383.0
+PSM7J15Q	P6018	metagenomics	32.0	22	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	8948849.0
+PSM7J15S	P6018	metagenomics	34.0	23	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	11131034.0
+PSM7J15U	P6018	metagenomics	36.0	25	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	4702537.0
+PSMA265D	P6018	metagenomics	38.0	26	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	12307200.0
+PSMA265F	P6018	metagenomics	40.0	27	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	8046885.0
+PSMA265L	P6018	metagenomics	42.0	28	MGH Pediatrics	nonIBD		17.0	Female	White	No			14.0	12600347.0
+PSMA265J	P6018	metagenomics	44.0	29	MGH Pediatrics	nonIBD		17.0	Female	White	No			20.0	15172644.0
+PSMA265J_TR	P6018	metagenomics	44.0	29	MGH Pediatrics	nonIBD		17.0	Female	White	No			20.0	15172644.0
+PSMA265H	P6018	metagenomics	46.0	30	MGH Pediatrics	nonIBD		17.0	Female	White	No			8.0	6733886.0
+PSM7J1BJ	P6024	metagenomics	2.0	6	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	14.0	1962220.0
+PSM7J1BL	P6024	metagenomics	4.0	7	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	Yes		16.0	14.0	1946865.0
+PSM7J1BN_P	P6024	metagenomics	6.0	8	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	Yes		16.0	14.0	8437249.0
+PSM7J1BP	P6024	metagenomics	8.0	9	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	Yes		16.0	15.0	2536223.0
+PSM7J1BR	P6024	metagenomics	10.0	11	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	Yes		16.0	13.0	2552954.0
+PSM7J12J	P6024	metagenomics	15.0	13	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	19.0	8394354.0
+PSM7J12R	P6024	metagenomics	23.0	18	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	16.0	13348512.0
+PSMA263M	P6024	metagenomics	25.0	19	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	14.0	15102031.0
+PSMA263S	P6024	metagenomics	32.0	22	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	16.0	10567653.0
+PSMA263U	P6024	metagenomics	35.0	23	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	20.0	10399762.0
+PSMA263W	P6024	metagenomics	37.0	25	MGH Pediatrics	CD		16.0	Male	American Indian or Alaska Native	No		16.0	14.0	8255525.0
+PSM7J1BV	P6025	metagenomics	2.0	5	MGH Pediatrics	UC		17.0	Male	White	No		17.0	18.0	12531635.0
+PSM7J1BX	P6025	metagenomics	4.0	6	MGH Pediatrics	UC		17.0	Male	White	No		17.0	14.0	8758771.0
+PSM7J1C2_P	P6025	metagenomics	8.0	8	MGH Pediatrics	UC		17.0	Male	White	No		17.0	15.0	18421184.0
+PSM7J1C4	P6025	metagenomics	10.0	9	MGH Pediatrics	UC		17.0	Male	White	No		17.0	14.0	11168249.0
+PSM7J12V	P6025	metagenomics	16.0	13	MGH Pediatrics	UC		17.0	Male	White	Yes		17.0	15.0	14309338.0
+PSM7J12Z	P6025	metagenomics	23.0	15	MGH Pediatrics	UC		17.0	Male	White	No		17.0	14.0	16540935.0
+PSMA264K	P6025	metagenomics	38.0	21	MGH Pediatrics	UC		17.0	Male	White	No		17.0	30.0	14771546.0
+PSM7J1B3_P	P6028	metagenomics	0.0	4	MGH Pediatrics	CD		9.0	Male	White	Yes		9.0	0.0	13977221.0
+PSM7J177	P6028	metagenomics	2.0	5	MGH Pediatrics	CD		9.0	Male	White	Yes		9.0	14.0	136101.0
+PSM7J179	P6028	metagenomics	4.0	6	MGH Pediatrics	CD		9.0	Male	White	Yes		9.0	15.0	1307671.0
+PSM7J17B	P6028	metagenomics	6.0	7	MGH Pediatrics	CD		9.0	Male	White	No		9.0	13.0	1926072.0
+PSM7J17D	P6028	metagenomics	8.0	8	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	990973.0
+PSM7J17F	P6028	metagenomics	10.0	9	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	941628.0
+PSM7J15W	P6028	metagenomics	19.0	12	MGH Pediatrics	CD		9.0	Male	White	No		9.0	50.0	7193262.0
+PSM7J161	P6028	metagenomics	23.0	14	MGH Pediatrics	CD		9.0	Male	White	No		9.0	15.0	15198745.0
+PSM7J163	P6028	metagenomics	25.0	15	MGH Pediatrics	CD		9.0	Male	White	No		9.0	13.0	9717628.0
+PSMA2668	P6028	metagenomics	33.0	20	MGH Pediatrics	CD		9.0	Male	White	No		9.0	15.0	12162837.0
+PSMA266C	P6028	metagenomics	38.0	22	MGH Pediatrics	CD		9.0	Male	White	No		9.0	14.0	2256.0
+PSM7J13I	P6033	metagenomics	3.0	5	MGH Pediatrics	CD		15.0	Male	White	No		15.0	21.0	11200953.0
+PSM7J13K	P6033	metagenomics	4.0	6	MGH Pediatrics	CD		15.0	Male	White	Yes		15.0	13.0	7813056.0
+PSM7J13Q	P6033	metagenomics	8.0	8	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	18035439.0
+PSM7J13M	P6033	metagenomics	10.0	9	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	13818467.0
+PSMA2651_P	P6033	metagenomics	15.0	12	MGH Pediatrics	CD		15.0	Male	White	No		15.0	21.0	14083456.0
+PSMA2653	P6033	metagenomics	17.0	13	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	9506877.0
+PSMA2659	P6033	metagenomics	24.0	16	MGH Pediatrics	CD		15.0	Male	White	No		15.0	20.0	14220401.0
+PSMA265B	P6033	metagenomics	26.0	18	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	8058457.0
+PSMA267D	P6033	metagenomics	34.0	22	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	16531999.0
+PSMA267F	P6033	metagenomics	36.0	23	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	15142434.0
+PSMA267H	P6033	metagenomics	38.0	25	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	11574019.0
+PSMA264O	P6035	metagenomics	2.0	5	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	11667607.0
+PSMA264Q	P6035	metagenomics	4.0	6	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	7081528.0
+PSMA264S	P6035	metagenomics	6.0	7	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	9953119.0
+PSMA264U	P6035	metagenomics	8.0	8	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	15284666.0
+PSMA264W	P6035	metagenomics	10.0	9	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	12337030.0
+PSMA267J	P6035	metagenomics	15.0	12	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	25912590.0
+PSMA267P	P6035	metagenomics	23.0	15	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	21010364.0
+PSMA267R	P6035	metagenomics	25.0	16	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	14806486.0
+PSMB4MBK	P6035	metagenomics	34.0	21	MGH Pediatrics	UC		16.0	Male	White	No		16.0	15.0	8624508.0
+PSMB4MBI	P6035	metagenomics	36.0	22	MGH Pediatrics	UC		16.0	Male	White	No		16.0	13.0	17216093.0
+PSMB4MC7	P6035	metagenomics	38.0	23	MGH Pediatrics	UC		16.0	Male	White	No		16.0	14.0	5297087.0
+PSM7J4EF	P6037	metagenomics	0.0	4	MGH Pediatrics	CD		15.0	Male	White	No		15.0	0.0	1223323.0
+PSMA266I	P6037	metagenomics	3.0	5	MGH Pediatrics	CD		15.0	Male	White	No		15.0	25.0	11092973.0
+PSMA266M	P6037	metagenomics	8.0	7	MGH Pediatrics	CD		15.0	Male	White	Yes		15.0	21.0	15995087.0
+PSMA266O	P6037	metagenomics	10.0	8	MGH Pediatrics	CD		15.0	Male	White	Yes		15.0	15.0	10508639.0
+PSMA266Q	P6037	metagenomics	12.0	9	MGH Pediatrics	CD		15.0	Male	White	Yes		15.0	13.0	6737212.0
+PSMA269G	P6037	metagenomics	16.0	12	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	8517584.0
+PSMA269O	P6037	metagenomics	24.0	16	MGH Pediatrics	CD		15.0	Male	White	No		15.0	14.0	19874862.0
+PSMB4MBS	P6037	metagenomics	33.0	21	MGH Pediatrics	CD		15.0	Male	White	No		15.0	13.0	11589722.0
+PSMA265X	P6038	metagenomics	0.0	4	MGH Pediatrics	UC		16.0	Female	White	No		8.0	0.0	10886558.0
+PSMA266U	P6038	metagenomics	2.0	5	MGH Pediatrics	UC		16.0	Female	White	No		8.0	19.0	6736988.0
+PSMA266Y	P6038	metagenomics	7.0	7	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	8855034.0
+PSMA2671	P6038	metagenomics	9.0	8	MGH Pediatrics	UC		16.0	Female	White	No		8.0	15.0	7792195.0
+PSMA2675	P6038	metagenomics	13.0	11	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	9983532.0
+PSMA269S	P6038	metagenomics	15.0	12	MGH Pediatrics	UC		16.0	Female	White	No		8.0	13.0	7780134.0
+PSMA269W	P6038	metagenomics	20.0	14	MGH Pediatrics	UC		16.0	Female	White	No		8.0	11.0	10234331.0
+PSMA26A1	P6038	metagenomics	24.0	16	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	12763738.0
+PSMA26A3	P6038	metagenomics	26.0	18	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	9770788.0
+PSMB4MC1	P6038	metagenomics	34.0	22	MGH Pediatrics	UC		16.0	Female	White	No		8.0	8.0	15565445.0
+PSMB4MC3	P6038	metagenomics	35.0	23	MGH Pediatrics	UC		16.0	Female	White	No		8.0	12.0	7319782.0
+PSMB4MC5	P6038	metagenomics	37.0	25	MGH Pediatrics	UC		16.0	Female	White	No		8.0	14.0	6913198.0

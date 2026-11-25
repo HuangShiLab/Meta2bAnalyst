@@ -127,6 +127,9 @@ sample_data/*
 !/sample_data/metabolome/
 !/sample_data/multi-omics/
 !/sample_data/multi-site-multi-omics/
+# Landmark-study collection for agent/playbook testing; its own
+# .gitignore excludes the bulky _raw/ downloads.
+!/sample_data/collections/
 !/sample_data/*/**
 
 # Plan files
