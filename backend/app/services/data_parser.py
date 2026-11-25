@@ -4,6 +4,7 @@ Handles parsing of TSV/CSV, BIOM, Mothur, 2bRAD, and Strain2bScan formats.
 """
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -746,9 +747,15 @@ def detect_file_format(file_path: Path) -> str:
         with open(file_path, 'r', encoding='utf-8') as f:
             first_line = f.readline().strip()
         lower_first = first_line.lower()
-        if 'strain' in lower_first or 'ani' in lower_first:
+        # Strain-level pipelines are long-format tables with dedicated header
+        # columns (sample/strain/ani/tag). Match whole header fields only:
+        # substring matching misfires on wide abundance matrices whose sample
+        # names embed barcode motifs such as GTAGAGGA (issue: Thomas 2019 CRC
+        # cohort tables misdetected as tag2bmap).
+        header_fields = [f.strip() for f in re.split(r'[\t,]', lower_first)]
+        if any(fld == 'strain' or fld.startswith('strain_') or fld in ('ani', 'ani_value') for fld in header_fields):
             return 'strain'
-        if 'tag' in lower_first:
+        if any(fld == 'tag' or fld.startswith('tag_') for fld in header_fields):
             return 'tag2bmap'
         if lower_first.startswith('#clade_name') or lower_first.startswith('clade_name') or lower_first.startswith('#sampleid\tclade_name'):
             return 'metaphlan'

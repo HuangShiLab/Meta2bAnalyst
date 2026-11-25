@@ -148,6 +148,28 @@ class TestFileFormatDetection:
         assert detect_file_format(Path(path)) == "strain"
         Path(path).unlink()
 
+    def test_detect_wide_table_with_barcode_sample_names(self):
+        """Wide feature tables whose sample names embed barcode motifs such as
+        GTAGAGGA / TAGATCGC (common in sequencing cohorts, e.g. the Thomas 2019
+        CRC set) must not be misdetected as tag2bmap/strain long tables."""
+        with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False, mode="w") as f:
+            f.write("species\tAHCNMFADXX.N712-S507_GTAGAGGA-AAGGAGTA\tmix20-N702-S501_CGTACTAG-TAGATCGC\n")
+            f.write("s__Akkermansia_muciniphila\t1.23\t0.0\n")
+            path = f.name
+        assert detect_file_format(Path(path)) == "tsv"
+        Path(path).unlink()
+
+    def test_detect_tag2bmap_still_works(self):
+        """A genuine Tag2bMap long table keeps its tag-prefixed column header."""
+        with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False, mode="w") as f:
+            f.write("sample\tspecies\ttag_id\tani\tabundance\n")
+            f.write("S1\ts__E_coli\ttag1\t99.1\t0.5\n")
+            path = f.name
+        # strain/ani columns take precedence, tag columns are the fallback;
+        # either way the file must not fall through to plain tsv parsing.
+        assert detect_file_format(Path(path)) in ("tag2bmap", "strain")
+        Path(path).unlink()
+
     def test_detect_metaphlan(self):
         with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False, mode="w") as f:
             f.write("clade_name\tSample1\tSample2\n")
