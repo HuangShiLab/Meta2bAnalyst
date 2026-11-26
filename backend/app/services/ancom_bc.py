@@ -18,9 +18,22 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from app.services.analysis_engine import adjust_pvalues
-from app.services.r_analysis import rpackage_available
+from app.services.r_analysis import R_LOCK, rpackage_available
 
 logger = logging.getLogger(__name__)
+
+
+def _with_r_lock(fn):
+    """Serialize embedded-R access: R is not thread-safe and the executor
+    runs independent steps concurrently in a thread pool."""
+    from functools import wraps
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with R_LOCK:
+            return fn(*args, **kwargs)
+
+    return wrapper
 
 # ─────────────────────────────── R availability probe
 
@@ -197,6 +210,7 @@ def _build_sensitivity_plot(result_df: pd.DataFrame) -> go.Figure:
 
 # ─────────────────────────────── R driver
 
+@_with_r_lock
 def _run_ancombc_r(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -204,10 +218,10 @@ def _run_ancombc_r(
     covariates: Optional[List[str]] = None,
     random_effects: Optional[List[str]] = None,
     pvalue_threshold: float = 0.05,
-) -> Optional[pd.DataFrame]:
-    """Run ANCOM-BC via rpy2; return DataFrame or None on failure."""
+) -> tuple[Optional[pd.DataFrame], Optional[str]]:
+    """Run ANCOM-BC via rpy2; return (DataFrame, None) or (None, error)."""
     if not R_AVAILABLE or not rpackage_available("ANCOMBC"):
-        return None
+        return None, "R or the ANCOMBC package is not available in this deployment"
 
     try:
         metadata_copy = metadata_df.copy()
@@ -215,6 +229,15 @@ def _run_ancombc_r(
         common_samples = count_df.columns.intersection(metadata_copy.index)
         count_sub = count_df[common_samples]
         meta_sub = metadata_copy.loc[common_samples]
+
+        # ANCOMBC 2.8.1 bug workaround: data_sanity_check subsets meta_data
+        # as `meta_data[colnames(feature_table), ]` without drop=FALSE, so a
+        # single-column metadata frame degrades to a vector and the package
+        # then claims the formula variables are "not in the meta data".
+        # Pad with an unused constant column; model.matrix only sees the
+        # formula terms, so results are unaffected.
+        if meta_sub.shape[1] == 1:
+            meta_sub = meta_sub.assign(_pad_column=1)
 
         # Build formula
         fixed_terms = [group_var]
@@ -251,21 +274,44 @@ def _run_ancombc_r(
                             rand_formula <- paste0(rand_formula, " + (1 | ", rv, ")")
                         }
                     }
-                    full_formula <- paste0(formula_str, " + ", rand_formula)
-
                     out <- ancombc2(
                         data = counts,
-                        tax_data = NULL,
-                        formula = full_formula,
+                        taxa_are_rows = TRUE,
+                        meta_data = coldata,
+                        fix_formula = formula_str,
+                        rand_formula = rand_formula,
                         group = group_var,
                         p_adj_method = "BH",
                         struc_zero = TRUE,
                         neg_lb = TRUE
                     )
                     res <- out$res
-                    res_df <- as.data.frame(res)
-                    res_df$feature <- rownames(res_df)
-                    rownames(res_df) <- NULL
+                    # ANCOMBC 2.x: for ancombc(), res is a LIST of per-statistic
+                    # data.frames (lfc/se/W/p_val/q_val/diff_abn, each with a
+                    # taxon column); for ancombc2(), res is one data.frame with
+                    # a taxon column. Extract canonical columns either way.
+                    pick_col <- function(d) {
+                        keep <- colnames(d)
+                        keep <- keep[!grepl("Intercept", keep) & keep != "taxon"]
+                        if (length(keep) == 0) return(rep(NA, nrow(d)))
+                        d[[keep[1]]]
+                    }
+                    if (is.list(res) && is.null(dim(res))) {
+                        res_df <- data.frame(
+                            feature = res$lfc$taxon,
+                            lfc = pick_col(res$lfc),
+                            se = pick_col(res$se),
+                            W = pick_col(res$W),
+                            pvalue = pick_col(res$p_val),
+                            padj = pick_col(res$q_val),
+                            diff_abn = pick_col(res$diff_abn),
+                            stringsAsFactors = FALSE
+                        )
+                    } else {
+                        res_df <- as.data.frame(res)
+                        res_df$feature <- if ("taxon" %in% colnames(res_df)) res_df$taxon else rownames(res_df)
+                        rownames(res_df) <- NULL
+                    }
                     return(res_df)
                 }
                 ''')
@@ -293,17 +339,39 @@ def _run_ancombc_r(
 
                     out <- ancombc(
                         data = counts,
-                        tax_data = NULL,
-                        formula = paste0("~ ", formula_str),
+                        taxa_are_rows = TRUE,
+                        meta_data = coldata,
+                        formula = formula_str,
                         group = group_var,
                         p_adj_method = "BH",
                         struc_zero = TRUE,
                         neg_lb = TRUE
                     )
                     res <- out$res
-                    res_df <- as.data.frame(res)
-                    res_df$feature <- rownames(res_df)
-                    rownames(res_df) <- NULL
+                    # See above: ANCOMBC 2.x res is a list of per-statistic
+                    # data.frames; extract canonical columns.
+                    pick_col <- function(d) {
+                        keep <- colnames(d)
+                        keep <- keep[!grepl("Intercept", keep) & keep != "taxon"]
+                        if (length(keep) == 0) return(rep(NA, nrow(d)))
+                        d[[keep[1]]]
+                    }
+                    if (is.list(res) && is.null(dim(res))) {
+                        res_df <- data.frame(
+                            feature = res$lfc$taxon,
+                            lfc = pick_col(res$lfc),
+                            se = pick_col(res$se),
+                            W = pick_col(res$W),
+                            pvalue = pick_col(res$p_val),
+                            padj = pick_col(res$q_val),
+                            diff_abn = pick_col(res$diff_abn),
+                            stringsAsFactors = FALSE
+                        )
+                    } else {
+                        res_df <- as.data.frame(res)
+                        res_df$feature <- if ("taxon" %in% colnames(res_df)) res_df$taxon else rownames(res_df)
+                        rownames(res_df) <- NULL
+                    }
                     return(res_df)
                 }
                 ''')
@@ -312,43 +380,59 @@ def _run_ancombc_r(
 
             result_df = ro.conversion.rpy2py(result_r)
 
-        # Normalise column names across ancombc / ancombc2
         result_df = result_df.dropna(subset=["feature"])
-        result_df = result_df.sort_values(
-            [c for c in result_df.columns if "p_adj" in c or "padj" in c][0]
-            if any("p_adj" in c or "padj" in c for c in result_df.columns)
-            else result_df.columns[0]
-        )
+
+        # Normalise column names across ancombc / ancombc2. ANCOMBC 2.x emits
+        # per-level columns for multi-level factors (lfc_diagnosisUC,
+        # q_diagnosisUC, p_..., diff_abn_...) plus (Intercept) terms; the R
+        # side now extracts canonical columns, this is a safety net for other
+        # shapes. Never pick a family's `.taxon` carrier column.
+        def _pick(cands):
+            cands = [c for c in cands
+                     if "Intercept" not in c and not c.endswith(".taxon") and c != "taxon"]
+            return cands[0] if cands else None
+
+        sort_col = _pick([c for c in result_df.columns
+                          if "p_adj" in c or "padj" in c
+                          or c.startswith("q_") or "qvalue" in c])
+        result_df = result_df.sort_values(sort_col) if sort_col else result_df
 
         # Create canonical columns if missing
         if "lfc" not in result_df.columns:
-            lfc_candidates = [c for c in result_df.columns if "diff" in c.lower() or "lfc" in c.lower()]
-            if lfc_candidates:
-                result_df["lfc"] = result_df[lfc_candidates[0]]
-            else:
-                result_df["lfc"] = 0.0
+            lfc_col = _pick([c for c in result_df.columns if "lfc" in c.lower()])
+            result_df["lfc"] = result_df[lfc_col] if lfc_col else 0.0
         if "padj" not in result_df.columns:
-            padj_candidates = [c for c in result_df.columns if "p_adj" in c or "padj" in c or "FDR" in c]
-            if padj_candidates:
-                result_df["padj"] = result_df[padj_candidates[0]]
-            else:
-                result_df["padj"] = 1.0
+            padj_col = _pick([c for c in result_df.columns
+                              if "p_adj" in c or "padj" in c or "FDR" in c
+                              or c.startswith("q_") or "qvalue" in c])
+            result_df["padj"] = result_df[padj_col] if padj_col else 1.0
         if "W" not in result_df.columns:
-            w_candidates = [c for c in result_df.columns if "W" in c or "stat" in c.lower()]
-            if w_candidates:
-                result_df["W"] = result_df[w_candidates[0]]
-            else:
-                result_df["W"] = 0.0
+            w_col = _pick([c for c in result_df.columns
+                           if c.startswith("W") or "stat" in c.lower()])
+            result_df["W"] = result_df[w_col] if w_col else 0.0
         if "pvalue" not in result_df.columns:
-            result_df["pvalue"] = result_df["padj"]
+            p_col = _pick([c for c in result_df.columns
+                           if c == "pvalue" or c.startswith("p_")])
+            result_df["pvalue"] = result_df[p_col] if p_col else result_df["padj"]
         if "diff_abn" not in result_df.columns:
-            result_df["diff_abn"] = result_df["padj"] < pvalue_threshold
+            da_col = _pick([c for c in result_df.columns if c.startswith("diff_abn")])
+            result_df["diff_abn"] = (result_df[da_col] if da_col
+                                     else result_df["padj"] < pvalue_threshold)
+        # R logicals can arrive as object dtype (numpy.bool_ or "TRUE"/"FALSE"
+        # strings) through the conversion bridge; boolean indexing downstream
+        # requires a real bool Series, and astype(bool) on "FALSE" strings
+        # would wrongly give True.
+        da = result_df["diff_abn"]
+        if da.dtype == object:
+            da = da.map(lambda v: str(v).strip().upper() in ("TRUE", "T", "1")
+                        if isinstance(v, str) else bool(v))
+        result_df["diff_abn"] = da.astype(bool)
 
-        return result_df
+        return result_df, None
 
     except Exception as e:
         logger.error(f"ANCOM-BC R analysis failed: {e}")
-        return None
+        return None, str(e)
 
 
 # ─────────────────────────────── Public API
@@ -390,24 +474,29 @@ def run_ancom_bc(
     covariates = covariates or []
     random_effects = random_effects or []
 
-    result_df = _run_ancombc_r(
+    result_df, r_error = _run_ancombc_r(
         df, metadata_df, group_column, covariates, random_effects, pvalue_threshold
     )
 
     engine = "R::ANCOMBC"
     if result_df is None:
-        logger.warning("ANCOMBC not available via rpy2, using Python fallback")
+        logger.warning(f"ANCOMBC via R failed ({r_error}); using Python fallback")
         result_df = _python_ancombc_fallback(
             df, metadata_df, group_column, covariates, "BH", pvalue_threshold
         )
         engine = "python-approx::ancombc"
 
     if "error" in result_df.columns:
+        errors = result_df["error"].tolist()
+        if r_error:
+            # Surface the masked R failure alongside the fallback limitation so
+            # the real cause (e.g. R-package API drift) is not hidden.
+            errors = [f"{e}; R engine failed with: {r_error}" for e in errors]
         return {
             "significant_features": result_df,
             "volcano_plot": go.Figure(),
             "sensitivity_plot": go.Figure(),
-            "error": result_df["error"].tolist(),
+            "error": errors,
         }
 
     sig_df = result_df[result_df["diff_abn"]].copy() if "diff_abn" in result_df.columns else pd.DataFrame()

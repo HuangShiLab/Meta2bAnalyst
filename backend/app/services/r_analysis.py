@@ -5,6 +5,7 @@ Provides wrappers for R-based statistical analyses with Python fallbacks.
 import logging
 import os
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -43,6 +44,33 @@ def rpy2_available() -> bool:
     return R_AVAILABLE
 
 
+#: Embedded R is not thread-safe: the executor and FastAPI run module code in
+#: thread pools, and two concurrent R calls would corrupt the session.
+R_LOCK = threading.RLock()
+
+
+def ensure_rpy2_thread_context() -> bool:
+    """Make rpy2 usable in the CURRENT thread; return False if unavailable.
+
+    rpy2 keeps its conversion rules in a ``contextvars.ContextVar`` that
+    thread-pool workers (asyncio ``run_in_executor``, FastAPI sync endpoints)
+    do not inherit, so any R call there raised ``NotImplementedError`` —
+    modules whose packages are probed on demand (e.g. ANCOMBC) then silently
+    fell back to Python approximations in agent executions even though R was
+    installed. Re-setting the default converter for the thread fixes it
+    (verified empirically with importr + ro.r in a ThreadPoolExecutor).
+    """
+    if not R_AVAILABLE:
+        return False
+    try:
+        from rpy2.robjects import conversion as _conv
+        if getattr(_conv, "converter_ctx", None) is not None:
+            _conv.converter_ctx.set(ro.default_converter)
+        return True
+    except Exception:
+        return False
+
+
 def rpackage_available(pkg: str) -> bool:
     """Check if a specific R package is available.
 
@@ -52,6 +80,12 @@ def rpackage_available(pkg: str) -> bool:
     if pkg in R_PACKAGES:
         return R_PACKAGES[pkg]
     if not R_AVAILABLE:
+        R_PACKAGES[pkg] = False
+        return False
+    if not ensure_rpy2_thread_context():
+        # On-demand import in a thread without the conversion context would
+        # raise NotImplementedError; without the fix the package was wrongly
+        # reported missing in agent executions.
         R_PACKAGES[pkg] = False
         return False
     try:
@@ -955,6 +989,13 @@ def run_ancombc(
         count_sub = count_df[common_samples]
         meta_sub = metadata_copy.loc[common_samples]
 
+        # ANCOMBC 2.8.1 bug workaround: single-column meta_data is subset
+        # without drop=FALSE inside data_sanity_check and degrades to a
+        # vector; pad with an unused constant column (not in the formula,
+        # so results are unaffected).
+        if meta_sub.shape[1] == 1:
+            meta_sub = meta_sub.assign(_pad_column=1)
+
         with localconverter(ro.default_converter + pandas2ri.converter):
             r_counts = ro.conversion.py2rpy(count_sub)
             r_meta = ro.conversion.py2rpy(meta_sub)
@@ -971,21 +1012,46 @@ def run_ancombc(
                 zero_props <- rowSums(counts == 0) / ncol(counts)
                 keep_features <- zero_props <= zero_cut
                 counts <- counts[keep_features, , drop=FALSE]
-                # Run ANCOM-BC
+                # Run ANCOM-BC (ANCOMBC 2.x: no tax_data arg; taxa_are_rows
+                # must be set explicitly for features x samples matrices;
+                # meta_data passed separately from a matrix `data`; formula
+                # is a tilde-free string in 2.x)
                 out <- ancombc(
                     data = counts,
-                    tax_data = NULL,
-                    formula = paste0("~ ", group_var),
+                    taxa_are_rows = TRUE,
+                    meta_data = coldata,
+                    formula = group_var,
                     group = group_var,
                     p_adj_method = p_adj_method,
                     struc_zero = struc_zero,
                     neg_lb = TRUE
                 )
                 res <- out$res
-                res_df <- as.data.frame(res)
-                res_df$feature <- rownames(res_df)
-                rownames(res_df) <- NULL
-                res_df <- res_df[, c("feature", "lfc", "se", "W", "pvalue", "padj", "qvalue", "diff_abn")]
+                # ANCOMBC 2.x: res is a list of per-statistic data.frames
+                # (lfc/se/W/p_val/q_val/diff_abn, each with a taxon column);
+                # extract canonical columns.
+                pick_col <- function(d) {
+                    keep <- colnames(d)
+                    keep <- keep[!grepl("Intercept", keep) & keep != "taxon"]
+                    if (length(keep) == 0) return(rep(NA, nrow(d)))
+                    d[[keep[1]]]
+                }
+                if (is.list(res) && is.null(dim(res))) {
+                    res_df <- data.frame(
+                        feature = res$lfc$taxon,
+                        lfc = pick_col(res$lfc),
+                        se = pick_col(res$se),
+                        W = pick_col(res$W),
+                        pvalue = pick_col(res$p_val),
+                        padj = pick_col(res$q_val),
+                        diff_abn = pick_col(res$diff_abn),
+                        stringsAsFactors = FALSE
+                    )
+                } else {
+                    res_df <- as.data.frame(res)
+                    res_df$feature <- if ("taxon" %in% colnames(res_df)) res_df$taxon else rownames(res_df)
+                    rownames(res_df) <- NULL
+                }
                 return(res_df)
             }
             ''')
@@ -995,6 +1061,34 @@ def run_ancombc(
             result_df = ro.conversion.rpy2py(result_r)
 
         result_df = result_df.dropna(subset=['feature'])
+
+        # ANCOMBC 2.x emits per-level columns for multi-level factors
+        # (lfc_groupB, q_groupB, ...) plus (Intercept) terms; map the first
+        # non-intercept column of each family onto the documented schema.
+        def _pick(prefixes):
+            cands = [c for c in result_df.columns
+                     if any(c.startswith(p) for p in prefixes)
+                     and "Intercept" not in c
+                     and not c.endswith(".taxon") and c != "taxon"]
+            return cands[0] if cands else None
+
+        ren = {}
+        for canon, prefixes in [
+            ("lfc", ("lfc",)), ("se", ("se",)), ("W", ("W",)),
+            ("pvalue", ("p", "pvalue")), ("padj", ("q", "padj", "p_adj")),
+            ("qvalue", ("q", "qvalue")), ("diff_abn", ("diff_abn",)),
+        ]:
+            if canon not in result_df.columns:
+                src = _pick(prefixes)
+                if src:
+                    ren[src] = canon
+        result_df = result_df.rename(columns=ren)
+        for canon in ("lfc", "se", "W", "pvalue", "padj", "qvalue"):
+            if canon not in result_df.columns:
+                result_df[canon] = 1.0 if canon in ("pvalue", "padj", "qvalue") else 0.0
+        if "diff_abn" not in result_df.columns:
+            result_df["diff_abn"] = result_df["padj"] < 0.05
+
         result_df = result_df.sort_values('pvalue')
         return result_df
 
