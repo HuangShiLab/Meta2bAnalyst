@@ -237,3 +237,61 @@ class TestParseDataFile:
         assert fmt == "metaphlan"
         assert df.shape == (1, 2)
         Path(path).unlink()
+
+
+class TestMetadataDelimiter:
+    """Regression: TSV metadata whose headers contain commas (HMP2
+    questionnaire columns like "In the past 6 months, have you used
+    antibiotics?") must still parse as TSV -- pandas' sep=None sniffer
+    picked ',' and collapsed the whole header into one mangled column."""
+
+    def test_tsv_metadata_with_comma_in_header(self):
+        parser = DataParser()
+        lines = [
+            "sample_id\tdiagnosis\tIn the past 6 months, have you used antibiotics?\tweek_num",
+            "CSM5FZ3N_P\tCD\tNo\t0",
+            "CSM5FZ3R_P\tUC\tYes\t4",
+            "HSM5FZBJ\tnonIBD\tNo\t12",
+        ]
+        with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False, mode="w") as f:
+            f.write("\n".join(lines))
+            path = f.name
+        df = parser.parse_metadata(path)
+        assert df.shape == (3, 3)
+        assert "diagnosis" in df.columns
+        assert "week_num" in df.columns
+        assert list(df.index) == ["CSM5FZ3N_P", "CSM5FZ3R_P", "HSM5FZBJ"]
+        Path(path).unlink()
+
+    def test_csv_metadata_still_detected(self):
+        parser = DataParser()
+        lines = [
+            "sample_id,diagnosis,week_num",
+            "S1,CD,0",
+            "S2,nonIBD,4",
+        ]
+        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False, mode="w") as f:
+            f.write("\n".join(lines))
+            path = f.name
+        df = parser.parse_metadata(path)
+        assert df.shape == (2, 2)
+        assert list(df.columns) == ["diagnosis", "week_num"]
+        Path(path).unlink()
+
+    def test_read_indexed_table_tsv_with_comma_in_header(self):
+        """The agent path (get_metadata_df -> read_indexed_table) must apply
+        the same fix -- it used the same pandas sniffer."""
+        from app.utils.tabular import read_indexed_table
+        lines = [
+            "External ID\tParticipant ID\tdiagnosis\tIn the past 6 months, have you used antibiotics?",
+            "CSM5FZ3N_P\tP1\tCD\tNo",
+            "CSM5FZ3R_P\tP2\tUC\tYes, in the past month",
+        ]
+        with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False, mode="w") as f:
+            f.write("\n".join(lines))
+            path = f.name
+        df = read_indexed_table(path)
+        assert df.shape == (2, 3)
+        assert "diagnosis" in df.columns
+        assert list(df.index) == ["CSM5FZ3N_P", "CSM5FZ3R_P"]
+        Path(path).unlink()

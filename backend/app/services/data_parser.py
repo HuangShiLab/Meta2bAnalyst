@@ -385,22 +385,28 @@ class DataParser:
             with open(file_path, 'r', encoding='utf-8') as f:
                 first_line = f.readline().strip()
 
-            # Uploads accept both TSV and CSV metadata; sep=None sniffs the
-            # delimiter (the old hard-coded '\t' silently turned comma files
-            # into whole-line indexes: 30 samples, 0 variables). Encoding
-            # falls back the same way -- Excel exports in GBK/CP1252 broke
-            # strict UTF-8 parsing (e.g. the column name "PPD≥3").
+            # Uploads accept both TSV and CSV metadata. pandas' sep=None
+            # sniffer is not reliable when a *tab*-separated file carries
+            # commas inside free-text headers (e.g. the HMP2 questionnaire
+            # column "In the past 6 months, have you used antibiotics?"):
+            # it picked ',' and mangled every column. Count delimiters on
+            # the header line instead and choose deterministically.
+            # (The old hard-coded '\t' silently turned comma files into
+            # whole-line indexes: 30 samples, 0 variables.) Encoding falls
+            # back the same way -- Excel exports in GBK/CP1252 broke strict
+            # UTF-8 parsing (e.g. the column name "PPD≥3").
             from app.utils.tabular import ENCODINGS
+            sep = '\t' if first_line.count('\t') >= first_line.count(',') else ','
             kwargs = dict(index_col=0, header=0, engine='python')
             df = None
             last_error = None
             for encoding in ENCODINGS:
                 try:
                     if first_line.startswith('#NAME'):
-                        df = pd.read_csv(file_path, sep=None, skiprows=1,
+                        df = pd.read_csv(file_path, sep=sep, skiprows=1,
                                          comment='#', encoding=encoding, **kwargs)
                     else:
-                        df = pd.read_csv(file_path, sep=None,
+                        df = pd.read_csv(file_path, sep=sep,
                                          comment='#', encoding=encoding, **kwargs)
                     break
                 except UnicodeDecodeError as e:

@@ -30,6 +30,28 @@ def normalize_sample_index(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _detect_sep(path) -> str:
+    """Deterministic delimiter pick: majority count on the header line.
+
+    pandas' csv.Sniffer (sep=None) mispicks ',' when a *tab*-separated file
+    carries commas inside free-text headers (e.g. the HMP2 questionnaire
+    column "In the past 6 months, have you used antibiotics?"), silently
+    collapsing every column after the first. Counting delimiters on the
+    header line is unambiguous for the exports this platform accepts.
+    """
+    line = ""
+    for encoding in ENCODINGS:
+        try:
+            with open(path, "r", encoding=encoding) as fh:
+                line = fh.readline()
+            break
+        except UnicodeDecodeError:
+            continue
+        except OSError:
+            break
+    return "\t" if line.count("\t") >= line.count(",") else ","
+
+
 def _read_first_success(path, index_col, seps, read_csv_kwargs) -> pd.DataFrame:
     """Try every delimiter × encoding combination until one parses."""
     last_error = None
@@ -56,7 +78,7 @@ def read_delimited(path, **kwargs) -> pd.DataFrame:
     data (e.g. strain tables: sample_id, species, strain, abundance) rather
     than an index.
     """
-    return _read_first_success(path, index_col=None, seps=(None, "\t", ","), read_csv_kwargs=kwargs)
+    return _read_first_success(path, index_col=None, seps=(_detect_sep(path), "\t", ","), read_csv_kwargs=kwargs)
 
 
 def read_indexed_table(path, index_col: int = 0) -> pd.DataFrame:
@@ -65,9 +87,11 @@ def read_indexed_table(path, index_col: int = 0) -> pd.DataFrame:
     Uploads accept both delimiters, so the historical "try tab, fall back to
     comma" dance is not enough: ``pd.read_csv(sep='\\t')`` on a comma file
     does NOT raise — it silently returns whole lines as the index, which
-    zeroed out every sample-ID match downstream. Sniffing the delimiter
-    (``sep=None, engine='python'``) reads both correctly; single-column files
-    where the sniffer gives up fall back to tab, then comma. Encodings fall
-    back the same way (see ENCODINGS).
+    zeroed out every sample-ID match downstream. The delimiter is picked by
+    counting tabs vs commas on the header line (``_detect_sep``); the pandas
+    sniffer is deliberately avoided because it mispicks ',' for TSV files
+    whose headers contain free-text commas (HMP2 questionnaire columns).
+    Single-column files default to tab, then comma. Encodings fall back the
+    same way (see ENCODINGS).
     """
-    return _read_first_success(path, index_col=index_col, seps=(None, "\t", ","), read_csv_kwargs={})
+    return _read_first_success(path, index_col=index_col, seps=(_detect_sep(path), "\t", ","), read_csv_kwargs={})
