@@ -123,6 +123,26 @@ class TestDataValidatorModule:
         assert out["valid"] is True
         assert any("no metadata table" in w for w in out["warnings"])
 
+    def test_zero_shared_cross_omics_samples_is_a_warning_not_an_error(self, sample_data):
+        """Multi-assay studies legitimately keep per-assay sample IDs
+        (HMP2/IBDMDB pairs samples by subject+week, not biosample ID).
+        Zero shared IDs must not block per-layer analyses; integration
+        steps fail honestly at their own step instead."""
+        microbiome_df, metabolome_df, metadata_df = sample_data
+        metabolome_df = metabolome_df.copy()
+        metabolome_df.columns = [f"mbx_{c}" for c in metabolome_df.columns]
+        # Metadata covers both layers (as in the HMP2 merged metadata): each
+        # layer matches metadata, but the layers share no sample IDs.
+        mbx_meta = metadata_df.copy()
+        mbx_meta.index = [f"mbx_{i}" for i in metadata_df.index]
+        combined_meta = pd.concat([metadata_df, mbx_meta])
+
+        out = self._validate(df=microbiome_df, df2=metabolome_df, metadata_df=combined_meta)
+
+        assert out["valid"] is True
+        assert any("no shared sample IDs" in w for w in out["warnings"])
+        assert out["statistics"]["cross_omics_common_samples"] == 0
+
     @pytest.mark.asyncio
     async def test_failed_validation_fails_the_step_and_aborts_the_plan(self, sample_data):
         microbiome_df, _, metadata_df = sample_data
@@ -228,3 +248,47 @@ class TestReportGeneratorModule:
         assert report["status"] == "generated"
         assert report["modules"] == ["data_validator", "microbiome_alpha"]
         assert Path(report["report_path"]).exists()
+
+    @pytest.mark.asyncio
+    async def test_failure_disclosure_report_when_every_step_fails(self, sample_data, tmp_path, monkeypatch):
+        """Honest-failure semantics: even when validation blocks every
+        downstream step, the report step must still render a PDF that
+        enumerates the failures (observed gap: an HMP2 two-layer session
+        whose validate failed hard left the run with no artifact at all)."""
+        from app.config import settings
+
+        monkeypatch.setattr(settings, "UPLOAD_DIR", tmp_path)
+        microbiome_df, _, metadata_df = sample_data
+        broken = microbiome_df.astype(float).copy()
+        broken.iloc[0, 0] = -1.0
+
+        plan = ExecutionPlan(
+            query="validate, analyse, report",
+            steps=[
+                PlanStep(id="v", module="data_validator"),
+                PlanStep(id="alpha", module="microbiome_alpha", depends_on=["v"]),
+                PlanStep(id="rep", module="report_generator", depends_on=["alpha"],
+                         params={"format": "pdf"}),
+            ],
+        )
+        executor = WorkflowExecutor(session_id="sess-fail")
+        executor.set_session_data(broken, None, metadata_df)
+
+        events = [e async for e in executor.execute(plan)]
+
+        assert "v" in executor.failed_steps
+        assert "alpha" in executor.skipped_steps
+        # The report step itself completed with a failure-disclosure PDF.
+        assert "rep" in executor.completed_steps
+        report = executor.state["rep"]
+        assert report["status"] == "generated"
+        assert report["failure_disclosure"] is True
+        assert report["n_analyses"] == 0
+        assert any(f["step"] == "v" and "negative" in f["error"] for f in report["failures"])
+        assert any(s["step"] == "alpha" for s in report["skipped"])
+        path = Path(report["report_path"])
+        assert path.exists() and path.read_bytes().startswith(b"%PDF")
+        # ... and no step_error was emitted for the report step.
+        rep_errors = [e for e in events
+                      if e.event_type == "step_error" and e.step_id == "rep"]
+        assert not rep_errors

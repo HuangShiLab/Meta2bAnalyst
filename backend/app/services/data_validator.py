@@ -187,6 +187,20 @@ class DataValidator:
         """
         result = ValidationResult()
 
+        # Duplicate sample IDs make boolean/positional alignment with feature
+        # tables undefined downstream ("Boolean index has wrong length",
+        # "cannot reindex on an axis with duplicate labels"). A common cause
+        # is multi-assay designs reusing one biosample ID for e.g. the
+        # metagenomics and metabolomics rows of the same sample (HMP2/IBDMDB).
+        dup_ids = df.index[df.index.duplicated()].unique()
+        if len(dup_ids) > 0:
+            result.errors.append(
+                f"Metadata sample IDs must be unique: {len(dup_ids)} ID(s) appear "
+                f"more than once (e.g. {[str(d) for d in dup_ids[:5]]}). "
+                "Multi-assay designs must disambiguate rows per assay "
+                "(e.g. suffix sample IDs with the assay name)."
+            )
+
         # Identify potential grouping variables (non-numeric columns with 2+ unique values)
         grouping_vars = []
         for col in df.columns:

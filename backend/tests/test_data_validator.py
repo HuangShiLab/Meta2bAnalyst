@@ -134,6 +134,21 @@ class TestMetadataValidation:
         is_valid, errors = validate_metadata_grouping(sample_metadata, "Treatment")
         assert is_valid
 
+    def test_validate_metadata_duplicate_sample_ids_is_error(self):
+        """HMP2/IBDMDB merges metagenomics + metabolomics rows under the same
+        External ID for 388 biosamples; the duplicated index produced cryptic
+        downstream crashes (boolean-index length mismatch, reindex errors)
+        instead of an honest validation failure."""
+        metadata = pd.DataFrame({
+            "data_type": ["metagenomics", "metabolomics", "metagenomics"],
+            "diagnosis": ["CD", "CD", "nonIBD"],
+        }, index=["CSM5MCVN", "CSM5MCVN", "PSM6XJ3Z_P"])
+        validator = DataValidator()
+        result = validator.validate_metadata(metadata)
+        assert not result.is_valid
+        assert any("must be unique" in e for e in result.errors)
+        assert "CSM5MCVN" in result.errors[0]
+
     def test_validate_metadata_grouping_missing_column(self, sample_metadata):
         is_valid, errors = validate_metadata_grouping(sample_metadata, "NonExistent")
         assert not is_valid

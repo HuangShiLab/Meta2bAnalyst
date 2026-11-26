@@ -224,11 +224,17 @@ def _get_module_function(module_name: str) -> Callable:
                     "cross_omics_common_samples": len(common),
                 }
                 if not common:
-                    errors.append(
+                    # Warning, not error: multi-assay studies legitimately keep
+                    # per-assay sample IDs (HMP2/IBDMDB pairs samples by subject
+                    # and week, not by biosample ID). Single-layer analyses must
+                    # still run; only integration steps are affected, and those
+                    # fail honestly at their own step.
+                    warnings.append(
                         f"cross-omics: no shared sample IDs between {layer_a} "
                         f"({len(set_a)} samples) and {layer_b} ({len(set_b)} samples); "
                         "integrative analyses (Procrustes, O2PLS, multi-omics) cannot run. "
-                        "Check that sample names match exactly across omics files."
+                        "Per-layer analyses are unaffected. If integration is intended, "
+                        "check that sample names match exactly across omics files."
                     )
                 elif len(common) < max(len(set_a), len(set_b)):
                     warnings.append(
@@ -253,7 +259,8 @@ def _get_module_function(module_name: str) -> Callable:
                 "statistics": statistics,
             }
 
-        def _run_report_generator(results=None, session_id=None, **kw):
+        def _run_report_generator(results=None, session_id=None, failures=None,
+                                  skipped=None, **kw):
             """Render the completed steps into a real PDF via export_service.
 
             Honesty contract: this never returns a ``report_path`` for a file that
@@ -262,6 +269,9 @@ def _get_module_function(module_name: str) -> Callable:
             failure raises so the step is recorded as failed.  Non-PDF format
             requests (paper plans often ask for "html") degrade to PDF and are
             reported via ``requested_format`` instead of refusing outright.
+            When no analysis step completed, a failure-disclosure PDF listing
+            every failed/skipped step with its cause is rendered instead of
+            refusing -- the run must always leave an auditable artifact.
             """
             requested_format = str(kw.get("format") or "pdf").lower()
             fmt = requested_format
@@ -274,6 +284,8 @@ def _get_module_function(module_name: str) -> Callable:
                 )
             title = kw.get("title", "Multi-omics Analysis Report")
             analyses = list(results or [])
+            failures = list(failures or [])
+            skipped = list(skipped or [])
 
             def _unavailable(reason: str) -> Dict[str, Any]:
                 return {
@@ -285,19 +297,83 @@ def _get_module_function(module_name: str) -> Callable:
                     "n_analyses": len(analyses),
                 }
 
-            if not analyses:
-                return _unavailable("No completed analysis steps to report on.")
-
-            try:
-                from app.services.export_service import generate_comprehensive_report
-            except ImportError as e:  # reportlab / plotly stack not installed
-                return _unavailable(f"PDF reporting dependency missing: {e}")
-
             from app.config import settings
 
             export_dir = (Path(settings.UPLOAD_DIR) / (session_id or "agent") / "exports").resolve()
             export_dir.mkdir(parents=True, exist_ok=True)
             export_path = export_dir / "agent_report.pdf"
+
+            if not analyses:
+                if not failures and not skipped:
+                    return _unavailable("No completed analysis steps to report on.")
+                # Failure-disclosure report: enumerate what failed and why so
+                # the run still leaves an auditable artifact.
+                try:
+                    from reportlab.lib.pagesizes import A4
+                    from reportlab.lib.styles import getSampleStyleSheet
+                    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+                except ImportError as e:
+                    return _unavailable(f"PDF reporting dependency missing: {e}")
+
+                doc = SimpleDocTemplate(str(export_path), pagesize=A4)
+                styles = getSampleStyleSheet()
+                story = [
+                    Paragraph(f"{title} — Failure Disclosure", styles["Title"]),
+                    Spacer(1, 12),
+                    Paragraph(
+                        "No analysis step completed in this run. The failures below "
+                        "are reported verbatim so the cause can be corrected "
+                        "(typically a metadata column or sample-ID mismatch).",
+                        styles["Normal"],
+                    ),
+                    Spacer(1, 12),
+                ]
+                for f in failures:
+                    story.append(Paragraph(
+                        f"<b>{f.get('step', '?')}</b> ({f.get('module', '?')}): "
+                        f"{str(f.get('error', ''))[:600]}",
+                        styles["Normal"],
+                    ))
+                    story.append(Spacer(1, 6))
+                if skipped:
+                    story.append(Spacer(1, 6))
+                    story.append(Paragraph(
+                        "Skipped because a dependency failed: "
+                        + ", ".join(s.get("step", "?") for s in skipped),
+                        styles["Normal"],
+                    ))
+                doc.build(story)
+
+                if not export_path.exists() or export_path.stat().st_size == 0:
+                    raise RuntimeError(
+                        f"Failure-disclosure report was not written to {export_path}"
+                    )
+                out = {
+                    "status": "generated",
+                    "report_path": str(export_path),
+                    "format": "pdf",
+                    "requested_format": requested_format,
+                    "title": title,
+                    "size_bytes": export_path.stat().st_size,
+                    "n_analyses": 0,
+                    "modules": [],
+                    "failure_disclosure": True,
+                    "failures": failures,
+                    "skipped": skipped,
+                }
+                if degraded_note:
+                    out["note"] = degraded_note
+                if session_id:
+                    out["report_url"] = (
+                        f"/api/v1/sessions/{session_id}/export/download"
+                        f"?export_id={export_path.name}"
+                    )
+                return out
+
+            try:
+                from app.services.export_service import generate_comprehensive_report
+            except ImportError as e:  # reportlab / plotly stack not installed
+                return _unavailable(f"PDF reporting dependency missing: {e}")
 
             generate_comprehensive_report(
                 session_id=session_id or "agent-session",
@@ -1036,6 +1112,9 @@ class WorkflowExecutor:
         self.failed_steps: set = set()
         self.skipped_steps: set = set()  # never ran because a dependency failed
         self.session_id: Optional[str] = session_id
+        # step_id -> human-readable error, so the report step can disclose
+        # failures even when no analysis step completed
+        self.step_errors: Dict[str, str] = {}
         # step_id -> module name / params, so a report can name what produced each
         # result and so completed results keep their plan order.
         self.step_modules: Dict[str, str] = {}
@@ -1300,6 +1379,22 @@ class WorkflowExecutor:
         if step.module == "report_generator":
             kwargs["results"] = self._completed_results_for_report()
             kwargs["session_id"] = self.session_id
+            # Failure disclosure: the report must render even when every
+            # analysis step failed -- enumerate what failed and why.
+            kwargs["failures"] = [
+                {
+                    "step": sid,
+                    "module": self.step_modules.get(sid, ""),
+                    "error": self.step_errors.get(sid, ""),
+                }
+                for sid in self.step_order
+                if sid in self.failed_steps
+            ]
+            kwargs["skipped"] = [
+                {"step": sid, "module": self.step_modules.get(sid, "")}
+                for sid in self.step_order
+                if sid in self.skipped_steps
+            ]
 
         # Rewrite paper/LLM-flavoured parameters (aliases, column names,
         # distance spellings) before the module sees them.
@@ -1481,6 +1576,7 @@ class WorkflowExecutor:
 
         except Exception as e:
             self.failed_steps.add(step.id)
+            self.step_errors[step.id] = str(e)
             events.append(ExecutionEvent(
                 event_type="step_error",
                 step_id=step.id,
