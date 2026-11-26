@@ -16,6 +16,27 @@ plan-from-paper 测试）。
 | `thomas2019_crc_shotgun/` | Thomas et al. 2019 Nat Med | 宏基因组物种丰度（CRC 病例-对照） | 跨队列病例-对照 meta 分析 | `case_control_shotgun`、生物标志物/ML |
 | `hmp1_16s_2012/` | HMP Consortium 2012 Nature | 获取说明（见目录 README；DACC 老站已下线） | 健康人多部位 16S | 多部位/健康基线参考 |
 
+## 剧本 × 数据集矩阵验证（2026-11-26 实测）
+
+对样例库执行了一轮真实端到端验证（上传 → 实例化剧本 → SSE 执行 → 报告产物）：
+
+| 数据集 | 剧本 | 列映射 | 结果 |
+|---|---|---|---|
+| HMP2 MGX（1638×932） | `case_control_shotgun` | `diagnosis`，参考 `nonIBD` | **13/13 完成**（含 R::ANCOMBC） |
+| HMP2 MGX | `case_control_shotgun` | 无映射 | 自动捕捉 `diagnosis`（同义词正对照） |
+| HMP2 MBX（546×2000） | `metabolome_case_control` | `diagnosis`，参考 `nonIBD` | **5/5 完成** |
+| AGP 16S（2281×2000 ASV） | `case_control_16s` | `bmi_cat`，自动参考 Normal | **13/13 完成** |
+| AGP 16S | `case_control_16s` | 无映射 | 422 诚实报错（列出可选列） |
+| EMP 16S（976×5000 OTU） | `case_control_16s` | `empo_3`，参考 `Animal corpus` | **13/13 完成** |
+| EMP 16S | `case_control_16s` | `empo_3`，默认参考 Aerosol | 11 完成 + marker 步骤诚实失败（参考水平在特征表无样本）+ 级联跳过 + 报告仍生成 |
+| EMP 16S | `case_control_16s` | 无映射 | 422 诚实报错（75 列全列出） |
+| EMP 16S | `longitudinal_multiomics` | — | 422 诚实报错（`collection_timestamp` 未被误捕捉为时间列） |
+| AGP 16S | `paired_intervention_16s` | — | 422 诚实报错（无配对列） |
+
+矩阵同时压出了并修复了一组真实缺陷：含逗号表头的 TSV 分隔符误判、元数据重复样本 ID
+导致的下游谜之崩溃、跨组学零共享样本被误当错误、全失败时报告不产出、rpy2 线程池
+ContextVar 导致 ANCOMBC 静默走 Python 兜底、ANCOMBC 2.8.1 API 漂移及其单列元数据 bug。
+
 ## 使用方式
 
 1. 平台 Upload 页上传对应目录 `data/` 下的表格与元数据（列名已按平台习惯整理）。

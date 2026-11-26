@@ -1,1 +1,4 @@
 _raw/
+# 可由 prepare_upload.py 再生的大文件（各约 15MB）
+hmp2_ibdmdb_2019/hmp2_mgx_upload.tsv
+hmp2_ibdmdb_2019/hmp2_mbx_upload.tsv
