@@ -1,0 +1,133 @@
+# Meta2bAnalyst - prebuilt-image deployment (no source build required).
+#
+# This compose file is the user-facing delivery artifact: it pulls published
+# images instead of building from source. Pair it with docker/.env.example.
+# The one-command installer (install.sh at the repo root) downloads both,
+# generates secrets, and starts the stack:
+#
+#     curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
+#
+# Manual usage:
+#     cp .env.example .env   # then edit: AUTH_SECRET, M2B_BIND_ADDR, optional KIMI_API_KEY
+#     docker compose -f docker-compose.pull.yml --env-file .env pull
+#     docker compose -f docker-compose.pull.yml --env-file .env up -d
+#
+# Upgrade: re-run the pull + up commands (volumes keep all data).
+# Rollback: set M2B_VERSION=<older-tag> in .env and re-run.
+#
+# Data persists in named volumes (db_data / uploads_data / logs_data /
+# redis_data) and survives image upgrades. To uninstall INCLUDING ALL DATA:
+#     docker compose -f docker-compose.pull.yml down -v
+
+name: meta2banalyst
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    image: ${M2B_REGISTRY:-ghcr.io/huangshilab}/meta2banalyst-backend:${M2B_VERSION:-latest}
+    restart: unless-stopped
+    # Not published: only reachable through the frontend nginx proxy.
+    expose:
+      - "8000"
+    environment:
+      DATABASE_URL: sqlite:////app/data/meta2banalyst.db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
+      LOG_DIR: /app/logs
+      MAX_FILE_SIZE: "104857600"
+      ENVIRONMENT: production
+      DEBUG: "false"
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env (install.sh generates one)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_STUDENT_ACCOUNTS: ${SEED_STUDENT_ACCOUNTS:-false}
+      STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-}
+      # LLM assist (optional). Leave KIMI_API_KEY empty to run without LLM:
+      # analyses are unaffected; the planner falls back to rules and
+      # interpretation to templates. Any OpenAI-compatible endpoint works.
+      KIMI_API_KEY: ${KIMI_API_KEY:-}
+      KIMI_BASE_URL: ${KIMI_BASE_URL:-https://api.kimi.com/coding/v1}
+      KIMI_MODEL: ${KIMI_MODEL:-moonshot-v1-8k}
+    volumes:
+      - uploads_data:/app/uploads
+      - logs_data:/app/logs
+      - db_data:/app/data
+      # Optional demo datasets (landmark-study collection). install.sh creates
+      # this directory; download the bundle into it to enable the demo loader.
+      - ./sample_data:/app/sample_data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/docs"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    image: ${M2B_REGISTRY:-ghcr.io/huangshilab}/meta2banalyst-backend:${M2B_VERSION:-latest}
+    restart: unless-stopped
+    command: celery -A app.celery_app.celery_app worker --loglevel=info --concurrency=2 -Q analysis,celery
+    environment:
+      DATABASE_URL: sqlite:////app/data/meta2banalyst.db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
+      LOG_DIR: /app/logs
+      ENVIRONMENT: production
+      KIMI_API_KEY: ${KIMI_API_KEY:-}
+      KIMI_BASE_URL: ${KIMI_BASE_URL:-https://api.kimi.com/coding/v1}
+      KIMI_MODEL: ${KIMI_MODEL:-moonshot-v1-8k}
+    volumes:
+      - uploads_data:/app/uploads
+      - logs_data:/app/logs
+      - db_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app.celery_app.celery_app", "inspect", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  frontend:
+    image: ${M2B_REGISTRY:-ghcr.io/huangshilab}/meta2banalyst-frontend:${M2B_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      # Optional shared-password gate in front of the whole site (on top of
+      # the app's per-user login). Empty = disabled.
+      ACCESS_PASSWORD: ${M2B_ACCESS_PASSWORD:-}
+      ACCESS_USER: ${M2B_ACCESS_USER:-student}
+    ports:
+      # 127.0.0.1 (default) = this machine only; 0.0.0.0 = serve the LAN.
+      # The app enforces per-user login either way.
+      - "${M2B_BIND_ADDR:-127.0.0.1}:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  redis_data:
+  uploads_data:
+  logs_data:
+  db_data:

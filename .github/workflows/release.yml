@@ -1,0 +1,113 @@
+name: Release
+
+# Tag-triggered delivery pipeline: builds dual-arch images, pushes to GHCR,
+# assembles the offline tarball, and creates a draft GitHub release.
+#
+#     git tag v0.9.0 && git push --tags
+#
+# Requirements: none beyond the default GITHUB_TOKEN (packages: write).
+# Note: linux/arm64 is built under QEMU on the amd64 runner; the R package
+# layer makes this slow (potentially 1-3 h). If that becomes painful, build
+# arm64 natively on an Apple-Silicon machine and merge the manifest:
+#     docker buildx build --platform linux/arm64 -f docker/backend.Dockerfile \
+#       -t ghcr.io/huangshilab/meta2banalyst-backend:vX.Y.Z --push .
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: huangshilab
+
+jobs:
+  images:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            dockerfile: docker/backend.Dockerfile
+          - name: frontend
+            dockerfile: docker/frontend.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/meta2banalyst-${{ matrix.name }}:${{ github.ref_name }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/meta2banalyst-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  offline-bundle:
+    runs-on: ubuntu-22.04
+    needs: images
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Assemble offline bundle (amd64 images)
+        run: |
+          set -e
+          TAG="${{ github.ref_name }}"
+          BUNDLE="meta2banalyst-offline-${TAG}"
+          mkdir -p "$BUNDLE"
+          docker pull --platform linux/amd64 "$REGISTRY/$OWNER/meta2banalyst-backend:$TAG"
+          docker pull --platform linux/amd64 "$REGISTRY/$OWNER/meta2banalyst-frontend:$TAG"
+          docker pull --platform linux/amd64 redis:7-alpine
+          docker save \
+            "$REGISTRY/$OWNER/meta2banalyst-backend:$TAG" \
+            "$REGISTRY/$OWNER/meta2banalyst-frontend:$TAG" \
+            redis:7-alpine | gzip > "$BUNDLE/images.tar.gz"
+          cp docker/docker-compose.pull.yml "$BUNDLE/"
+          cp docker/.env.example "$BUNDLE/"
+          cp install.sh "$BUNDLE/"
+          tar czf "meta2banalyst-offline-${TAG}.tar.gz" -C . "$BUNDLE"
+
+      - name: Package sample-data collection
+        run: |
+          tar czf sample-data-collections.tar.gz \
+            --exclude='sample_data/collections/_raw' \
+            sample_data/collections
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            meta2banalyst-offline-${{ github.ref_name }}.tar.gz
+            sample-data-collections.tar.gz
+            install.sh
+            docker/docker-compose.pull.yml
+            docker/.env.example

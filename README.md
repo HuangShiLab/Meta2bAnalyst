@@ -47,17 +47,27 @@ Meta2bAnalyst 是面向 2bRAD 工具群的一站式下游统计分析平台，�
 
 ## 快速开始
 
-### 使用 Docker 部署（推荐）
+### 预构建镜像部署（推荐，无需源码）
+
+一条命令完成安装（Linux/macOS，需已装 Docker）：
 
 ```bash
-git clone https://github.com/your-org/meta2banalyst.git
-cd meta2banalyst
-cp .env.example .env
-# 按需编辑 .env 配置文件
-bash docker/build.sh
+curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
 ```
 
-服务启动后访问 http://localhost 即可使用主界面。
+安装脚本会生成密钥、拉取预构建镜像（amd64/arm64 双架构）并启动全部服务，
+完成后访问 http://localhost:8080 。升级只需再跑一遍同一命令；数据保存在
+Docker volume 中，升级不丢数据。离线/气隙环境请使用 release 页面的
+`meta2banalyst-offline-vX.Y.Z.tar.gz` 离线包。交付设计详见
+[docs/delivery-design.md](docs/delivery-design.md)。
+
+### 源码构建（开发者）
+
+```bash
+git clone https://github.com/HuangShiLab/Meta2bAnalyst.git
+cd Meta2bAnalyst
+bash docker/build.sh
+```
 
 ### 本地开发环境
 
