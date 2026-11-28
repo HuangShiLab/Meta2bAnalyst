@@ -869,6 +869,46 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         depends_on=["data_validator"],
     ),
 
+    # ── Dysbiosis index & mediation (P0 requirement pool) ──────
+
+    "dysbiosis_index": ModuleSpec(
+        name="dysbiosis_index",
+        description="Microbial Dysbiosis index (MD-index): screens case-enriched vs case-depleted features (Mann-Whitney), then computes per-sample log ratio of enriched to depleted relative abundance",
+        category="individual_omics",
+        input_requirements={"microbiome": "required", "metadata": "required"},
+        parameters={
+            "group_column": {"type": "string", "required": True},
+            "case_group": {"type": "string", "default": None, "description": "Level treated as case; auto-picked vs reference if omitted"},
+            "reference_group": {"type": "string", "default": None, "description": "Reference level; second level if omitted"},
+            "pvalue_threshold": {"type": "float", "default": 0.05},
+            "min_prevalence": {"type": "float", "default": 0.1},
+        },
+        output_spec={"index_table": "dataframe", "plot_data": "plotly", "statistics": "dict"},
+        constraints=["Two-group designs; uses relative abundances (TSS applied internally)"],
+        depends_on=["data_validator"],
+    ),
+
+    "bidirectional_mediation": ModuleSpec(
+        name="bidirectional_mediation",
+        description="Bidirectional mediation screen between two omics layers and an outcome: Spearman triplet pre-screen, OLS a*b indirect effect with bootstrap CI in both directions, BH-FDR + CI-excludes-0 significance, Sankey of top forward paths",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "required"},
+        parameters={
+            "outcome_column": {"type": "string", "required": True, "description": "Metadata column with the continuous/binary outcome"},
+            "covariates": {"type": "array", "default": []},
+            "screen_threshold": {"type": "float", "default": 0.05},
+            "n_bootstrap": {"type": "int", "default": 500},
+            "fdr_threshold": {"type": "float", "default": 0.05},
+            "max_triplets": {"type": "int", "default": 50},
+        },
+        output_spec={"mediation_table": "dataframe", "significant_table": "dataframe", "sankey_plot": "plotly", "statistics": "dict"},
+        constraints=[
+            "Cross-sectional mediation is associational, not causal - interpret direction labels as modelling choices, not mechanism",
+            "Triplet pre-screen capped by max_triplets to bound compute",
+        ],
+        depends_on=["data_validator"],
+    ),
+
     # ── Report Generation ───────────────────────────────────────
     "report_generator": ModuleSpec(        name="report_generator",
         description="Combine all analysis results into a unified PDF or HTML report with figures and tables",

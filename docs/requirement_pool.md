@@ -8,8 +8,8 @@
 
 | 方法名 | 来源论文 | 组学类型 | 输入 | 输出 | 依赖工具包 | 预估开发量 | 优先级 | 状态 |
 |---|---|---|---|---|---|---|---|---|
-| bidirectional_mediation | Zhang 2026 Microbiome (10.1186/s40168-026-02405-w) | 微生物组×代谢组 | 两层丰度表 + 元数据协变量 | 中介三联体列表（间接效应+bootstrap CI+FDR）+ Sankey 图 | R mediation | M | **P0** | 待评审 |
-| dysbiosis_index (MD-index) | Gao 2026 Nat Commun (10.1038/s41467-026-74917-w) | 微生物组 | 丰度表 + 分组列 | 每样本失调指数 + 组间比较 | 无（纯 Python） | S | **P0** | 待评审 |
+| bidirectional_mediation | Zhang 2026 Microbiome (10.1186/s40168-026-02405-w) | 微生物组×代谢组 | 两层丰度表 + 元数据协变量 | 中介三联体列表（间接效应+bootstrap CI+FDR）+ Sankey 图 | R mediation | M | **P0** | ✅ 已上线（第 2 轮；Spearman 预筛+OLS a·b+numpy bootstrap，纯 Python 实现） |
+| dysbiosis_index (MD-index) | Gao 2026 Nat Commun (10.1038/s41467-026-74917-w) | 微生物组 | 丰度表 + 分组列 | 每样本失调指数 + 组间比较 | 无（纯 Python） | S | **P0** | ✅ 已上线（第 2 轮；含参考组名自动识别） |
 | opls_da | Gao 2026 Nat Commun（代谢组事实标准） | 代谢组 | 代谢表 + 分组列 | VIP/载荷 + 得分图 + 三条件标志物列表 | R ropls（或 Python 近似需标注） | M | **P0** | 待评审 |
 | gbdt_interaction | Zhang 2026 Microbiome | 跨组学 | 两层丰度表 | 交互贡献方差分解（gut-only/oral-only/interaction + CI） | sklearn（扩 cross_omics_gbdt） | M | P1 | 待评审 |
 | metabolite_class_enrichment | Zhang 2026 Microbiome | 代谢组 | 显著代谢物列表 + HMDB 注释 | 类别富集表（超几何+fold enrichment） | 自定义 + HMDB 注释表 | S | P1 | 待评审 |
@@ -26,10 +26,11 @@
 - 逐靶标 GBDT 方差建模 → `cross_omics_gbdt` ✅（Zhang 2026 可作验证基准）
 - mmvec → `mmvec` 模块 ✅（Gao 2026 可作验证基准）
 
-## 本轮开发候选（工作流 D，待确认后动工）
+## 本轮开发候选（工作流 D）
 
-按优先级与开发量，建议下一轮先做 **dysbiosis_index（S，P0）** 与 **bidirectional_mediation（M，P0）**：
-前者纯 Python、口腔方向高频；后者是 Zhang 2026 的核心创新且补平台「中介/因果」整列空白。
+~~第 2 轮候选 dysbiosis_index（S，P0）与 bidirectional_mediation（M，P0）均已上线。~~
+
+下一轮候选：剩余 P0 **opls_da（M，代谢组事实标准）**；P1 中 MIMOSA2 需先精读全文评估参考库分发成本。
 实现方案（技术路线 + 接口设计 + 测试数据）将在动工前单独提交确认。
 
 ## 用户反馈缺口（paper2agent unmatched_analyses 提交）

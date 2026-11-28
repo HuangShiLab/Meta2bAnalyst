@@ -565,6 +565,12 @@ MODULE_KEYWORDS = {
     "spatial_gradient": ["spatial.*gradient", "distance.?decay", "correlogram", "空间.*梯度"],
     "dmi": [r"\bdmi\b", "individuality", "个体.*特异"],
     "icc_stability": [r"\bicc\b", "intraclass", "temporal.*stability", "稳定性"],
+
+    # Dysbiosis index & mediation (P0 requirement pool)
+    "dysbiosis_index": ["dysbiosis", "md.?index", "失衡指数", "菌群.*失衡",
+                        r"enriched.*depleted.*(ratio|index|score)"],
+    "bidirectional_mediation": ["mediation", "中介.*分析", "中介.*效应", "indirect.*effect",
+                                "mediate", "bidirectional.*mediation", "双向.*中介"],
 }
 
 # Methods users ask for by name that Meta2bAnalyst's agent cannot run. Naming one

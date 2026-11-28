@@ -44,3 +44,43 @@
 
 - DiPPER 仅在 Bioconductor devel，镜像安装需评估稳定性。
 - MIMOSA2 的 AGORA/KEGG 参考库体积与许可需确认后再定分发方式。
+
+## 第 2 轮（2026-11-29）
+
+### 本轮完成
+
+- **角色与自主授权固化**：角色文件 + 「总体目标与自主授权」写入托管 Skill
+  `meta2banalyst-methodology`，后续轮次自动继承。
+- **dysbiosis_index（P0）✅ 上线**：
+  - `backend/app/services/dysbiosis_index.py`：Mann-Whitney 双组筛选富集/减少特征
+    （P<0.05、min_prevalence=0.1）→ 相对丰度 log(Σ富集/Σ减少) MD-index → 组间 MW + plotly Box。
+  - 参考组自动识别：显式 case/reference 优先，否则匹配 control/healthy/normal/hc/baseline/neg
+    关键词，兜底字母序首级（首轮测试暴露字母序把 "case" 误判为参考，已修正并补测试）。
+- **bidirectional_mediation（P0）✅ 上线**：
+  - `backend/app/services/mediation_analysis.py`：Spearman 三联体预筛（三对 P<0.05，
+    max_triplets=50 截断）→ 正/反双向 OLS a·b 间接效应 + numpy 自助法
+    （n_bootstrap=500，百分位 CI，上限 _MAX_BOOT=5000）→ BH-FDR + CI 不含 0 双条件判显著
+    → plotly Sankey（top-20 正向）。
+  - 横断面非因果的解读边界写进 `statistics.interpretation`；df2 缺失/结局缺失诚实报错。
+- **Agent 接线完成**：MODULE_REGISTRY 双 ModuleSpec（58 模块）、executor._MODULE_FUNCTIONS
+  双分派、planner MODULE_KEYWORDS 中英文关键词路由、`dysbiosis_index` 进 _REFERENCE_MODULES
+  （参考水平自动捕捉）。
+- **测试**：test_dysbiosis_index.py（7 项，含已知真值富集/减少特征回收）+
+  test_mediation_analysis.py（7 项，含已知 X→M→Y 链条正向显著回收）。
+  新测试 14/14 通过；全量回归 551 passed / 1 已知 Redis LRU 环境失败 / 1 skipped（与基线一致）。
+- **文档同步**：requirement_pool.md 主表两条 P0 → 已上线；method_review.md 两处 ❌ → ✅
+  （Sankey 行一并勾选）；API /agent/modules 冒烟确认两个模块可见。
+
+### 新增需求条目：0（本轮为落地轮）
+
+### 下轮切入点（建议）
+
+1. **opls_da（P0/M）**：代谢组事实标准；ropls（R）或 Python 近似需 provenance 标注。
+2. 用 Zhang 2026 实测 paper2agent：双向中介上线后应不再进 unmatched_analyses，
+   转为验证 plan-from-paper 能把 mediation 步骤正确串联（工作流 A→B 闭环验证）。
+3. MIMOSA2 全文精读，评估 AGORA/KEGG 参考库分发成本（P1/L）。
+
+### 阻塞/风险
+
+- 中介分析为横断面关联推断，已在输出披露；论文中需明确表述避免因果过度声明。
+- GHCR 包公开性仍待用户在 GitHub 包设置里确认（v0.9.0 分发前置）。

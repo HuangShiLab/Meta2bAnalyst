@@ -39,6 +39,8 @@ from app.services.mmvec import run_mmvec
 from app.services.spatial_gradient import run_spatial_gradient
 from app.services.dmi import run_dmi
 from app.services.icc_stability import run_icc_stability
+from app.services.dysbiosis_index import run_dysbiosis_index
+from app.services.mediation_analysis import run_bidirectional_mediation
 
 logger = logging.getLogger(__name__)
 
@@ -874,6 +876,24 @@ def _get_module_function(module_name: str) -> Callable:
             "cross_omics_gbdt": _run_cross_omics_gbdt,
             "cross_site_network": _run_cross_site_network,
             "cross_site_concordance": _run_cross_site_concordance,
+            # ── Dysbiosis index & mediation (P0 requirement pool) ──
+            "dysbiosis_index": lambda df, metadata_df=None, **kw: run_dysbiosis_index(
+                df, metadata_df,
+                group_column=kw.get("group_column"),
+                case_group=kw.get("case_group"),
+                reference_group=kw.get("reference_group"),
+                pvalue_threshold=kw.get("pvalue_threshold", 0.05),
+                min_prevalence=kw.get("min_prevalence", 0.1),
+            ),
+            "bidirectional_mediation": lambda df, df2=None, metadata_df=None, **kw: run_bidirectional_mediation(
+                df, df2, metadata_df,
+                outcome_column=kw.get("outcome_column"),
+                covariates=kw.get("covariates"),
+                screen_threshold=kw.get("screen_threshold", 0.05),
+                n_bootstrap=kw.get("n_bootstrap", 500),
+                fdr_threshold=kw.get("fdr_threshold", 0.05),
+                max_triplets=kw.get("max_triplets", 50),
+            ),
             # ── Preprocessing ────────────────────────────────────────
             "normalization": lambda df, metadata_df=None, **kw: run_normalization(
                 df,
@@ -1048,7 +1068,8 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
 }
 
 #: modules that compare groups against a reference level
-_REFERENCE_MODULES = ("microbiome_marker", "metabolome_marker", "volcano")
+_REFERENCE_MODULES = ("microbiome_marker", "metabolome_marker", "volcano",
+                      "dysbiosis_index")
 
 #: modules whose primary metadata use is point coloring; a plan-level
 #: ``color_by`` expresses exactly that intent and wins over group_column

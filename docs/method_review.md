@@ -34,7 +34,7 @@
 | **差异患病率（贝叶斯）** | — | ❌ | DiPPER（Pelto 2026），需求池 P1 |
 | 配对/纵向差检验 | paired_differential_test, icc_stability | ✅ | |
 | 群落分型（enterotype） | enterotype | 🟡 | PAM+Jaccard/Bray-Curtis；JSD 距离、CH 选 k、新样本指派协议未支持（Gao 2026），需求池 P1 |
-| **失调指数（MD-index）** | — | ❌ | Gao 2026；注意 dmi 模块是个体化指数，同名异物。需求池 P0 |
+| **失调指数（MD-index）** | `dysbiosis_index` | ✅ | Gao 2026；第 2 轮上线（MW 双组筛选 + log 丰度比 + Box）。注意 dmi 模块是个体化指数，同名异物 |
 | 功能预测 | functional_prediction, pathway_kegg | ✅ | |
 | 菌株分析 | strain_analyzer | ✅ | |
 | 溯源分析 | source_tracking | ✅ | |
@@ -76,7 +76,7 @@
 | SparCC 网络 | network_sparcc | ✅ | |
 | SPIEC-EASI 网络 | spiec_easi | ✅ | R 包未装时降级（provenance 披露） |
 | 跨组学网络 | cross_site_network | ✅ | |
-| **中介分析（双向，bootstrap 间接效应）** | — | ❌ | Zhang 2026 核心方法；R mediation 包。需求池 **P0** |
+| **中介分析（双向，bootstrap 间接效应）** | `bidirectional_mediation` | ✅ | Zhang 2026 核心方法；第 2 轮上线（纯 Python：Spearman 预筛→OLS a·b→百分位 bootstrap CI→BH-FDR；横断面非因果已在输出中披露） |
 | 因果推断（DAG/工具变量等） | — | ❌ | 横断面微生物组因果整体偏研究前沿，暂不列入路线图 |
 
 ## 5. 可视化与报告
@@ -85,10 +85,11 @@
 |---|---|---|---|
 | 热图 / 火山图 / UpSet / 分类组成条图 | heatmap, volcano, upset, taxonomy_bar | ✅ | |
 | PDF 报告（含失败披露） | report_generator | ✅ | headless Chrome 渲染 |
-| Sankey 图（中介路径） | — | ❌ | 中介分析模块的前置依赖，随 P0 一并做 |
+| Sankey 图（中介路径） | `bidirectional_mediation` 内置 | ✅ | 第 2 轮随中介模块一并上线（top-20 正向显著路径） |
 
 ## 本轮缺口小结（→ 需求池）
 
-- **P0**：bidirectional_mediation（+Sankey 呈现）、dysbiosis_index、opls_da
+- ~~P0：bidirectional_mediation（+Sankey 呈现）✅、dysbiosis_index ✅~~（均于第 2 轮上线）
+- **P0**：opls_da
 - **P1**：gbdt_interaction、metabolite_class_enrichment、differential_prevalence、mimosa2、enterotype JSD 增强
 - **P2**：envfit 投影、power_analysis、maaslin3 prevalence 呈现增强
