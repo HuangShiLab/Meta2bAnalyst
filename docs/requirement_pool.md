@@ -1,6 +1,43 @@
 # Meta2bAnalyst 模块开发需求池
 
+> 核心资产，持续追加。条目去重后登记；状态机：待评审 → 待开发 → 开发中 → 已上线。
+> 两个来源：① 文献驱动（工作流 B/C，下方主表）；② 用户反馈缺口（工作流 A，文末自动聚合区）。
+> 最近更新：2026-11-29（第 1 轮）。
+
+## 文献驱动缺口（主表）
+
+| 方法名 | 来源论文 | 组学类型 | 输入 | 输出 | 依赖工具包 | 预估开发量 | 优先级 | 状态 |
+|---|---|---|---|---|---|---|---|---|
+| bidirectional_mediation | Zhang 2026 Microbiome (10.1186/s40168-026-02405-w) | 微生物组×代谢组 | 两层丰度表 + 元数据协变量 | 中介三联体列表（间接效应+bootstrap CI+FDR）+ Sankey 图 | R mediation | M | **P0** | 待评审 |
+| dysbiosis_index (MD-index) | Gao 2026 Nat Commun (10.1038/s41467-026-74917-w) | 微生物组 | 丰度表 + 分组列 | 每样本失调指数 + 组间比较 | 无（纯 Python） | S | **P0** | 待评审 |
+| opls_da | Gao 2026 Nat Commun（代谢组事实标准） | 代谢组 | 代谢表 + 分组列 | VIP/载荷 + 得分图 + 三条件标志物列表 | R ropls（或 Python 近似需标注） | M | **P0** | 待评审 |
+| gbdt_interaction | Zhang 2026 Microbiome | 跨组学 | 两层丰度表 | 交互贡献方差分解（gut-only/oral-only/interaction + CI） | sklearn（扩 cross_omics_gbdt） | M | P1 | 待评审 |
+| metabolite_class_enrichment | Zhang 2026 Microbiome | 代谢组 | 显著代谢物列表 + HMDB 注释 | 类别富集表（超几何+fold enrichment） | 自定义 + HMDB 注释表 | S | P1 | 待评审 |
+| differential_prevalence | Pelto 2026 (arXiv:2602.05938) | 微生物组 | 特征表 + 分组列 | 患病率差后验估计 + 区间 | R DiPPER（Bioc devel） | M | P1 | 待评审 |
+| mimosa2 | Noecker 2022 Bioinformatics (PMC8896604) | 微生物组×代谢组 | 特征表(+KEGG 注释) + 代谢表 | 微生物支配代谢物 + 物种贡献者 | R MIMOSA2 + AGORA/KEGG 参考库 | L | P1 | 待评审 |
+| enterotype JSD 增强 | Gao 2026 Nat Commun | 微生物组 | 丰度表 | JSD 距离 + CH 选 k + 新样本指派 | 扩 enterotype 模块 | S | P1 | 待评审 |
+| envfit 投影 | Zhang 2026 Microbiome | 可视化 | 排序结果 + 外部变量 | PCA/PCoA 向量叠加 | R vegan::envfit | S | P2 | 待评审 |
+| power_analysis | Gao 2026 Nat Commun（RCT 设计教学） | 通用 | 效应量/α/β | 样本量估算 | statsmodels | S | P2 | 待评审 |
+| maaslin3 prevalence 呈现增强 | Nickols 2026 Nat Methods (10.1038/s41592-025-02923-9) | 微生物组 | 现有 maaslin3 输出 | abundance/prevalence 拆分呈现 + contrast 参数 | 已有 R maaslin3 | S | P2 | 待评审 |
+
+## 覆盖确认（不进需求池，仅 method_review.md 标注）
+
+- MaAsLin 3 主框架 → 平台 `maaslin3` 模块 ✅（Nickols 2026 为权威引用）
+- 逐靶标 GBDT 方差建模 → `cross_omics_gbdt` ✅（Zhang 2026 可作验证基准）
+- mmvec → `mmvec` 模块 ✅（Gao 2026 可作验证基准）
+
+## 本轮开发候选（工作流 D，待确认后动工）
+
+按优先级与开发量，建议下一轮先做 **dysbiosis_index（S，P0）** 与 **bidirectional_mediation（M，P0）**：
+前者纯 Python、口腔方向高频；后者是 Zhang 2026 的核心创新且补平台「中介/因果」整列空白。
+实现方案（技术路线 + 接口设计 + 测试数据）将在动工前单独提交确认。
+
 ## 用户反馈缺口（paper2agent unmatched_analyses 提交）
+
+> 此区由 `scripts/aggregate_feature_requests.py` 自动重写（标记内勿手改）。
+> 下方首批条目为 2026-11-29 机制验收测试提交（student01），证明链路可用；
+> 其中"SparCC 网络分析"平台实际已覆盖（network_sparcc），提示 LLM 偶有误判——
+> 聚合时应人工复核后再进主表。
 
 <!-- user-gap:begin -->
 
