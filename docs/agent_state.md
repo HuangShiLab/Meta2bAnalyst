@@ -84,3 +84,40 @@
 
 - 中介分析为横断面关联推断，已在输出披露；论文中需明确表述避免因果过度声明。
 - GHCR 包公开性仍待用户在 GitHub 包设置里确认（v0.9.0 分发前置）。
+
+## 第 3 轮（2026-11-29）
+
+### 本轮完成
+
+- **opls_da（最后一个 P0）✅ 上线 —— 需求池 P0 全部清空**：
+  - 技术路线决策：容器 R 4.4.2 无 ropls（有 mixOmics，但其无 OPLS-DA）→
+    采用纯 Python NIPALS 实现（Trygg & Wold 2002 算法逐行对应），
+    provenance 写入 `statistics.provenance` 明确披露非 ropls。
+  - `backend/app/services/opls_da.py`：1 预测成分 + ≤2 个 Y-正交成分；
+    Pareto/UV/center 三种标度（Pareto 为代谢组默认）；k-fold R2Y/Q2Y；
+    Q2Y 置换检验（默认 200 次，上限 2000）；VIP（单预测成分简化式）；
+    S-plot（协方差 vs 相关性）；得分图/VIP 条形图/S-plot 三联 plotly 输出。
+  - 参考组识别复用 dysbiosis_index 的 control/healthy 启发式；显式标签优先。
+  - 零方差特征剔除并披露数量；分层 CV 折数按小组样本数自动收缩。
+- **Agent 接线**：MODULE_REGISTRY 第 59 个模块（data_type 参数支持路由到代谢组层）、
+  executor 分派（df.T → samples×features）、planner 中英文关键词、_REFERENCE_MODULES。
+- **测试**：test_opls_da.py 11 项全过——植入分离数据 R2Y>0.7/Q2Y>0.5/置换 p<0.1、
+  8 个植入判别特征 ≥6 个进 VIP top-8、无信号数据 Q2Y 低且置换不显著（防过拟合误报）。
+  全量回归 **562 passed** / 1 已知 Redis LRU 环境失败 / 1 skipped。
+- **文档同步**：requirement_pool 主表 P0 全部 ✅；method_review OPLS-DA ❌ → ✅；
+  API /agent/modules 冒烟确认。
+
+### 新增需求条目：0（落地轮）
+
+### 下轮切入点（建议）
+
+1. **paper2agent 闭环验证**（建议优先）：用 Zhang 2026 实测 plan-from-paper——
+   双向中介上线后应不再进 unmatched_analyses，验证「文献方法 → 平台模块」串联正确性
+   （工作流 A→B 闭环，直接服务论文叙事）。
+2. P1 开发：gbdt_interaction（Zhang 2026 交互 GBDT，与既有 cross_omics_gbdt 同构扩展）。
+3. MIMOSA2 全文精读，评估 AGORA/KEGG 参考库分发成本（P1/L）。
+
+### 阻塞/风险
+
+- opls_da 为自研 NIPALS 实现：已用合成数据验证统计性质，但发表关键分析建议
+  与 ropls 交叉核对（provenance 已写明）；后续若容器补装 ropls 可加 R 后端切换。

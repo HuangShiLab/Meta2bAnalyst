@@ -41,6 +41,7 @@ from app.services.dmi import run_dmi
 from app.services.icc_stability import run_icc_stability
 from app.services.dysbiosis_index import run_dysbiosis_index
 from app.services.mediation_analysis import run_bidirectional_mediation
+from app.services.opls_da import run_opls_da
 
 logger = logging.getLogger(__name__)
 
@@ -894,6 +895,16 @@ def _get_module_function(module_name: str) -> Callable:
                 fdr_threshold=kw.get("fdr_threshold", 0.05),
                 max_triplets=kw.get("max_triplets", 50),
             ),
+            "opls_da": lambda df, metadata_df=None, **kw: run_opls_da(
+                df.T, metadata_df,
+                group_column=kw.get("group_column"),
+                case_group=kw.get("case_group"),
+                reference_group=kw.get("reference_group"),
+                scaling=kw.get("scaling", "pareto"),
+                n_orthogonal=kw.get("n_orthogonal", 2),
+                cv_folds=kw.get("cv_folds", 7),
+                n_permutations=kw.get("n_permutations", 200),
+            ),
             # ── Preprocessing ────────────────────────────────────────
             "normalization": lambda df, metadata_df=None, **kw: run_normalization(
                 df,
@@ -1069,7 +1080,7 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
 
 #: modules that compare groups against a reference level
 _REFERENCE_MODULES = ("microbiome_marker", "metabolome_marker", "volcano",
-                      "dysbiosis_index")
+                      "dysbiosis_index", "opls_da")
 
 #: modules whose primary metadata use is point coloring; a plan-level
 #: ``color_by`` expresses exactly that intent and wins over group_column

@@ -888,6 +888,31 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         depends_on=["data_validator"],
     ),
 
+    "opls_da": ModuleSpec(
+        name="opls_da",
+        description="OPLS-DA for two-group supervised discrimination: predictive + Y-orthogonal components, k-fold R2Y/Q2Y, permutation test, VIP and S-plot",
+        category="individual_omics",
+        input_requirements={"microbiome": "required", "metadata": "required"},
+        parameters={
+            "group_column": {"type": "string", "required": True},
+            "case_group": {"type": "string", "default": None},
+            "reference_group": {"type": "string", "default": None},
+            "scaling": {"type": "enum", "options": ["pareto", "uv", "center"], "default": "pareto"},
+            "n_orthogonal": {"type": "int", "default": 2},
+            "cv_folds": {"type": "int", "default": 7},
+            "n_permutations": {"type": "int", "default": 200},
+            "data_type": {"type": "enum", "options": ["microbiome", "metabolome"], "default": "metabolome",
+                          "description": "Route to metabolome layer for the standard chemometrics use case"},
+        },
+        output_spec={"score_table": "dataframe", "vip_table": "dataframe", "splot_table": "dataframe",
+                     "plot_data": "plotly", "vip_plot": "plotly", "splot_plot": "plotly", "statistics": "dict"},
+        constraints=[
+            "Two-group designs only",
+            "In-house NIPALS implementation (no ropls); provenance disclosed in output statistics",
+        ],
+        depends_on=["data_validator"],
+    ),
+
     "bidirectional_mediation": ModuleSpec(
         name="bidirectional_mediation",
         description="Bidirectional mediation screen between two omics layers and an outcome: Spearman triplet pre-screen, OLS a*b indirect effect with bootstrap CI in both directions, BH-FDR + CI-excludes-0 significance, Sankey of top forward paths",

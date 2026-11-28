@@ -569,6 +569,8 @@ MODULE_KEYWORDS = {
     # Dysbiosis index & mediation (P0 requirement pool)
     "dysbiosis_index": ["dysbiosis", "md.?index", "失衡指数", "菌群.*失衡",
                         r"enriched.*depleted.*(ratio|index|score)"],
+    "opls_da": [r"opls", r"opls.?da", r"orthogon\w*.*partial.*least.*square",
+                "vip.*score", r"s.?plot", "正交.*偏最小二乘"],
     "bidirectional_mediation": ["mediation", "中介.*分析", "中介.*效应", "indirect.*effect",
                                 "mediate", "bidirectional.*mediation", "双向.*中介"],
 }

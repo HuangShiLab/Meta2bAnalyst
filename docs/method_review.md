@@ -46,7 +46,7 @@
 |---|---|---|---|
 | 基础谱分析（PCA/alpha 类） | metabolome_pca, metabolome_alpha | ✅ | |
 | 差异代谢物（t/Welch 系） | metabolome_marker | ✅ | |
-| **OPLS-DA 标志物筛选（VIP）** | — | ❌ | 代谢组学事实标准（Gao 2026 用 ropls）。需求池 P0 |
+| **OPLS-DA 标志物筛选（VIP）** | `opls_da` | ✅ | 代谢组学事实标准；第 3 轮上线（纯 Python NIPALS：R2Y/Q2Y + 置换检验 + VIP + S-plot，provenance 披露非 ropls） |
 | 代谢物类别/通路富集 | pathway_kegg（微生物通路向） | 🟡 | HMDB 类别超几何富集（Zhang 2026）未注册，需求池 P1 |
 | envfit 向量投影 | — | ❌ | PCA 上叠加环境/菌属向量（vegan::envfit），增强可视化，需求池 P2 |
 | 样本量/功效估算 | — | ❌ | 教学设计辅助，需求池 P2 |
@@ -89,7 +89,6 @@
 
 ## 本轮缺口小结（→ 需求池）
 
-- ~~P0：bidirectional_mediation（+Sankey 呈现）✅、dysbiosis_index ✅~~（均于第 2 轮上线）
-- **P0**：opls_da
+- ~~P0：bidirectional_mediation ✅（第 2 轮）、dysbiosis_index ✅（第 2 轮）、opls_da ✅（第 3 轮）~~ **P0 已清空**
 - **P1**：gbdt_interaction、metabolite_class_enrichment、differential_prevalence、mimosa2、enterotype JSD 增强
 - **P2**：envfit 投影、power_analysis、maaslin3 prevalence 呈现增强
