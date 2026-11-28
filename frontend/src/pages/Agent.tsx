@@ -449,6 +449,34 @@ export function Agent() {
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const paperInputRef = useRef<HTMLInputElement>(null);
+  // Tracks which plan cards have already filed their unmatched analyses as
+  // feature requests (keyed by message id); "error" marks a failed submit.
+  const [featureRequestState, setFeatureRequestState] = useState<Record<string, "sent" | "sending" | "error">>({});
+
+  /** File the unmatched analyses of a paper-derived plan as feature requests
+   *  so the module roadmap follows real user demand. */
+  const submitFeatureRequests = useCallback(
+    async (msgId: string, analyses: string[]) => {
+      if (!analyses.length || featureRequestState[msgId] === "sending" || featureRequestState[msgId] === "sent") return;
+      setFeatureRequestState((prev) => ({ ...prev, [msgId]: "sending" }));
+      try {
+        const res = await fetch("/api/v1/agent/feature-requests", {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            analyses: analyses.map((name) => ({ name })),
+            source: "paper2agent",
+            session_id: sessionId,
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setFeatureRequestState((prev) => ({ ...prev, [msgId]: "sent" }));
+      } catch {
+        setFeatureRequestState((prev) => ({ ...prev, [msgId]: "error" }));
+      }
+    },
+    [featureRequestState, sessionId]
+  );
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -1096,6 +1124,28 @@ export function Agent() {
                             <ul className="mt-0.5 list-disc pl-4 text-[11px] text-amber-700">
                               {msg.unmatchedAnalyses.map((a, i) => <li key={i}>{a}</li>)}
                             </ul>
+                            <div className="mt-1.5 flex items-center gap-2">
+                              <p className="text-[11px] text-amber-700">
+                                These analyses are not supported yet — you can submit them as feature requests.
+                              </p>
+                              {featureRequestState[msg.id] === "sent" ? (
+                                <span className="text-[11px] font-medium text-green-700">✓ Submitted — thank you!</span>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-6 shrink-0 border-amber-300 px-2 text-[11px] text-amber-800 hover:bg-amber-100"
+                                  disabled={featureRequestState[msg.id] === "sending"}
+                                  onClick={() => submitFeatureRequests(msg.id, msg.unmatchedAnalyses!)}
+                                >
+                                  {featureRequestState[msg.id] === "sending"
+                                    ? "Submitting…"
+                                    : featureRequestState[msg.id] === "error"
+                                      ? "Retry submission"
+                                      : "Submit as feature request"}
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         )}
                         <div className="flex gap-2 pt-1">

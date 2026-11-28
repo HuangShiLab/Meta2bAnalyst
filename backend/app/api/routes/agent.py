@@ -554,6 +554,56 @@ async def _execute_workflow_stream(
         yield "data: " + json.dumps(data, default=str) + "\n\n"
 
 
+class FeatureRequestBody(BaseModel):
+    """User-submitted feature request for unsupported analyses."""
+    analyses: List[Dict[str, Any]] = Field(
+        ..., description='[{"name": str, "omics_type": str?}, ...]'
+    )
+    source: str = Field("paper2agent", description="UI surface that collected the request")
+    session_id: Optional[str] = None
+    context: Optional[str] = Field(None, description="Free-text context, e.g. the paper title")
+
+
+@router.post("/feature-requests", response_model=Dict[str, Any])
+async def submit_feature_request(
+    body: FeatureRequestBody,
+    request: Request,
+    db: DBSession = Depends(get_db),
+):
+    """Record analyses a user wants but the platform does not support.
+
+    paper2agent lists `unmatched_analyses` (found in the paper, no registered
+    module); the confirm UI offers to file them here. Entries go to a JSONL
+    log aggregated into docs/requirement_pool.md ranked by frequency, so the
+    module roadmap follows real user demand.
+    """
+    from app.models import User
+    from app.services.auth import verify_token
+    from app.services.feature_requests import record_feature_request
+
+    user_id, username = None, None
+    header = request.headers.get("Authorization", "")
+    token = header[7:] if header.startswith("Bearer ") else request.cookies.get("m2b_token")
+    payload = verify_token(token) if token else None
+    if payload:
+        user = db.query(User).filter(User.id == payload["sub"]).first()
+        if user and user.is_active:
+            user_id, username = user.id, user.username
+
+    try:
+        entry = record_feature_request(
+            analyses=body.analyses,
+            user_id=user_id,
+            username=username,
+            source=body.source,
+            session_id=body.session_id,
+            context=body.context,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return {"recorded": len(entry["analyses"]), "ts": entry["ts"]}
+
+
 @router.post("/execute")
 async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(get_db)):
     """
