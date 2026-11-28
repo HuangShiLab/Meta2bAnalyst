@@ -74,7 +74,7 @@ mcp_asgi = create_mcp_app()
 app = FastAPI(
     title="Meta2bAnalyst API",
     description="Microbiome and Multi-omics Analysis Platform",
-    version="0.2.0",
+    version="0.9.0",
     lifespan=lifespan,
 )
 
@@ -219,7 +219,7 @@ async def root():
     """Root endpoint."""
     return {
         "message": "Meta2bAnalyst API",
-        "version": "0.2.0",
+        "version": "0.9.0",
         "docs": "/docs",
     }
 

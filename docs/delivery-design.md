@@ -83,9 +83,13 @@
 > 注意：GitHub Actions 的 amd64 runner 上构建 arm64 走 QEMU，R 包编译会非常慢（可能 1–3 小时）。
 > 若不可接受，备选方案：arm64 镜像在课题组 Mac Studio 上本地构建后 `docker buildx --push`（同一 tag 多架构 manifest 合并）。
 
-## 7. 待决策事项
+## 7. 决策记录（2026-11-28 已拍板）
 
-1. **LICENSE**：建议 **MIT**（QIIME 2 用 BSD-3，microbiomeAnalyst 用 MIT；学术工具最大化传播的选择）。若希望衍生商用需授权，则考虑 AGPL——但会显著降低企业/医院采用率。**建议 MIT，需老板确认后补 LICENSE 文件。**
-2. **GHCR 镜像可见性**：随仓库。仓库私有期间用户需 `docker login ghcr.io`（install.sh 会检测 401 并提示）；仓库公开后镜像设公开即可匿名拉取。
-3. **收费**：维持 11-15 结论——软件免费开源；现在不收费；BYOK 让用户与模型商自行结算；远期若做托管 SaaS 再按用量收费。
-4. **遥测**：默认无遥测（学术用户敏感）。如需了解使用量，做成显式 opt-in 的匿名计数（版本号+启动事件），并在文档中明示。**建议暂不做。**
+1. **LICENSE：MIT**（已添加到仓库根；主要用户是外部用户，最大化传播）。
+2. **GHCR 镜像可见性**：仓库已公开。GHCR 包首次推送后默认为 private，需在
+   GitHub 包设置里改为 public（Settings → Packages → Change visibility），
+   改后外部用户可匿名 `docker pull`。
+3. **收费**：软件 MIT 免费；LLM 走 BYOK（部署者自备 key，与模型商自行结算）；
+   我们不收费；远期若做托管 SaaS 再按用量收费。
+4. **首个版本**：v0.9.0（2026-11-28，论文投稿期 public beta）；论文接收时 v1.0.0。
+5. **遥测**：暂不做（学术用户敏感；未来如需则显式 opt-in）。
