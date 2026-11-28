@@ -36,7 +36,7 @@ test.describe('Upload Page', () => {
     await expect(page.getByText('taxonomy.csv', { exact: true })).toBeVisible();
   });
 
-  test('guest validation is rejected with a sign-in prompt', async ({ page }) => {
+  test('guest validation is rejected with a sign-in prompt', async () => {
     test.skip(LIVE, 'guest case only runs against the backend-less preview');
   });
 

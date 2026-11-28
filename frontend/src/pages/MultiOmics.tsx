@@ -14,14 +14,12 @@ import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
 import type { PlotlyFigure } from "@/types";
 import {
   Layers,
-  Upload,
   Play,
   Image as ImageIcon,
   FileSpreadsheet,
   FileText,
   Loader2,
   Dna,
-  FlaskConical,
   Link2,
   BarChart3,
   ArrowLeftRight,
@@ -207,9 +205,6 @@ export function MultiOmics() {
   // DIABLO
   const [diabloComponents, setDiabloComponents] = useState(2);
   const [diabloGroup, setDiabloGroup] = useState("Visit");
-
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const runWithHistory = useCallback(async (
     key: string,
