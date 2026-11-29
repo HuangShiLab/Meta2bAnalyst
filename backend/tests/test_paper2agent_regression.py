@@ -18,6 +18,7 @@ data-layer routing, session-table orientation) fails here.
 
 LLM calls are not made; the plans are replayed verbatim. Execution is real.
 """
+import asyncio
 import json
 from pathlib import Path
 
@@ -283,54 +284,99 @@ class TestShibl2025Plan:
 
 class TestZhang2026Plan:
     """Zhang et al. 2026 Microbiome: the closed-loop check for the round-2
-    P0 module. Before bidirectional_mediation existed, this paper's
-    "Bi-directional mediation analysis" section could only land in
-    unmatched_analyses; the fixture plan must now EXECUTE it for real.
+    P0 module and the round-5 gbdt_interaction module. Before
+    bidirectional_mediation existed, this paper's "Bi-directional mediation
+    analysis" section could only land in unmatched_analyses; the fixture
+    plan must now EXECUTE it for real. Round 5 adds the same closed loop for
+    "GBDT with interaction factors".
 
-    Uses its own data fixture with a planted genus -> metabolite -> group
-    chain so the mediation prescreen has a deterministic triplet to find.
+    Data design (paper-native): 60 subjects x (gut + oral) = 120 microbiome
+    samples; metabolome/metadata rows are duplicated per subject so every
+    step's index stays aligned. Two plantings:
+    - g__Genus0 -> Met0 -> phenotype chain (mediation triplet, both sites);
+    - gut g__Genus1 x oral g__Genus1 strongly correlated, NO main effect on
+      Met_int -- only their product drives it (interaction ground truth).
+
+    The whole 8-step plan runs ONCE per class (class-scoped fixture): the
+    GBDT-heavy steps take minutes and four tests must not quadruple them.
     """
 
-    @pytest.fixture
-    def zhang_like_data(self):
-        rng = np.random.default_rng(42)
-        samples = [f"S{i}" for i in range(24)]
+    @staticmethod
+    def _make_data(seed=42):
+        rng = np.random.default_rng(seed)
+        n = 60
+        subjects = [f"H{i}" for i in range(n)]
+        samples = [f"{h}_{site}" for h in subjects for site in ("gut", "oral")]
+        site_of = np.array(["gut", "oral"] * n)
+        gut_rows = site_of == "gut"
+        expand = lambda v: np.repeat(v, 2)  # subject value -> its gut+oral rows
+
+        # mediation chain (subject level)
+        g0 = 20 + rng.normal(0, 3, n)
+        met0 = 20 + 1.5 * g0 + rng.normal(0, 2, n)
+        phenotype = 1.2 * met0 + rng.normal(0, 2, n)
+        # interaction planting (subject level, gut/oral partners)
+        g1 = np.clip(20 + rng.normal(0, 8, n), 1, None)
+        o1 = np.clip(20 + 0.85 * (g1 - 20) + rng.normal(0, 1.2, n), 1, None)
+        _z = lambda v: (v - v.mean()) / v.std()
+        # +40 offset keeps the metabolome non-negative (data_validator
+        # rejects negatives); a constant shift cannot change R2/correlations.
+        met_int = 40.0 + 4.0 * _z(g1) * _z(o1) + rng.normal(0, 0.8, n)
+
+        microbiome = rng.poisson(10, (40, 2 * n)).astype(float)
+        microbiome[0] = expand(g0 + rng.normal(0, 0.5, n))
+        microbiome[1][gut_rows] = g1
+        microbiome[1][~gut_rows] = o1
         microbiome_df = pd.DataFrame(
-            rng.poisson(10, (40, 24)).astype(float),
-            index=[f"g__Genus{i}" for i in range(40)],
-            columns=samples,
-        )
+            microbiome, index=[f"g__Genus{i}" for i in range(40)], columns=samples)
+
+        mets = rng.lognormal(5, 1, (50, 2 * n))
         metabolome_df = pd.DataFrame(
-            rng.lognormal(5, 1, (50, 24)),
-            index=[f"Met{i}" for i in range(50)],
-            columns=samples,
-        )
-        # Planted chain g__Genus0 -> Met0 -> phenotype (mediation direction:
-        # the outcome must depend on the MEDIATOR for a forward a*b effect).
-        # Offsets keep both layers non-negative (data_validator rejects
-        # negative abundances).
-        microbiome_df.loc["g__Genus0"] = 20 + rng.normal(0, 3, 24)
-        metabolome_df.loc["Met0"] = (
-            20 + 1.5 * microbiome_df.loc["g__Genus0"].values
-            + rng.normal(0, 2, 24))
-        phenotype = 1.2 * metabolome_df.loc["Met0"].values + rng.normal(0, 2, 24)
+            mets, index=[f"Met{i}" for i in range(50)], columns=samples)
+        metabolome_df.loc["Met0"] = expand(met0)
+        # Met_int first so default n_targets windows cover it
+        metabolome_df.loc["Met_int"] = expand(met_int)
+        metabolome_df = metabolome_df.loc[["Met_int"] + list(metabolome_df.index[:-1])]
+
         metadata_df = pd.DataFrame(
             {
-                "Timepoint": ["DAY0"] * 12 + ["DAY14"] * 12,
-                "Bleeding": ["High", "Low"] * 12,
-                "Host_ID": [f"H{i % 12}" for i in range(24)],
-                "Group": ["High_bleeder"] * 12 + ["Low_bleeder"] * 12,
-                "phenotype": phenotype,
+                "Site": site_of,
+                "Host_ID": np.repeat(subjects, 2),
+                "Timepoint": np.repeat(np.array(["DAY0", "DAY14"] * (n // 2)), 2),
+                "Bleeding": ["High", "Low"] * n,
+                "Group": np.repeat(["High_bleeder"] * (n // 2)
+                                   + ["Low_bleeder"] * (n // 2), 2),
+                "phenotype": expand(phenotype),
             },
             index=samples,
         )
         return microbiome_df, metabolome_df, metadata_df
 
-    @pytest.mark.asyncio
-    async def test_mediation_step_completes_with_real_statistics(
-            self, zhang_like_data, tmp_path, monkeypatch):
-        executor, by_step, _ = await _run(
-            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+    @pytest.fixture(scope="class")
+    def zhang_run(self, tmp_path_factory):
+        from app.config import settings
+
+        mb, met, md = self._make_data()
+        executor = WorkflowExecutor(session_id="paper2agent-regression")
+        executor.set_session_data(mb, met, md)
+        by_step, finals = {}, []
+        old_upload = settings.UPLOAD_DIR
+        settings.UPLOAD_DIR = tmp_path_factory.mktemp("zhang-uploads")
+        try:
+            async def _drive():
+                async for ev in executor.execute(_load_plan("zhang2026_multisite")):
+                    d = ev.to_dict()
+                    if ev.step_id:
+                        by_step[ev.step_id] = d
+                    if ev.event_type == "complete":
+                        finals.append(d)
+            asyncio.run(_drive())
+        finally:
+            settings.UPLOAD_DIR = old_upload
+        return executor, by_step, finals
+
+    def test_mediation_step_completes_with_real_statistics(self, zhang_run):
+        executor, by_step, _ = zhang_run
         assert by_step["step6_mediation"]["event_type"] == "step_complete"
         result = executor.get_result("step6_mediation")
         assert isinstance(result, dict) and "error" not in result
@@ -345,22 +391,39 @@ class TestZhang2026Plan:
                       & (fwd["mediator"] == "Met0")]
         assert not planted.empty, "planted Group->genus->metabolite chain not recovered"
 
-    @pytest.mark.asyncio
-    async def test_gbdt_and_correlation_steps_complete(
-            self, zhang_like_data, tmp_path, monkeypatch):
-        _, by_step, _ = await _run(
-            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+    def test_gbdt_and_correlation_steps_complete(self, zhang_run):
+        _, by_step, _ = zhang_run
         assert by_step["step4_gbdt"]["event_type"] == "step_complete"
         assert by_step["step5_cross_correlation"]["event_type"] == "step_complete"
 
-    @pytest.mark.asyncio
-    async def test_full_plan_accounting_and_report(
-            self, zhang_like_data, tmp_path, monkeypatch):
-        executor, _, finals = await _run(
-            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+    def test_interaction_step_recovers_planted_pair(self, zhang_run):
+        """Round-5 closed loop: Zhang's 'GBDT with interaction factors'
+        section used to be unmatched; step4b must now run it for real, on the
+        paper-native gut x oral layout, and attribute the planted product
+        signal to the interaction group with the planted pair on top."""
+        executor, by_step, _ = zhang_run
+        assert by_step["step4b_interaction"]["event_type"] == "step_complete"
+        result = executor.get_result("step4b_interaction")
+        assert isinstance(result, dict) and "error" not in result
+        assert result["layer_a_name"] == "gut"
+        assert result["layer_b_name"] == "oral"
+        by = {r["target"]: r for r in result["results"]}
+        assert "Met_int" in by, "planted interaction target not modelled"
+        r = by["Met_int"]
+        assert r["mean_r2"] > 0.15
+        assert (r["t_pvalue"] or 1.0) < 0.05
+        share = r["group_share"]
+        assert share["interaction"] > 0.5, share
+        assert share["interaction"] > share["a_only"]
+        assert share["interaction"] > share["b_only"]
+        assert r["top_interactions"][0]["pair"] == "g__Genus1 x g__Genus1", \
+            r["top_interactions"][:3]
+
+    def test_full_plan_accounting_and_report(self, zhang_run):
+        executor, _, finals = zhang_run
         assert finals, "workflow must reach the complete event"
         final = finals[0]["payload"]
-        assert final["total_steps"] == 7
+        assert final["total_steps"] == 8
         assert final["failed"] == 0
         report = executor.get_result("step7_report")
         assert isinstance(report, dict) and report.get("status") == "generated"

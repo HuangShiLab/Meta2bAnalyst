@@ -700,6 +700,74 @@ def _get_module_function(module_name: str) -> Callable:
                 n_targets=kw.get("n_targets"),
             )
 
+        def _run_gbdt_interaction(df, df2=None, metadata_df=None, **kw):
+            """Zhang 2026 'GBDT with interaction factors'.
+
+            Two data layouts, resolved by params.target_column:
+            - default (paper scenario): the microbiome table carries a site
+              column; its first two body sites become the interacting layers
+              and the metabolome table provides the targets;
+            - target_column set: microbiome x metabolome features interact to
+              predict that numeric metadata variable.
+            """
+            from app.services.cross_site_omics import (
+                gbdt_interaction_analysis, subject_site_tables)
+
+            target_column = kw.get("target_column")
+            if target_column:
+                if df2 is None:
+                    raise ValueError(
+                        "gbdt_interaction with target_column needs a second "
+                        "feature layer (metabolome table)")
+                if metadata_df is None or target_column not in metadata_df.columns:
+                    raise ValueError(
+                        f"gbdt_interaction target_column '{target_column}' "
+                        "not found in metadata")
+                y = pd.to_numeric(metadata_df[target_column], errors="coerce")
+                target_df = pd.DataFrame({target_column: y.values},
+                                         index=metadata_df.index)
+                layer_a, layer_b = df.T, df2.T
+                a_name, b_name = "microbiome", "metabolome"
+            else:
+                if df2 is None:
+                    raise ValueError(
+                        "gbdt_interaction needs a target omics (metabolome) "
+                        "table, or params.target_column for a metadata target")
+                if metadata_df is None:
+                    raise ValueError(
+                        "gbdt_interaction requires metadata with site/subject "
+                        "columns, or params.target_column")
+                sites = subject_site_tables(
+                    df.T, metadata_df, kw.get("site_column"),
+                    kw.get("subject_column"))
+                if len(sites) < 2:
+                    raise ValueError(
+                        f"gbdt_interaction needs >= 2 body sites to cross, "
+                        f"found {list(sites)}; or pass params.target_column")
+                a_name = kw.get("site_a") or sorted(sites)[0]
+                b_name = kw.get("site_b") or sorted(sites)[1]
+                for nm in (a_name, b_name):
+                    if nm not in sites:
+                        raise ValueError(
+                            f"site '{nm}' not found; available: {list(sites)}")
+                layer_a, layer_b = sites[a_name], sites[b_name]
+                target_df = _subject_level(df2, metadata_df, kw)
+
+            return gbdt_interaction_analysis(
+                layer_a, layer_b, target_df,
+                layer_a_name=a_name, layer_b_name=b_name,
+                top_features_per_site=kw.get("top_features_per_site", 10),
+                interaction_r_threshold=kw.get("interaction_r_threshold", 0.3),
+                max_interactions=kw.get("max_interactions", 50),
+                cv_folds=kw.get("cv_folds", 5),
+                n_repeats=kw.get("n_repeats", 5),
+                n_permutations=kw.get("n_permutations", 3),
+                n_targets=kw.get("n_targets", 10),
+                n_estimators=kw.get("n_estimators", 50),
+                learning_rate=kw.get("learning_rate", 0.01),
+                min_samples_leaf=kw.get("min_samples_leaf", 8),
+            )
+
         def _run_cross_site_network(df, df2=None, metadata_df=None, **kw):
             from app.services.cross_site_omics import cross_site_correlation_network
             if df2 is None:
@@ -875,6 +943,7 @@ def _get_module_function(module_name: str) -> Callable:
             # ── Cross-site / cross-omics (Zhang et al. 2026 framework) ──
             "cross_site_permanova": _run_cross_site_permanova,
             "cross_omics_gbdt": _run_cross_omics_gbdt,
+            "gbdt_interaction": _run_gbdt_interaction,
             "cross_site_network": _run_cross_site_network,
             "cross_site_concordance": _run_cross_site_concordance,
             # ── Dysbiosis index & mediation (P0 requirement pool) ──

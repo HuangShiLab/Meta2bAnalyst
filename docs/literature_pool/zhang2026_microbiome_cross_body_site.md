@@ -20,14 +20,14 @@
 | 微生物-代谢物相关网络 | 属级 × 代谢物 | Spearman（\|ρ\|≥0.3, P<0.05）+ igraph 中心性 | igraph/ggraph (R) | ✅ cross_site_network |
 | 代谢物类别富集 | R²>5% 显著代谢物 | HMDB 类别注释 + 超几何检验 | 自定义 (R) | ❌ **未注册** |
 | 代谢通路富集 | 同上 | HMDB pathway + enrich_hmdb | metpath/Tidymass2 (R) | 🟡 pathway_kegg 面向微生物通路 |
-| **GBDT 跨部位交互项模型** | 口×肠属级丰度 | 折内构造交互特征（乘积，Spearman>0.3 预筛），置换重要性分解 gut-only/oral-only/交互三组贡献 + CI | sklearn | 🟡 cross_omics_gbdt 无交互项变体 |
+| **GBDT 跨部位交互项模型** | 口×肠属级丰度 | 折内构造交互特征（乘积，Spearman>0.3 预筛），置换重要性分解 gut-only/oral-only/交互三组贡献 + CI | sklearn | ✅ gbdt_interaction（第 5 轮；另加训练折中心化防量纲偏置） |
 | **双向中介分析** | 口→肠→代谢物 与 肠→口→代谢物 | Spearman 预筛三联体 → mediation 包双线性模型（校正年龄/性别/BMI/族裔）→ 1000 次非参 bootstrap 间接效应 → FDR | mediation (R) | ❌ **未注册** |
 | 组间 R² 差火山图（IR vs IS） | 分组 GBDT R² | 分组建模 → ΔR² + FDR + \|ΔR²\|>10% | 自定义 | 🟡 volcano 模块在，ΔR² 流程无 |
 
 ## 可落地新方法（登记需求池）
 
 1. **bidirectional_mediation（双向中介分析）** — 本文核心创新。三联体预筛 + mediation 包 + bootstrap 间接效应 + FDR；双向对比数量本身即结论（41 vs 7）。依赖 R mediation 包。开发量 M。优先级 P0。
-2. **gbdt_interaction（跨组学/部位交互项 GBDT）** — cross_omics_gbdt 的交互项扩展：折内乘积特征 + 置换重要性方差分解（gut-only / oral-only / interaction）。纯 Python 可扩展。开发量 M。优先级 P1。
+2. ~~gbdt_interaction（跨组学/部位交互项 GBDT）~~ ✅ 第 5 轮已上线（cross_site_omics.gbdt_interaction_analysis）。
 3. **metabolite_class_enrichment（代谢物类别富集）** — HMDB 类别 + 超几何检验，输入为显著代谢物列表。开发量 S。优先级 P1。
 
 ## 已覆盖标注（更新 method_review.md 用）

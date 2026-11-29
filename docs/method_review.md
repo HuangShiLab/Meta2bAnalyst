@@ -59,7 +59,7 @@
 | Mantel / Procrustes | mantel_test, procrustes | ✅ | |
 | 距离方差估计（per-site R²） | cross_site_permanova | ✅ | 与 Zhang 2026 PERMANOVA 方差分解对应 |
 | **逐靶标 GBDT/LASSO 预测建模** | cross_omics_gbdt | ✅ | 嵌套 CV + 折内 Spearman 预选 + bootstrap R² CI，与 Zhang 2026 方法同构（可作验证基准） |
-| **交互项 GBDT（协同效应）** | — | 🟡 | cross_omics_gbdt 无交互项变体（Zhang 2026 核心创新），需求池 P1 |
+| **交互项 GBDT（协同效应）** | gbdt_interaction | ✅ | 第 5 轮上线：折内乘积交互（Spearman 对预筛 + 训练折中心化）+ 置换重要性三组分解（gut-only/oral-only/interaction），Zhang 2026 核心创新 |
 | MOFA / DIABLO / O2PLS / sparse CCA / RGCCA | mofa, diablo, o2pls, sparse_cca, rgcca | ✅ | |
 | RDA | rda | ✅ | |
 | mmvec | mmvec | ✅ | Gao 2026 可作验证基准 |

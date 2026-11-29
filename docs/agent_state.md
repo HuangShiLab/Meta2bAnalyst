@@ -157,3 +157,67 @@
 1. 限流窗口完成 Zhang 2026 live 捕获，替换 fixture note（闭环验证最终一环）。
 2. P1 开发：gbdt_interaction（Zhang 2026 交互 GBDT）。
 3. MIMOSA2 全文精读（P1/L，先评估参考库分发成本）。
+
+## 第 5 轮（2026-11-29）：gbdt_interaction 上线（Zhang 2026 交互 GBDT）
+
+### 本轮完成
+
+- **会话交接与资产抢救**：Kimi 会话交接文档（docs/ai_handoff.md）接续；
+  /tmp 两篇 P0 论文方法全文（重启即失）归档至
+  `docs/literature_pool/methods_fulltext/`（zhang2026 / gao2026）。
+- **LLM 探针**：仍账号级 429（16-token 探针 3 次退避后被拒）——
+  Zhang 2026 live 捕获继续挂起，等限流窗口。
+- **gbdt_interaction（P1）✅ 上线 —— 平台第 60 个模块**：
+  - `cross_site_omics.py` 新增 `gbdt_interaction_analysis`：忠实实现
+    Zhang 2026 "GBDT with interaction factors"——折内方差预选（降序）→
+    折内乘积交互构造（|Spearman|≥0.3 对预筛，论文防虚假交互设计）→
+    GBDT 拟合 → **置换重要性（held-out 折）**分组求和分解
+    a_only/b_only/interaction + 重复间 CI → plotly 堆叠占比条形图。
+  - **调试中修出三个统计/实现缺陷**（均先诊断后修，测试固化）：
+    ① 双侧 t 检验会把"一致负 R²（过拟合）"也判显著 → 改**单侧 R²>0**
+    （论文语义就是预测技巧>0）；② 乘积交互在非零均值丰度上被线性项
+    淹没：(20+a)(20+b)=400+20a+20b+ab → 构造前用**训练折均值中心化**
+    （论文相对丰度天然近零，通用计数/强度数据必须显式做）；
+    ③ 方差预选返回按列号排序导致 max_interactions 截断挤掉高方差
+    信号列 → 改方差降序。
+  - **executor 双数据路径**：metadata 有 site 列（论文原生：gut×oral 两
+    部位交互 → 代谢组 target）或 params.target_column（microbiome×
+    metabolome 交互 → 表型变量）。top_features_per_site=0 可禁用预选
+    （跨层量纲不可比时；constraints 已披露该假设）。
+  - 测试：test_gbdt_interaction.py 7 项（交互信号回收 share>0.5、主效应
+    归因 a_only 主导、无信号不显著、不相关对不构造、契约、预选、边界）。
+- **Zhang 2026 fixture 升级为论文原生 site 设计**：60 subjects ×
+  (gut+oral)=120 样本（代谢组/元数据按 subject 复制保持全步骤对齐）；
+  双植入（Genus0→Met0→phenotype 中介链 + gut Genus1×oral Genus1 乘积
+  →Met_int）；step4b_interaction 进 8 步计划；TestZhang2026Plan 改
+  **class 级共享单次执行**（4 测试共享一次 22s 计划执行，GBDT 步骤加
+  n_targets 上限控时长）。交互断言：interaction share>0.5 且植入对
+  排名第一、单侧 p<0.05。附带修出 `_detect_subject_column` 不认
+  Host_ID → gut/oral 表无法按 subject 配对的问题（候选已扩充
+  Host_ID/SubjectID/subject_id）。
+- **Agent 三件套**：MODULE_REGISTRY 第 60 模块（超参可调）+ executor
+  `_run_gbdt_interaction` 分派 + planner 中英文关键词（交互/interaction/
+  synergistic/gut-oral）。`/agent/modules` 冒烟 60 模块 ✓；planner 路由
+  3 查询命中 ✓ 且不误触 mediation。
+- **全量回归：581 passed / 1 已知 Redis LRU 环境失败 / 1 skipped，
+  16 分钟**（573→581 = +7 单测 +1 Zhang 交互断言；时长 18→16 分钟，
+  Zhang class 共享执行 + step4 n_targets 上限的收益）。plan-from-paper
+  目录守卫加入 gbdt_interaction + target_column（15/15 过）。
+
+### 未完成（转下轮）
+
+- Zhang 2026 live plan-from-paper 捕获：LLM 仍 429。
+- metabolite_class_enrichment 等其余 P1 未动。
+
+### 下轮切入点（建议）
+
+1. 限流窗口完成 Zhang 2026 live 捕获（fixture note 已注明替换约定）。
+2. P1：metabolite_class_enrichment（S，需 HMDB 注释设计）或 enterotype
+   JSD 增强（S）。
+3. MIMOSA2 精读评估（P1/L）。
+
+### 阻塞/风险
+
+- gbdt_interaction 的方差预选假设层内量纲可比（已在 constraints 披露，
+  参数可关）；中心化修复已让计数/强度数据可用，但真实数据上建议
+  预选保持开启 + top_features_per_site 按特征数调整。

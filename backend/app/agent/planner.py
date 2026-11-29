@@ -573,6 +573,12 @@ MODULE_KEYWORDS = {
                 "vip.*score", r"s.?plot", "正交.*偏最小二乘"],
     "bidirectional_mediation": ["mediation", "中介.*分析", "中介.*效应", "indirect.*effect",
                                 "mediate", "bidirectional.*mediation", "双向.*中介"],
+
+    # Interaction-term GBDT (Zhang 2026, P1 requirement pool)
+    "gbdt_interaction": [r"interaction.*(gbdt|boost|gradient)", r"(gbdt|boost|gradient).*interact",
+                         r"交互.*(gbdt|梯度提升|boost)", r"synerg\w*(microb|metabol)",
+                         r"(gut.*oral|oral.*gut).*(interact|交互)", r"乘积.*交互",
+                         r"interaction.*feature.*model"],
 }
 
 # Methods users ask for by name that Meta2bAnalyst's agent cannot run. Naming one

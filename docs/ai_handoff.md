@@ -1,4 +1,4 @@
-# Meta2bAnalyst 工作交接（2026-11-29，方法学 Agent 第 1–4 轮后）
+# Meta2bAnalyst 工作交接（2026-11-29，方法学 Agent 第 1–5 轮后）
 
 > 本文档面向接手继续工作的 AI / 开发者。读完这份 + `docs/agent_state.md` 即可接续。
 > 最新状态以 git main 分支为准。
@@ -12,7 +12,7 @@ React 前端 + Docker Compose 部署；核心特色是 paper2agent（上传论�
 - 仓库：`/Users/macstudio/Downloads/meta2banalyst`（GitHub: HuangShiLab/Meta2bAnalyst，公开，main 分支）
 - 后端运行中：`http://localhost:8080/api/v1`（docker compose，容器名 meta2banalyst-backend-1）
 - 测试账号：student01 / Meta2b-2026；登录 `POST /auth/login` 返回字段 `token`
-- Agent 模块数：**59**（`GET /agent/modules` 可查）
+- Agent 模块数：**60**（`GET /agent/modules` 可查）
 
 ## 1. 已完成的 4 轮工作
 
@@ -43,6 +43,17 @@ React 前端 + Docker Compose 部署；核心特色是 paper2agent（上传论�
   （13 章节 → 7 步计划），`TestZhang2026Plan` 3 项真实执行：中介步骤在植入
   genus→metabolite→phenotype 链上回收显著正向路径；GBDT/相关网络/报告全通
 - plan-from-paper 目录守卫：LLM 提示词模块目录必须含三个新模块（防回归弄丢）
+
+### 第 5 轮 —— gbdt_interaction 上线（平台第 60 模块）
+- `cross_site_omics.gbdt_interaction_analysis`：Zhang 2026 "GBDT with
+  interaction factors"——折内方差预选（降序）+ 乘积交互（Spearman≥0.3 对预筛 +
+  **训练折中心化**，防非零均值线性项淹没交互项）+ 置换重要性三组分解
+  （a_only/b_only/interaction + CI）+ **单侧 R²>0 t 检验**（双侧会把一致负 R²
+  误判显著）。executor 双路径：site 列拆 gut×oral→代谢组（论文原生）或
+  target_column 表型建模。`_detect_subject_column` 候选扩充 Host_ID 等。
+- Zhang fixture 升级：60 subjects×(gut+oral)=120 样本论文原生设计，8 步计划，
+  TestZhang2026Plan 改 class 级共享单次执行；7 项新单测。
+- 测试基线更新与遗留事项见 `docs/agent_state.md` 第 5 轮记录。
 
 ## 2. 测试基线
 

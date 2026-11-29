@@ -342,6 +342,266 @@ def _bh_adjust(pvals: List[float]) -> List[float]:
 
 
 # ───────────────────────────────────────────────────────────────
+# 2b. Cross-layer interaction GBDT (gut x oral -> metabolome)
+# ───────────────────────────────────────────────────────────────
+
+def _top_variance_columns(Xtr: np.ndarray, cols, n: int):
+    """Paper's in-fold pre-selection: rank features by variance (a variance x
+    mean-abundance composite on compositional tables reduces to a variance
+    ranking once non-negative), keep the top n -- DESCENDING, so that the
+    max_interactions cutoff keeps the most informative layers' pairs.
+    ``n <= 0`` disables the pre-selection -- the ranking assumes comparable
+    scales WITHIN a layer, which heterogenous cross-layer inputs (counts vs
+    lognormal intensities) violate."""
+    if n <= 0 or len(cols) <= n:
+        return list(range(len(cols)))
+    var = Xtr.var(axis=0)
+    return [int(j) for j in np.argsort(-var)[:n]]
+
+
+def gbdt_interaction_analysis(
+    layer_a: pd.DataFrame,
+    layer_b: pd.DataFrame,
+    target_df: pd.DataFrame,
+    layer_a_name: str = "layer_a",
+    layer_b_name: str = "layer_b",
+    top_features_per_site: int = 10,
+    interaction_r_threshold: float = 0.3,
+    max_interactions: int = 50,
+    cv_folds: int = 5,
+    n_repeats: int = 5,
+    n_permutations: int = 3,
+    n_targets: Optional[int] = None,
+    n_estimators: int = 50,
+    learning_rate: float = 0.01,
+    min_samples_leaf: int = 8,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Interaction-term GBDT: do two feature layers act synergistically?
+
+    Implements the "GBDT with interaction factors" section of Zhang et al.
+    (Microbiome 2026). Within each training fold (leakage-proof):
+
+    1. pre-select informative features of each layer by variance;
+    2. build product interaction features a*b for pairs whose WITHIN-FOLD
+       Spearman correlation exceeds ``interaction_r_threshold`` (the paper's
+       guard against spurious interactions);
+    3. fit a GBDT on [A-selected | B-selected | interactions] and score the
+       held-out fold (repeated CV -> R2 distribution, one-sample t-test vs 0,
+       BH-FDR across targets);
+    4. decompose the predictive contribution into ``A-only`` / ``B-only`` /
+       ``interaction`` groups with permutation importance computed on the
+       held-out fold (additive, stable, with CIs over the repeat x fold
+       distribution -- not raw tree importances).
+
+    All frames are samples x features; the three indexes are intersected.
+    """
+    from sklearn.ensemble import GradientBoostingRegressor
+    from sklearn.inspection import permutation_importance
+    from sklearn.model_selection import KFold
+
+    common = layer_a.index.intersection(layer_b.index).intersection(target_df.index)
+    if len(common) < cv_folds * 3:
+        raise ValueError(
+            f"only {len(common)} shared samples across the three tables; "
+            f"interaction GBDT needs >= {cv_folds * 3}"
+        )
+    A_raw = layer_a.loc[common]
+    B_raw = layer_b.loc[common]
+    T = target_df.loc[common]
+
+    A = np.nan_to_num(np.asarray(A_raw, dtype=float))
+    B = np.nan_to_num(np.asarray(B_raw, dtype=float))
+    a_cols, b_cols = list(A_raw.columns), list(B_raw.columns)
+    targets = list(T.columns)
+    if n_targets:
+        targets = targets[:n_targets]
+
+    rng = np.random.default_rng(seed)
+    group_keys = ["a_only", "b_only", "interaction"]
+    results = []
+
+    for tcol in targets:
+        y = np.nan_to_num(np.asarray(T[tcol], dtype=float))
+        if np.std(y) == 0:
+            continue
+        r2_scores: List[float] = []
+        group_imp = {k: [] for k in group_keys}
+        pair_imp: Dict[str, List[float]] = {}
+        pair_seen: Dict[str, int] = {}
+
+        for _ in range(n_repeats):
+            kf = KFold(n_splits=cv_folds, shuffle=True,
+                       random_state=int(rng.integers(1e9)))
+            for tr, te in kf.split(A):
+                # -- 1. in-fold variance pre-selection per layer
+                a_idx = _top_variance_columns(A[tr], a_cols, top_features_per_site)
+                b_idx = _top_variance_columns(B[tr], b_cols, top_features_per_site)
+
+                # -- 2. in-fold interaction construction (correlated pairs only)
+                pairs: List[tuple] = []
+                for ja in a_idx:
+                    for jb in b_idx:
+                        r, _ = stats.spearmanr(A[tr, ja], B[tr, jb])
+                        if not np.isnan(r) and abs(r) >= interaction_r_threshold:
+                            pairs.append((ja, jb))
+                        if len(pairs) >= max_interactions:
+                            break
+                    if len(pairs) >= max_interactions:
+                        break
+
+                names_a = [f"{layer_a_name}:{a_cols[j]}" for j in a_idx]
+                names_b = [f"{layer_b_name}:{b_cols[j]}" for j in b_idx]
+                names_i = [f"{a_cols[ja]} x {b_cols[jb]}" for ja, jb in pairs]
+
+                # Product features are built on TRAINING-FOLD-centered
+                # columns: (a+m_a)(b+m_b) = m_a*m_b + m_a*b + m_b*a + a*b --
+                # with large abundance offsets the linear terms swamp the
+                # interaction term a*b the model is supposed to find.
+                # (The paper's relative-abundance inputs are near zero mean
+                # already; counts/intensities need this explicitly.)
+                A_tr_c = A[tr] - A[tr].mean(axis=0, keepdims=True)
+                B_tr_c = B[tr] - B[tr].mean(axis=0, keepdims=True)
+                A_te_c = A[te] - A[tr].mean(axis=0, keepdims=True)
+                B_te_c = B[te] - B[tr].mean(axis=0, keepdims=True)
+
+                X_tr = np.column_stack(
+                    [A[tr][:, a_idx], B[tr][:, b_idx],
+                     A_tr_c[:, [ja for ja, _ in pairs]] *
+                     B_tr_c[:, [jb for _, jb in pairs]]])
+                X_te = np.column_stack(
+                    [A[te][:, a_idx], B[te][:, b_idx],
+                     A_te_c[:, [ja for ja, _ in pairs]] *
+                     B_te_c[:, [jb for _, jb in pairs]]])
+
+                model = GradientBoostingRegressor(
+                    n_estimators=n_estimators, learning_rate=learning_rate,
+                    min_samples_leaf=min_samples_leaf, random_state=seed)
+                try:
+                    model.fit(X_tr, y[tr])
+                except Exception:
+                    continue
+                pred = model.predict(X_te)
+                ss_res = float(np.sum((y[te] - pred) ** 2))
+                ss_tot = float(np.sum((y[te] - y[te].mean()) ** 2))
+                if ss_tot <= 0:
+                    continue
+                r2_scores.append(1 - ss_res / ss_tot)
+
+                # -- 4. permutation importance on the held-out fold
+                perm = permutation_importance(
+                    model, X_te, y[te], scoring="r2",
+                    n_repeats=n_permutations,
+                    random_state=int(rng.integers(1e9)))
+                imp = perm.importances_mean
+                n_a, n_b = len(a_idx), len(b_idx)
+                group_imp["a_only"].append(float(imp[:n_a].sum()))
+                group_imp["b_only"].append(float(imp[n_a:n_a + n_b].sum()))
+                group_imp["interaction"].append(float(imp[n_a + n_b:].sum()))
+                for name, v in zip(names_i, imp[n_a + n_b:]):
+                    if v > 0:
+                        pair_imp.setdefault(name, []).append(float(v))
+                    pair_seen[name] = pair_seen.get(name, 0) + 1
+                n_folds = len(group_imp["a_only"])
+
+        if not r2_scores:
+            continue
+        arr = np.asarray(r2_scores)
+        mean_r2 = float(arr.mean())
+        ci = float(1.96 * arr.std(ddof=1) / np.sqrt(len(arr))) if len(arr) > 1 else 0.0
+        # One-sided: the paper tests held-out R2 > 0 (predictive skill), not
+        # "different from 0" -- a consistently NEGATIVE R2 (overfitting) must
+        # not pass a two-sided test.
+        t_stat, t_p = (stats.ttest_1samp(arr, 0.0, alternative="greater")
+                       if len(arr) > 1 else (np.nan, np.nan))
+
+        g_mean = {k: float(np.mean(v)) for k, v in group_imp.items() if v}
+        g_ci = {k: float(1.96 * np.std(v, ddof=1) / np.sqrt(len(v)))
+                for k, v in group_imp.items() if len(v) > 1}
+        total = sum(max(0.0, m) for m in g_mean.values())
+        share = {k: (max(0.0, m) / total if total > 0 else 0.0)
+                 for k, m in g_mean.items()}
+
+        top_pairs = sorted(
+            ({"pair": n, "importance": float(np.mean(v)), "frequency": v and
+              pair_seen.get(n, 0)}
+             for n, v in pair_imp.items()),
+            key=lambda d: -d["importance"])[:15]
+
+        results.append({
+            "target": str(tcol),
+            "mean_r2": mean_r2,
+            "ci95": ci,
+            "t_pvalue": float(t_p) if not np.isnan(t_p) else None,
+            "n_scores": len(arr),
+            "group_importance": g_mean,
+            "group_importance_ci95": g_ci,
+            "group_share": share,
+            "top_interactions": top_pairs,
+        })
+
+    # FDR over the per-target t-test p-values
+    ps = [r["t_pvalue"] for r in results if r["t_pvalue"] is not None]
+    if ps:
+        adj = _bh_adjust(ps)
+        i = 0
+        for r in results:
+            if r["t_pvalue"] is not None:
+                r["t_padj"] = adj[i]
+                i += 1
+    results.sort(key=lambda r: -r["mean_r2"])
+
+    fig = _interaction_share_figure(results, layer_a_name, layer_b_name)
+    return {
+        "method": ("cross-layer interaction GBDT: in-fold product features + "
+                   "permutation-importance group decomposition (repeated CV)"),
+        "reference": "Zhang et al., Microbiome 2026, doi:10.1186/s40168-026-02405-w",
+        "params": {
+            "top_features_per_site": top_features_per_site,
+            "interaction_r_threshold": interaction_r_threshold,
+            "max_interactions": max_interactions,
+            "cv_folds": cv_folds, "n_repeats": n_repeats,
+            "n_permutations": n_permutations,
+        },
+        "layer_a_name": layer_a_name,
+        "layer_b_name": layer_b_name,
+        "n_samples": len(common),
+        "n_targets_modelled": len(results),
+        "results": results,
+        "plot_data": fig,
+    }
+
+
+def _interaction_share_figure(results: List[Dict[str, Any]],
+                              layer_a_name: str, layer_b_name: str):
+    """Stacked bar of the A-only / B-only / interaction importance shares."""
+    import plotly.graph_objects as go
+
+    top = [r for r in results if r.get("group_share")][:12]
+    fig = go.Figure()
+    colors = {"a_only": "#4E79A7", "b_only": "#F28E2B", "interaction": "#E15759"}
+    labels = {"a_only": f"{layer_a_name} only", "b_only": f"{layer_b_name} only",
+              "interaction": "interaction"}
+    for key in ("a_only", "b_only", "interaction"):
+        fig.add_trace(go.Bar(
+            name=labels[key],
+            y=[r["target"] for r in top][::-1],
+            x=[r["group_share"].get(key, 0.0) for r in top][::-1],
+            orientation="h",
+            marker_color=colors[key],
+        ))
+    fig.update_layout(
+        barmode="stack",
+        title="Per-target contribution decomposition (permutation importance)",
+        xaxis_title="share of total importance",
+        xaxis_range=[0, 1],
+        template="plotly_white",
+        height=max(320, 44 * len(top) + 120),
+    )
+    return fig
+
+
+# ───────────────────────────────────────────────────────────────
 # 3. Correlation network per site
 # ───────────────────────────────────────────────────────────────
 

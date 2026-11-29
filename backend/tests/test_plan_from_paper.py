@@ -94,12 +94,14 @@ class TestModuleCatalogueForPapers:
 
     def test_catalogue_includes_mediation_dysbiosis_oplsda(self):
         catalogue = p2p._render_module_list()
-        for module in ("bidirectional_mediation", "dysbiosis_index", "opls_da"):
+        for module in ("bidirectional_mediation", "dysbiosis_index", "opls_da",
+                       "gbdt_interaction"):
             assert f"- {module}:" in catalogue, module
         # Parameter contracts must be visible for the LLM to use verbatim.
         assert "outcome_column" in catalogue
         assert "pvalue_threshold" in catalogue
         assert "scaling" in catalogue
+        assert "target_column" in catalogue
 
     def test_zhang2026_mediation_stays_in_plan(self, fake_llm):
         """A Zhang-2026-style LLM response mapping the bi-directional

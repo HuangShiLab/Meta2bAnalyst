@@ -49,9 +49,10 @@ def _detect_site_column(metadata_df: pd.DataFrame) -> Optional[str]:
 
 def _detect_subject_column(metadata_df: pd.DataFrame) -> Optional[str]:
     """Auto-detect the subject ID column for paired analysis."""
-    candidates = ['Subject', 'subject', 'Participant', 'participant',
-                  'Patient', 'patient', 'Individual', 'individual',
-                  'Mouse', 'mouse', 'SUBJECT', 'PATIENT']
+    candidates = ['Subject', 'subject', 'SubjectID', 'subject_id',
+                  'Participant', 'participant', 'Patient', 'patient',
+                  'Individual', 'individual', 'Mouse', 'mouse',
+                  'Host_ID', 'host_id', 'SUBJECT', 'PATIENT']
     for col in candidates:
         if col in metadata_df.columns:
             return col

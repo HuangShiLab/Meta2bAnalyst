@@ -2,7 +2,7 @@
 
 > 核心资产，持续追加。条目去重后登记；状态机：待评审 → 待开发 → 开发中 → 已上线。
 > 两个来源：① 文献驱动（工作流 B/C，下方主表）；② 用户反馈缺口（工作流 A，文末自动聚合区）。
-> 最近更新：2026-11-29（第 1 轮）。
+> 最近更新：2026-11-29（第 5 轮）。
 
 ## 文献驱动缺口（主表）
 
@@ -11,7 +11,7 @@
 | bidirectional_mediation | Zhang 2026 Microbiome (10.1186/s40168-026-02405-w) | 微生物组×代谢组 | 两层丰度表 + 元数据协变量 | 中介三联体列表（间接效应+bootstrap CI+FDR）+ Sankey 图 | R mediation | M | **P0** | ✅ 已上线（第 2 轮；Spearman 预筛+OLS a·b+numpy bootstrap，纯 Python 实现） |
 | dysbiosis_index (MD-index) | Gao 2026 Nat Commun (10.1038/s41467-026-74917-w) | 微生物组 | 丰度表 + 分组列 | 每样本失调指数 + 组间比较 | 无（纯 Python） | S | **P0** | ✅ 已上线（第 2 轮；含参考组名自动识别） |
 | opls_da | Gao 2026 Nat Commun（代谢组事实标准） | 代谢组 | 代谢表 + 分组列 | VIP/载荷 + 得分图 + 三条件标志物列表 | R ropls（或 Python 近似需标注） | M | **P0** | ✅ 已上线（第 3 轮；容器无 ropls → 纯 Python NIPALS 实现，provenance 已披露） |
-| gbdt_interaction | Zhang 2026 Microbiome | 跨组学 | 两层丰度表 | 交互贡献方差分解（gut-only/oral-only/interaction + CI） | sklearn（扩 cross_omics_gbdt） | M | P1 | 待评审 |
+| gbdt_interaction | Zhang 2026 Microbiome | 跨组学 | 两层丰度表 | 交互贡献方差分解（gut-only/oral-only/interaction + CI） | sklearn（扩 cross_omics_gbdt） | M | P1 | ✅ 已上线（第 5 轮；折内乘积交互 + Spearman 对预筛 + 训练折中心化 + 置换重要性分组分解 + 单侧 R²>0 t 检验；gut×oral→代谢组 与 microbiome×metabolome→表型 双路径） |
 | metabolite_class_enrichment | Zhang 2026 Microbiome | 代谢组 | 显著代谢物列表 + HMDB 注释 | 类别富集表（超几何+fold enrichment） | 自定义 + HMDB 注释表 | S | P1 | 待评审 |
 | differential_prevalence | Pelto 2026 (arXiv:2602.05938) | 微生物组 | 特征表 + 分组列 | 患病率差后验估计 + 区间 | R DiPPER（Bioc devel） | M | P1 | 待评审 |
 | mimosa2 | Noecker 2022 Bioinformatics (PMC8896604) | 微生物组×代谢组 | 特征表(+KEGG 注释) + 代谢表 | 微生物支配代谢物 + 物种贡献者 | R MIMOSA2 + AGORA/KEGG 参考库 | L | P1 | 待评审 |
@@ -30,8 +30,9 @@
 
 ~~第 2 轮候选 dysbiosis_index、bidirectional_mediation~~ 与 ~~第 3 轮候选 opls_da~~ 均已上线。**P0 已清空。**
 
-下一轮候选（P1）：gbdt_interaction、metabolite_class_enrichment、differential_prevalence、
+下一轮候选（P1）：metabolite_class_enrichment、differential_prevalence、
 mimosa2（需先精读全文评估参考库分发成本）、enterotype JSD 增强。
+（gbdt_interaction 已于第 5 轮上线并从候选移除）
 实现方案（技术路线 + 接口设计 + 测试数据）将在动工前单独提交确认。
 
 ## 用户反馈缺口（paper2agent unmatched_analyses 提交）
