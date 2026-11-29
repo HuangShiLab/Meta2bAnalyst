@@ -86,6 +86,49 @@ class TestPlanFromText:
         assert len(out["plan"].steps) == 4
 
 
+class TestModuleCatalogueForPapers:
+    """Closed-loop guard: the module catalogue rendered into the plan-from-paper
+    prompt must keep listing the round-2/3 modules, so the LLM can map the
+    corresponding paper sections instead of dumping them into
+    unmatched_analyses."""
+
+    def test_catalogue_includes_mediation_dysbiosis_oplsda(self):
+        catalogue = p2p._render_module_list()
+        for module in ("bidirectional_mediation", "dysbiosis_index", "opls_da"):
+            assert f"- {module}:" in catalogue, module
+        # Parameter contracts must be visible for the LLM to use verbatim.
+        assert "outcome_column" in catalogue
+        assert "pvalue_threshold" in catalogue
+        assert "scaling" in catalogue
+
+    def test_zhang2026_mediation_stays_in_plan(self, fake_llm):
+        """A Zhang-2026-style LLM response mapping the bi-directional
+        mediation section must validate into an executable plan step (before
+        round 2 the module did not exist and the step was dropped)."""
+        fake_llm(json.dumps({
+            "analyses_found": ["Bi-directional mediation analysis",
+                               "GBDT model", "NMDS"],
+            "unmatched_analyses": ["Metabolite class enrichment (HMDB)"],
+            "steps": [
+                {"id": "step1_validate", "module": "data_validator"},
+                {"id": "step2_nmds", "module": "microbiome_nmds",
+                 "depends_on": ["step1_validate"]},
+                {"id": "step3_gbdt", "module": "cross_omics_gbdt",
+                 "depends_on": ["step1_validate"]},
+                {"id": "step4_mediation", "module": "bidirectional_mediation",
+                 "params": {"outcome_column": "phenotype", "n_bootstrap": 1000},
+                 "depends_on": ["step1_validate"]},
+            ],
+        }))
+        out = p2p.plan_from_text(PAPER_TEXT)
+        modules = [s.module for s in out["plan"].steps]
+        assert "bidirectional_mediation" in modules
+        mediation = [s for s in out["plan"].steps
+                     if s.module == "bidirectional_mediation"][0]
+        assert mediation.params["outcome_column"] == "phenotype"
+        assert out["unmatched_analyses"] == ["Metabolite class enrichment (HMDB)"]
+
+
 class TestPlanFromPaperEndpoint:
     def test_text_submission(self, client, fake_llm):
         fake_llm(FAKE_LLM_JSON)

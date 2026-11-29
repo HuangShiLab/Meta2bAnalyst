@@ -71,10 +71,15 @@ class KimiLLMClient:
         (up to 32768) so the answer itself still gets tokens."""
         if not self.available:
             return None
+        import time
+        import urllib.error
         import urllib.request
 
         budget = max_tokens
-        for attempt in range(3):
+        rate_limit_wait = [10, 30, 60]  # bounded backoff for HTTP 429/5xx
+        rl_attempt = 0       # rate-limit retries (independent budget)
+        budget_attempt = 0   # finish_reason=length budget escalations
+        while True:
             payload = {
                 "model": self.model,
                 "messages": [
@@ -97,13 +102,40 @@ class KimiLLMClient:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                response = json.loads(r.read().decode())
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    response = json.loads(r.read().decode())
+            except urllib.error.HTTPError as e:
+                # Rate limits and transient server errors: honour Retry-After
+                # when present, otherwise bounded exponential backoff. Any
+                # other HTTP error (4xx auth/quota) is raised unchanged.
+                if e.code == 429 or 500 <= e.code < 600:
+                    if rl_attempt < len(rate_limit_wait):
+                        retry_after = e.headers.get("Retry-After") if e.headers else None
+                        try:
+                            wait = float(retry_after) if retry_after else rate_limit_wait[rl_attempt]
+                        except (TypeError, ValueError):
+                            wait = rate_limit_wait[rl_attempt]
+                        wait = min(wait, 120)
+                        rl_attempt += 1
+                        logger.warning(
+                            f"LLM HTTP {e.code}; backing off {wait:.0f}s "
+                            f"(attempt {rl_attempt}/{len(rate_limit_wait)})"
+                        )
+                        time.sleep(wait)
+                        continue
+                    raise RuntimeError(
+                        f"LLM rate-limited (HTTP {e.code}) after "
+                        f"{rl_attempt} backoff retries"
+                    ) from e
+                raise
             choice = response["choices"][0]
             content = choice["message"].get("content") or ""
             if content:
                 return content
-            if choice.get("finish_reason") == "length" and budget < 32768:
+            if choice.get("finish_reason") == "length" and budget < 32768 \
+                    and budget_attempt < 2:
+                budget_attempt += 1
                 budget = min(budget * 2, 32768)
                 logger.warning(
                     f"LLM returned empty content (finish_reason=length, "
@@ -112,7 +144,6 @@ class KimiLLMClient:
                 )
                 continue
             return content or None
-        return None
 
     def enhance_narrative(
         self,

@@ -1,0 +1,55 @@
+{
+  "paper": "zhang2026_multisite",
+  "note": "Expected plan-from-paper mapping for Zhang et al. 2026 Microbiome (multi-site microbiome x plasma metabolome). Hand-written 2026-11-29 while the LLM endpoint was rate-limited; represents the mapping the 13 methods sections SHOULD produce now that round-2/3 modules exist. Replace with a raw LLM capture (same note convention as huang2021_mbio) once the rate-limit window opens. Sections with no platform module (kept unmatched): core microbiota identification, metabolite class enrichment (HMDB), HMDB pathway enrichment, envfit PCA biplot, GBDT validation-cohort replication, GBDT with interaction factors (P1 gbdt_interaction).",
+  "steps": [
+    {
+      "id": "step1_validate",
+      "module": "data_validator",
+      "params": {},
+      "depends_on": [],
+      "description": "Validate uploaded tables and metadata alignment"
+    },
+    {
+      "id": "step2_nmds",
+      "module": "microbiome_nmds",
+      "params": {"distance_metric": "braycurtis"},
+      "depends_on": ["step1_validate"],
+      "description": "NMDS on Bray-Curtis dissimilarity of genus-level relative abundances"
+    },
+    {
+      "id": "step3_metabolome_pca",
+      "module": "metabolome_pca",
+      "params": {"transformation": "log", "scale": "pareto"},
+      "depends_on": ["step1_validate"],
+      "description": "PCA of log2-transformed, Pareto-scaled metabolite intensities"
+    },
+    {
+      "id": "step4_gbdt",
+      "module": "cross_omics_gbdt",
+      "params": {},
+      "depends_on": ["step1_validate"],
+      "description": "Per-metabolite GBDT/LASSO predictive screen with nested CV and bootstrap R2 (Zhang GBDT + LASSO sections)"
+    },
+    {
+      "id": "step5_cross_correlation",
+      "module": "cross_correlation",
+      "params": {},
+      "depends_on": ["step1_validate"],
+      "description": "Genus-metabolite Spearman correlation network (Zhang correlation network section)"
+    },
+    {
+      "id": "step6_mediation",
+      "module": "bidirectional_mediation",
+      "params": {"outcome_column": "phenotype", "n_bootstrap": 100},
+      "depends_on": ["step1_validate"],
+      "description": "Bi-directional mediation analysis (Zhang section 12): Spearman triplet prescreen, OLS a*b with bootstrap CI, FDR"
+    },
+    {
+      "id": "step7_report",
+      "module": "report_generator",
+      "params": {"format": "pdf", "title": "Zhang 2026 workflow reproduction"},
+      "depends_on": ["step2_nmds", "step4_gbdt", "step6_mediation"],
+      "description": "Compile the reproduced workflow into a PDF report"
+    }
+  ]
+}

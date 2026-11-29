@@ -281,6 +281,91 @@ class TestShibl2025Plan:
         assert isinstance(report, dict) and report.get("status") == "generated"
 
 
+class TestZhang2026Plan:
+    """Zhang et al. 2026 Microbiome: the closed-loop check for the round-2
+    P0 module. Before bidirectional_mediation existed, this paper's
+    "Bi-directional mediation analysis" section could only land in
+    unmatched_analyses; the fixture plan must now EXECUTE it for real.
+
+    Uses its own data fixture with a planted genus -> metabolite -> group
+    chain so the mediation prescreen has a deterministic triplet to find.
+    """
+
+    @pytest.fixture
+    def zhang_like_data(self):
+        rng = np.random.default_rng(42)
+        samples = [f"S{i}" for i in range(24)]
+        microbiome_df = pd.DataFrame(
+            rng.poisson(10, (40, 24)).astype(float),
+            index=[f"g__Genus{i}" for i in range(40)],
+            columns=samples,
+        )
+        metabolome_df = pd.DataFrame(
+            rng.lognormal(5, 1, (50, 24)),
+            index=[f"Met{i}" for i in range(50)],
+            columns=samples,
+        )
+        # Planted chain g__Genus0 -> Met0 -> phenotype (mediation direction:
+        # the outcome must depend on the MEDIATOR for a forward a*b effect).
+        # Offsets keep both layers non-negative (data_validator rejects
+        # negative abundances).
+        microbiome_df.loc["g__Genus0"] = 20 + rng.normal(0, 3, 24)
+        metabolome_df.loc["Met0"] = (
+            20 + 1.5 * microbiome_df.loc["g__Genus0"].values
+            + rng.normal(0, 2, 24))
+        phenotype = 1.2 * metabolome_df.loc["Met0"].values + rng.normal(0, 2, 24)
+        metadata_df = pd.DataFrame(
+            {
+                "Timepoint": ["DAY0"] * 12 + ["DAY14"] * 12,
+                "Bleeding": ["High", "Low"] * 12,
+                "Host_ID": [f"H{i % 12}" for i in range(24)],
+                "Group": ["High_bleeder"] * 12 + ["Low_bleeder"] * 12,
+                "phenotype": phenotype,
+            },
+            index=samples,
+        )
+        return microbiome_df, metabolome_df, metadata_df
+
+    @pytest.mark.asyncio
+    async def test_mediation_step_completes_with_real_statistics(
+            self, zhang_like_data, tmp_path, monkeypatch):
+        executor, by_step, _ = await _run(
+            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+        assert by_step["step6_mediation"]["event_type"] == "step_complete"
+        result = executor.get_result("step6_mediation")
+        assert isinstance(result, dict) and "error" not in result
+        stats = result["statistics"]
+        assert stats["n_triplets_tested"] >= 1
+        # The cross-sectional non-causal boundary must ship with the output.
+        assert "not evidence of causal" in stats["interpretation"]
+        # The planted chain must be recovered as a significant forward path.
+        sig = result["significant_table"]
+        fwd = sig[sig["direction"] == "forward"]
+        planted = fwd[(fwd["exposure"] == "g__Genus0")
+                      & (fwd["mediator"] == "Met0")]
+        assert not planted.empty, "planted Group->genus->metabolite chain not recovered"
+
+    @pytest.mark.asyncio
+    async def test_gbdt_and_correlation_steps_complete(
+            self, zhang_like_data, tmp_path, monkeypatch):
+        _, by_step, _ = await _run(
+            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+        assert by_step["step4_gbdt"]["event_type"] == "step_complete"
+        assert by_step["step5_cross_correlation"]["event_type"] == "step_complete"
+
+    @pytest.mark.asyncio
+    async def test_full_plan_accounting_and_report(
+            self, zhang_like_data, tmp_path, monkeypatch):
+        executor, _, finals = await _run(
+            "zhang2026_multisite", zhang_like_data, tmp_path, monkeypatch)
+        assert finals, "workflow must reach the complete event"
+        final = finals[0]["payload"]
+        assert final["total_steps"] == 7
+        assert final["failed"] == 0
+        report = executor.get_result("step7_report")
+        assert isinstance(report, dict) and report.get("status") == "generated"
+
+
 class TestDependencySkipping:
     """A step whose dependency failed is skipped; the report step never is."""
 

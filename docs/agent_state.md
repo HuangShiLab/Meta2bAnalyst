@@ -121,3 +121,39 @@
 
 - opls_da 为自研 NIPALS 实现：已用合成数据验证统计性质，但发表关键分析建议
   与 ropls 交叉核对（provenance 已写明）；后续若容器补装 ropls 可加 R 后端切换。
+
+## 第 4 轮（2026-11-29）：paper2agent 闭环验证
+
+### 本轮完成
+
+- **llm_client 429 退避重试（实测暴露的健壮性缺口）**：实测 Zhang 2026 plan-from-paper
+  时 LLM 端点持续 429，原 chat() 无重试直接 502。新增：Retry-After 头优先 +
+  10/30/60s 有界退避（429/5xx，上限 3 次，独立计数不挤占 budget 重试），
+  持续限流时诚实报错而非静默返回 None。6 项单测全过（test_llm_client_retry.py）。
+- **确定性闭环验证（不依赖 live LLM）✅**：
+  - test_plan_from_paper.py 新增 2 项：`_render_module_list()` 目录必须包含
+    bidirectional_mediation/dysbiosis_index/opls_da 及其参数契约（防回归把模块弄丢）；
+    Zhang 风格 LLM 响应中 mediation 步骤必须 validate 成可执行计划步。
+  - Zhang 2026 固化进 paper2agent CI 回归：`fixtures/paper_plans/zhang2026_multisite.json`
+    （13 个方法学章节 → 7 步计划；core microbiota、HMDB 富集、envfit、验证队列等
+    无模块章节明确记为 unmatched），TestZhang2026Plan 3 项**真实执行**全过——
+    中介步骤在植入 g__Genus0→Met0→phenotype 链的数据上完成并**回收显著正向路径**，
+    输出含横断面非因果披露；GBDT/相关网络步骤完成；7 步全账（failed=0）+ PDF 报告生成。
+  - 调试中确认两个数据设计要点（已写入测试注释）：①中介 forward 效应要求结局依赖
+    中介变量（Y→X→M 方向不可识别）；②data_validator 拒绝负值，植入信号需加偏移。
+- **全量回归：573 passed / 1 已知 Redis LRU 环境失败 / 1 skipped**（562+11 新增）。
+  注意：套件总时长已升至 ~18 min，paper2agent 回归（GBDT 密集）是主要耗时项，
+  后续可考虑给重计算步骤加 pytest slow 标记分层。
+
+### 未完成（转下轮/定时任务）
+
+- **Zhang 2026 live plan-from-paper**：LLM 端点 429 持续（本机会话与后端共用账号额度），
+  有界退避后仍被限流。fixture 已按「预期映射」手写并在 note 中标注，待限流窗口
+  （如夜间）捕获真实 LLM 输出替换，并核对与预期映射的差异。
+- 每 2 天进展汇报定时任务：待用户确认额度消耗后创建。
+
+### 下轮切入点（建议）
+
+1. 限流窗口完成 Zhang 2026 live 捕获，替换 fixture note（闭环验证最终一环）。
+2. P1 开发：gbdt_interaction（Zhang 2026 交互 GBDT）。
+3. MIMOSA2 全文精读（P1/L，先评估参考库分发成本）。
