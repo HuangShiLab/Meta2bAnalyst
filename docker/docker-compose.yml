@@ -63,10 +63,16 @@ services:
       # seeding only fills gaps, changed passwords are never reset.
       SEED_STUDENT_ACCOUNTS: ${SEED_STUDENT_ACCOUNTS:-true}
       STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-Meta2b-2026}
-      # LLM assist (planner fallback + narrative interpretation). Leave
-      # KIMI_API_KEY unset to run KB-only; values come from docker/.env
-      # (gitignored, carries the API key) or the shell environment, which
-      # overrides the .env file.
+      # LLM assist (planner fallback + narrative interpretation). Leave the
+      # key unset to run KB-only; values come from docker/.env (gitignored,
+      # carries the API key) or the shell environment, which overrides the
+      # .env file.
+      # LLM_PROVIDER picks a preset in llm_client (kimi/bigmodel/deepseek/
+      # openai); LLM_* overrides win over the preset and over KIMI_*.
+      LLM_PROVIDER: ${LLM_PROVIDER:-kimi}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       KIMI_API_KEY: ${KIMI_API_KEY:-}
       KIMI_BASE_URL: ${KIMI_BASE_URL:-https://api.kimi.com/coding/v1}
       # moonshot-v1-8k: kimi-for-coding is a reasoning model that exceeds the

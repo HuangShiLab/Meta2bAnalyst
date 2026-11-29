@@ -1,0 +1,221 @@
+{
+ "plan": {
+  "query": "Reproduce the analysis workflow of an uploaded paper",
+  "steps": [
+   {
+    "id": "step1_validate",
+    "module": "data_validator",
+    "params": {},
+    "depends_on": [],
+    "description": "Validate data format, check dimensions, detect missing values, verify sample-metabolite alignment"
+   },
+   {
+    "id": "step2_nmds",
+    "module": "microbiome_nmds",
+    "params": {
+     "distance_metric": "braycurtis",
+     "n_components": 2,
+     "group_column": "anatomical site"
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Non-metric Multidimensional Scaling for microbiome community structure"
+   },
+   {
+    "id": "step3_taxonomy_bar_core",
+    "module": "taxonomy_bar",
+    "params": {
+     "group_column": "anatomical site",
+     "tax_level": "genus",
+     "top_n": 10
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Stacked bar chart of community composition at phylum/genus/species level"
+   },
+   {
+    "id": "step4_cross_site_permanova",
+    "module": "cross_site_permanova",
+    "params": {
+     "site_column": "anatomical site",
+     "subject_column": "subject identity",
+     "p_threshold": 0.05,
+     "n_permutations": 999,
+     "max_features_per_site": 200
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Distance-based variance estimation: per-site microbiome explanatory power (cumulative R2) over a target omics layer, via univariate feature PERMANOVA screen + multivariable model (adonis2-style)"
+   },
+   {
+    "id": "step5_metabolome_pca",
+    "module": "metabolome_pca",
+    "params": {
+     "transformation": "log",
+     "group_column": "anatomical site"
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Principal Component Analysis of metabolite intensities with z-score, log, or CLR transformation"
+   },
+   {
+    "id": "step6_gbdt_gut",
+    "module": "cross_omics_gbdt",
+    "params": {
+     "method": "gbdt",
+     "site": "gut",
+     "r_threshold": 0.3,
+     "p_threshold": 0.05,
+     "n_bootstrap": 100,
+     "cv_folds": 10
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Per-target GBDT/LASSO predictive screen with nested CV, in-fold Spearman feature pre-selection, bootstrap R2 distribution with 95% CI and feature reproducibility - identifies which microbial features carry cross-omics associations"
+   },
+   {
+    "id": "step7_cross_site_network",
+    "module": "cross_site_network",
+    "params": {
+     "r_threshold": 0.3,
+     "p_threshold": 0.05,
+     "top_hubs": 5
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Spearman correlation network between each body site's features and target omics features, with hub detection (degree/betweenness) and shared-target identification across sites"
+   },
+   {
+    "id": "step8_lasso_gut",
+    "module": "cross_omics_gbdt",
+    "params": {
+     "method": "lasso",
+     "site": "gut",
+     "r_threshold": 0.3,
+     "p_threshold": 0.05,
+     "n_bootstrap": 100,
+     "cv_folds": 5
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Per-target GBDT/LASSO predictive screen with nested CV, in-fold Spearman feature pre-selection, bootstrap R2 distribution with 95% CI and feature reproducibility - identifies which microbial features carry cross-omics associations"
+   },
+   {
+    "id": "step9_pathway_kegg",
+    "module": "pathway_kegg",
+    "params": {
+     "pathway_db": "KEGG",
+     "pvalue_threshold": 0.05
+    },
+    "depends_on": [
+     "step6_gbdt_gut"
+    ],
+    "description": "KEGG pathway enrichment analysis for differentially abundant features"
+   },
+   {
+    "id": "step10_gbdt_interaction",
+    "module": "gbdt_interaction",
+    "params": {
+     "target_column": "metabolite",
+     "site_a": "gut",
+     "site_b": "oral",
+     "site_column": "anatomical site",
+     "subject_column": "subject identity",
+     "interaction_r_threshold": 0.3,
+     "cv_folds": 5,
+     "n_repeats": 5,
+     "n_permutations": 3,
+     "n_estimators": 50,
+     "learning_rate": 0.01,
+     "min_samples_leaf": 8
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Cross-layer interaction GBDT (Zhang 2026 'GBDT with interaction factors'): builds product interaction features between two feature layers inside each training fold (variance pre-selection + Spearman-correlated pairs only), then decomposes per-target predictive contribution into layer-A-only / layer-B-only / interaction groups via permutation importance over repeated CV with CIs"
+   },
+   {
+    "id": "step11_bidirectional_mediation",
+    "module": "bidirectional_mediation",
+    "params": {
+     "outcome_column": "metabolite",
+     "covariates": [
+      "age",
+      "sex",
+      "BMI",
+      "ethnicity"
+     ],
+     "screen_threshold": 0.05,
+     "n_bootstrap": 1000,
+     "fdr_threshold": 0.05
+    },
+    "depends_on": [
+     "step1_validate"
+    ],
+    "description": "Bidirectional mediation screen between two omics layers and an outcome: Spearman triplet pre-screen, OLS a*b indirect effect with bootstrap CI in both directions, BH-FDR + CI-excludes-0 significance, Sankey of top forward paths"
+   },
+   {
+    "id": "step12_report",
+    "module": "report_generator",
+    "params": {
+     "format": "pdf",
+     "title": "Multi-omics Analysis Report",
+     "include_methods": true
+    },
+    "depends_on": [
+     "step2_nmds",
+     "step3_taxonomy_bar_core",
+     "step4_cross_site_permanova",
+     "step5_metabolome_pca",
+     "step6_gbdt_gut",
+     "step7_cross_site_network",
+     "step8_lasso_gut",
+     "step9_pathway_kegg",
+     "step10_gbdt_interaction",
+     "step11_bidirectional_mediation"
+    ],
+    "description": "Combine all analysis results into a unified PDF or HTML report with figures and tables"
+   }
+  ],
+  "estimated_time": "~3-4 minutes",
+  "notes": [
+   "Reconstructed from paper text; review before executing."
+  ],
+  "clarification_needed": false,
+  "suggestions": [],
+  "unavailable_methods": []
+ },
+ "analyses_found": [
+  "NMDS ordination of microbiome composition (Bray-Curtis, genus-level)",
+  "Core microbiota identification across body sites (prevalence/abundance filtering, heatmap)",
+  "Distance matrix-based variance estimation (PERMANOVA/adonis2, site-specific microbiome → plasma metabolome, cumulative R2)",
+  "PCA of metabolome with environmental fitting of bacterial genera (envfit, biplot)",
+  "GBDT model: gut microbiome → plasma metabolites (nested CV, Spearman pre-selection, bootstrap R2, feature reproducibility)",
+  "Correlation network between microbiota and metabolites (Spearman, per-site, hub detection)",
+  "LASSO regression: gut microbial genera → plasma metabolites (nested CV, permutation P-values, FDR)",
+  "Metabolite class enrichment (hypergeometric test, HMDB classes)",
+  "Metabolomics pathway enrichment (HMDB pathway database)",
+  "GBDT with interaction factors: gut × oral microbiota → metabolites (permutation importance, repeated CV)",
+  "Bi-directional mediation analysis: oral–gut–metabolite pathways (Spearman pre-screen, OLS a*b, bootstrap CI, FDR)",
+  "Differentially regulated metabolites between IR and IS (GBDT R2 difference, FDR)"
+ ],
+ "unmatched_analyses": [
+  "Core microbiota identification (core_members with detection/prevalence thresholds; plot_core heatmaps)",
+  "PCA biplot with environmental fitting (envfit projection of bacterial genera onto metabolome PCA)",
+  "Verification of GBDT model in validation cohort (R2 > 5% replication criterion)",
+  "Metabolite class enrichment (hypergeometric test on HMDB-curated metabolite classes)",
+  "Differentially regulated metabolites IR vs IS (group-specific GBDT R2 comparison, |ΔR2| > 10%, FDR)"
+ ],
+ "_capture_meta": {
+  "provider": "bigmodel glm-4.7 (thinking disabled)",
+  "elapsed_s": 11.5,
+  "captured": "2026-11-30"
+ }
+}

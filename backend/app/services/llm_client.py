@@ -25,12 +25,34 @@ logger = logging.getLogger(__name__)
 # ───────────────────────────────────────────────────────────────
 
 class KimiLLMClient:
-    """Lightweight client for Kimi API (OpenAI-compatible).
+    """Lightweight client for any OpenAI-compatible chat API (Kimi, GLM/
+    bigmodel, DeepSeek, OpenAI, ...). The class keeps its historical
+    KimiLLMClient name so existing imports keep working.
 
-    Resolution order for credentials: explicit constructor arg, then the
-    KIMI_API_KEY environment variable, then app.config.settings (which reads
-    backend/.env). Base URL and model are configurable the same way.
+    Resolution order per field: explicit constructor arg, then the generic
+    LLM_* environment variable, then app.config.settings (which reads
+    backend/.env, where LLM_PROVIDER picks a preset), then the legacy
+    KIMI_* names. Any OpenAI-compatible endpoint therefore works without
+    code changes:
+
+        LLM_PROVIDER=bigmodel  LLM_API_KEY=...   # open.bigmodel.cn, glm-4.7
+        LLM_PROVIDER=deepseek  LLM_API_KEY=...   # api.deepseek.com
+        LLM_PROVIDER=kimi      KIMI_API_KEY=...  # historical default
+        LLM_BASE_URL=... LLM_MODEL=... LLM_API_KEY=...   # fully custom
     """
+
+    #: preset table: provider -> (default base_url, default model, extra
+    #: request-body fields). bigmodel disables thinking because glm-4.7's
+    #: reasoning tokens otherwise consume the ENTIRE max_tokens budget
+    #: (measured: 16380/16384 on the paper-to-plan prompt, content truncated
+    #: to 10 chars), exactly like kimi-for-coding before it.
+    PROVIDER_PRESETS: Dict[str, tuple] = {
+        "kimi": ("https://api.moonshot.cn/v1", "moonshot-v1-8k", {}),
+        "bigmodel": ("https://open.bigmodel.cn/api/paas/v4", "glm-4.7",
+                     {"thinking": {"type": "disabled"}}),
+        "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat", {}),
+        "openai": ("https://api.openai.com/v1", "gpt-4o-mini", {}),
+    }
 
     def __init__(
         self,
@@ -40,14 +62,50 @@ class KimiLLMClient:
     ):
         from app.config import settings
 
-        self.api_key = api_key or os.getenv("KIMI_API_KEY") or settings.KIMI_API_KEY
+        provider = (os.getenv("LLM_PROVIDER") or settings.LLM_PROVIDER or "kimi").lower()
+        preset_url, preset_model, preset_extra = \
+            self.PROVIDER_PRESETS.get(provider, ("", "", {}))
+        if not preset_url:  # unknown provider name: treat as fully custom
+            logger.warning("unknown LLM_PROVIDER %r; falling back to kimi/kimi vars", provider)
+
+        # LLM_EXTRA_BODY (JSON object) overrides the preset's extra fields.
+        extra_env = os.getenv("LLM_EXTRA_BODY")
+        if extra_env:
+            try:
+                preset_extra = json.loads(extra_env)
+            except json.JSONDecodeError:
+                logger.warning("LLM_EXTRA_BODY is not valid JSON; ignored")
+        self.extra_body: Dict[str, Any] = dict(preset_extra or {})
+
+        # Legacy KIMI_* names only participate when the provider actually is
+        # kimi -- otherwise a leftover KIMI_BASE_URL/KIMI_API_KEY pair in the
+        # environment would override the selected provider's endpoint (and
+        # send the wrong key to it).
+        use_kimi_vars = provider == "kimi" or not preset_url
+        kimi_env_key = os.getenv("KIMI_API_KEY") if use_kimi_vars else None
+        kimi_env_url = os.getenv("KIMI_BASE_URL") if use_kimi_vars else None
+        kimi_env_model = os.getenv("KIMI_MODEL") if use_kimi_vars else None
+
+        self.provider = provider
+        self.api_key = (
+            api_key or os.getenv("LLM_API_KEY") or settings.LLM_API_KEY
+            or kimi_env_key or settings.KIMI_API_KEY
+        )
+        # Resolution: explicit arg > LLM_* env > (provider-scoped KIMI_* env)
+        # > settings.LLM_* > provider preset > settings.KIMI_* (pydantic
+        # defaults). Env vars beat the preset so an explicitly configured
+        # endpoint is never silently overridden by the provider default.
         self.base_url = (
-            base_url or os.getenv("KIMI_BASE_URL") or settings.KIMI_BASE_URL
+            base_url or os.getenv("LLM_BASE_URL") or kimi_env_url
+            or settings.LLM_BASE_URL or preset_url or settings.KIMI_BASE_URL
         ).rstrip("/")
-        self.model = model or os.getenv("KIMI_MODEL") or settings.KIMI_MODEL
+        self.model = (
+            model or os.getenv("LLM_MODEL") or kimi_env_model
+            or settings.LLM_MODEL or preset_model or settings.KIMI_MODEL
+        )
         # None = omit temperature from the payload (required by reasoning
         # models such as kimi-for-coding, which only accept temperature=1).
-        temp_env = os.getenv("KIMI_TEMPERATURE")
+        temp_env = os.getenv("LLM_TEMPERATURE") or os.getenv("KIMI_TEMPERATURE")
         self.temperature = float(temp_env) if temp_env else None
         self._available = bool(self.api_key)
 
@@ -93,6 +151,8 @@ class KimiLLMClient:
             }
             if self.temperature is not None:
                 payload["temperature"] = self.temperature
+            if self.extra_body:
+                payload.update(self.extra_body)
             req = urllib.request.Request(
                 f"{self.base_url}/chat/completions",
                 data=json.dumps(payload).encode(),

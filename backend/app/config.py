@@ -62,9 +62,18 @@ class Settings(BaseSettings):
     STUDENT_ACCOUNT_COUNT: int = 10
     STUDENT_ACCOUNT_PASSWORD: str = "Meta2b-2026"
 
-    # External LLM (Kimi / Moonshot, OpenAI-compatible API)
-    # Used by app.services.llm_client to enhance agent interpretations.
-    # Leave KIMI_API_KEY empty to run KB-only (no external calls).
+    # External LLM (OpenAI-compatible API) for app.services.llm_client.
+    # Leave the key empty to run KB-only (no external calls).
+    #
+    # LLM_PROVIDER selects a preset ("kimi", "bigmodel", "deepseek",
+    # "openai"; default "kimi" for backwards compatibility). The generic
+    # LLM_API_KEY / LLM_BASE_URL / LLM_MODEL variables win over the preset
+    # and over the legacy KIMI_* names, so any OpenAI-compatible endpoint
+    # can be used without code changes.
+    LLM_PROVIDER: str = "kimi"
+    LLM_API_KEY: Optional[str] = None
+    LLM_BASE_URL: Optional[str] = None
+    LLM_MODEL: Optional[str] = None
     # Note: sk-kimi-* keys use the coding gateway (api.kimi.com/coding/v1);
     # legacy sk-* platform keys use api.moonshot.cn/v1.
     KIMI_API_KEY: Optional[str] = None

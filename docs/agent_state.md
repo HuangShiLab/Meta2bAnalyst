@@ -221,3 +221,38 @@
 - gbdt_interaction 的方差预选假设层内量纲可比（已在 constraints 披露，
   参数可关）；中心化修复已让计数/强度数据可用，但真实数据上建议
   预选保持开启 + top_features_per_site 按特征数调整。
+
+## 第 5b 轮（2026-11-30）：LLM 多提供商 + Zhang 2026 live 捕获完成
+
+### 本轮完成
+
+- **LLM 提供商切换（用户指示"换成 ZCode/DeepSeek 等"）**：
+  - `llm_client.KimiLLMClient` 泛化为任意 OpenAI 兼容端点：`LLM_PROVIDER`
+    预设（kimi/bigmodel/deepseek/openai）+ 通用 `LLM_API_KEY/LLM_BASE_URL/
+    LLM_MODEL` 覆盖 + legacy KIMI_* 仅在 provider=kimi 时参与（防遗留
+    KIMI_* 劫持其他提供商端点——实测踩坑：kimi 网关收到 bigmodel key 401）。
+  - **glm-4.7 thinking 关闭**：实测 reasoning tokens 吃光全部 max_tokens
+    （16380/16384，content 仅 10 字符）——与第 4 轮 kimi-for-coding 同款
+    问题；bigmodel 预设默认 `{"thinking":{"type":"disabled"}}`，
+    `LLM_EXTRA_BODY`（JSON）可覆盖。
+  - 部署链路：docker/.env（gitignored，ZCode coding-plan key）→ compose
+    environment 透传 LLM_*。探针 1.1s OK；**Kimi 429 阻塞解除**。
+  - 容器重建（up -d）丢 cp 代码 + `docker cp` 目录嵌套陷阱（/app/app/app）
+    ——恢复流程：force-recreate + `docker cp src/. dst:/app/app/` 合并式。
+- **Zhang 2026 live plan-from-paper 捕获 ✅（第 4 轮遗留待办 #1 完成）**：
+  bigmodel glm-4.7，11.5s，12 步。关键验证点全过：**gbdt_interaction 被
+  live 选中**（第 5 轮目录守卫的实证）、bidirectional_mediation/
+  cross_omics_gbdt 等映射与手写一致；unmatched 列表与手写判断吻合。
+  - live 版多映射出论文方法第 1 节的**距离方差估计 → cross_site_permanova
+    （手写 fixture 的遗漏）**，已吸收为 fixture step3b_site_variance
+    （9 步计划，TestZhang2026Plan 全绿）。
+  - 归档：`docs/paper2agent_captures/zhang2026_live_glm47.json`（原始
+    捕获）+ `zhang2026_diff.md`（逐节映射对照与差异分析）。
+- 测试：test_llm_provider_resolution.py 15 项（解析矩阵 + extra_body
+  payload 断言）。
+
+### 下轮切入点（建议）
+
+1. P1：metabolite_class_enrichment（S，HMDB 注释设计）或 enterotype JSD 增强。
+2. MIMOSA2 精读评估（P1/L）。
+3. live 捕获流程可考虑固化为一键脚本（本轮为容器内手工调用）。

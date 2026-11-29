@@ -55,6 +55,19 @@ React 前端 + Docker Compose 部署；核心特色是 paper2agent（上传论�
   TestZhang2026Plan 改 class 级共享单次执行；7 项新单测。
 - 测试基线更新与遗留事项见 `docs/agent_state.md` 第 5 轮记录。
 
+### 第 5b 轮 —— LLM 多提供商 + live 捕获
+- `llm_client` 泛化：`LLM_PROVIDER` 预设（kimi/**bigmodel**/deepseek/openai）
+  + 通用 `LLM_*` 变量 + `LLM_EXTRA_BODY`；legacy KIMI_* 仅 provider=kimi 时
+  生效。bigmodel 预设默认关 thinking（glm-4.7 reasoning 会吃光 max_tokens）。
+  当前生效：**glm-4.7 @ open.bigmodel.cn**（key 在 docker/.env，gitignored）。
+  切回 Kimi：docker/.env 改 `LLM_PROVIDER=kimi` 后 `docker compose up -d backend`。
+- Zhang 2026 live 捕获完成（12 步，gbdt_interaction 被正确选中），fixture
+  吸收 live 发现升为 9 步；捕获与比对归档 `docs/paper2agent_captures/`。
+- **注意**：`up -d` 重建容器会丢所有 cp 进去的代码——恢复用
+  `docker compose up -d --force-recreate backend` 后
+  `docker cp backend/app/. meta2banalyst-backend-1:/app/app/`（合并式，
+  不要 `cp backend/app backend:/app/app`，会嵌套成 /app/app/app）。
+
 ## 2. 测试基线
 
 - **573 passed / 1 failed（已知 Redis LRU 环境用例 test_lru_cache_eviction，与代码无关）/ 1 skipped**
@@ -63,15 +76,15 @@ React 前端 + Docker Compose 部署；核心特色是 paper2agent（上传论�
 
 ## 3. 进行中 / 待办（按优先级）
 
-1. **Zhang 2026 live plan-from-paper 捕获**（闭环最后一环）：
-   LLM 账号级 429 持续（本机交互会话与后端共用同一 Kimi 账号额度，连 16-token
-   探针都被拒；服务器 Retry-After: 30 持续重置）。**窗口 = 交互会话静默后（如夜间）**。
-   捕获后替换 fixture note 中标注的「预期映射」，与手写版比对差异。
+1. ~~Zhang 2026 live plan-from-paper 捕获~~ **✅ 第 5b 轮完成**（LLM 换
+   bigmodel glm-4.7 后 11.5s 捕获；12 步全映射，含 gbdt_interaction；
+   详见 `docs/paper2agent_captures/zhang2026_diff.md`，fixture 已吸收
+   live 发现的 cross_site_permanova 步骤成为 9 步版）。
 2. **每 2 天进展汇报定时任务**：已向用户说明会消耗 API 额度，**等用户确认**后创建
    （local_conversation，低峰时段，默认停用）。
-3. **P1 候选**：gbdt_interaction（Zhang 2026 交互 GBDT，可扩展现有 cross_omics_gbdt）、
-   metabolite_class_enrichment（需 HMDB 注释）、differential_prevalence、
-   mimosa2（先精读全文评估 AGORA/KEGG 参考库分发成本）、enterotype JSD 增强
+3. **P1 候选**：metabolite_class_enrichment（需 HMDB 注释）、
+   differential_prevalence、mimosa2（先精读全文评估 AGORA/KEGG 参考库分发成本）、
+   enterotype JSD 增强
 4. GHCR 包公开性：v0.9.0 分发前置，待用户在 GitHub 包设置操作
 
 ## 4. 环境操作要点（重要，踩过坑）

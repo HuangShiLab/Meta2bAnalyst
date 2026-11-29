@@ -423,7 +423,7 @@ class TestZhang2026Plan:
         executor, _, finals = zhang_run
         assert finals, "workflow must reach the complete event"
         final = finals[0]["payload"]
-        assert final["total_steps"] == 8
+        assert final["total_steps"] == 9
         assert final["failed"] == 0
         report = executor.get_result("step7_report")
         assert isinstance(report, dict) and report.get("status") == "generated"
