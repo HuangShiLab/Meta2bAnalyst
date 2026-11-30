@@ -328,7 +328,11 @@ def _compute_pca(df: pd.DataFrame, n_components: int = 2) -> pd.DataFrame:
         index=df.columns,
         columns=[f"PC{i+1}" for i in range(n_components)],
     )
-    pcs_df["explained_variance_ratio"] = list(pca.explained_variance_ratio_)
+    # n_components values on a 24-row frame would raise -- keep the ratio in
+    # attrs (consumers use the PC1/PC2 columns; the figure shows the ratio in
+    # the axis labels if needed).
+    pcs_df.attrs["explained_variance_ratio"] = list(
+        pca.explained_variance_ratio_)
     return pcs_df
 
 

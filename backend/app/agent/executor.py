@@ -86,6 +86,26 @@ class ExecutionEvent:
 # ───────────────────────────────────────────────────────────────
 
 # Lazy import to avoid circular dependencies
+def _service_kwargs(fn, kw: Dict[str, Any]) -> Dict[str, Any]:
+    """Filter dispatch kwargs down to the parameters a service declares.
+
+    The executor passes the full step-params dict through **kw; services
+    with narrow signatures (network/rda/o2pls/sparse_cca ...) reject
+    unrelated keys like group_column with a TypeError. Silent-dropping
+    unknown keys here is safe: module specs describe what the LLM may set,
+    services take what they understand.
+    """
+    import inspect as _inspect
+
+    try:
+        params = _inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return dict(kw)
+    accepted = {name for name, p in params.items()
+                if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)}
+    return {k: v for k, v in kw.items() if k in accepted}
+
+
 _MODULE_FUNCTIONS: Dict[str, Callable] = {}
 
 
@@ -847,16 +867,20 @@ def _get_module_function(module_name: str) -> Callable:
             "procrustes": _run_procrustes,
             "mantel_test": _run_mantel,
             "sparse_cca": lambda df, df2=None, metadata_df=None, **kw: run_sparse_cca_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df, **kw
+                df.T, df2.T if df2 is not None else None, metadata_df,
+                **_service_kwargs(run_sparse_cca_analysis, kw),
             ),
             "rda": lambda df, df2=None, metadata_df=None, **kw: run_rda_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df, **kw
+                df.T, df2.T if df2 is not None else None, metadata_df,
+                **_service_kwargs(run_rda_analysis, kw),
             ),
             "o2pls": lambda df, df2=None, metadata_df=None, **kw: run_o2pls_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df, **kw
+                df.T, df2.T if df2 is not None else None, metadata_df,
+                **_service_kwargs(run_o2pls_analysis, kw),
             ),
             "cross_correlation": _run_cross_correlation,
-            "network_sparcc": lambda df, metadata_df=None, **kw: run_network_analysis(df, **kw),
+            "network_sparcc": lambda df, metadata_df=None, **kw: run_network_analysis(
+                df, **_service_kwargs(run_network_analysis, kw)),
             "pathway_kegg": lambda df, **kw: run_pathway_analysis(df, parameters=kw),
             "functional_prediction": lambda df, **kw: run_functional_prediction(df, parameters=kw),
             "tsne": _run_tsne,
@@ -1034,8 +1058,9 @@ def _get_module_function(module_name: str) -> Callable:
                 distance_metric=kw.get("distance_metric", "braycurtis"),
                 n_permutations=kw.get("n_permutations", 999),
             ),
-            "rgcca": lambda df, metadata_df=None, **kw: run_rgcca(
-                blocks=kw.get("blocks"),
+            "rgcca": lambda df, df2=None, metadata_df=None, **kw: run_rgcca(
+                blocks={n: t.T for n, t in
+                        (("microbiome", df), ("metabolome", df2)) if t is not None},
                 design_matrix=kw.get("design_matrix"),
                 sparsity=kw.get("sparsity", True),
                 n_components=kw.get("n_components", 2),
@@ -1047,17 +1072,18 @@ def _get_module_function(module_name: str) -> Callable:
                 nlambda=kw.get("nlambda", 100),
                 rep_num=kw.get("rep_num", 20),
             ),
-            "mefisto": lambda df, metadata_df=None, **kw: run_mefisto(
-                blocks=kw.get("blocks"),
+            "mefisto": lambda df, df2=None, metadata_df=None, **kw: run_mefisto(
+                blocks={n: t.T for n, t in
+                        (("microbiome", df), ("metabolome", df2)) if t is not None},
                 metadata_df=metadata_df,
                 time_column=kw.get("time_column"),
                 subject_column=kw.get("subject_column"),
                 n_factors=kw.get("n_factors", 5),
                 smoothness=kw.get("smoothness", 0.5),
             ),
-            "mmvec": lambda df, metadata_df=None, **kw: run_mmvec(
-                microbiome_df=kw.get("microbiome_df"),
-                metabolome_df=kw.get("metabolome_df"),
+            "mmvec": lambda df, df2=None, metadata_df=None, **kw: run_mmvec(
+                microbiome_df=df.T,
+                metabolome_df=df2.T if df2 is not None else None,
                 epochs=kw.get("epochs", 1000),
                 latent_dim=kw.get("latent_dim", 50),
                 learning_rate=kw.get("learning_rate", 0.001),
@@ -1223,11 +1249,17 @@ class WorkflowExecutor:
         self.step_order: List[str] = []
 
     def set_session_data(self, microbiome_df=None, metabolome_df=None, metadata_df=None):
-        """Set the input data for the workflow."""
+        """Set the input data for the workflow.
+
+        Deep-copies every table: services are allowed to modify the frames
+        they receive (batch_correction rewrites df.loc[feature] in place),
+        and with concurrent executors over shared session tables a single
+        in-place edit corrupts every module that reads afterwards.
+        """
         self.session_data = {
-            "microbiome": microbiome_df,
-            "metabolome": metabolome_df,
-            "metadata": metadata_df,
+            "microbiome": microbiome_df.copy(deep=True) if microbiome_df is not None else None,
+            "metabolome": metabolome_df.copy(deep=True) if metabolome_df is not None else None,
+            "metadata": metadata_df.copy(deep=True) if metadata_df is not None else None,
         }
 
     def _normalize_step_params(self, step: PlanStep, kwargs: Dict[str, Any]) -> List[Dict[str, str]]:

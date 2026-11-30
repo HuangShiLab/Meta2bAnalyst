@@ -256,3 +256,44 @@
 1. P1：metabolite_class_enrichment（S，HMDB 注释设计）或 enterotype JSD 增强。
 2. MIMOSA2 精读评估（P1/L）。
 3. live 捕获流程可考虑固化为一键脚本（本轮为容器内手工调用）。
+
+## 第 6 轮（2026-11-30）：全量检验——60 模块执行矩阵 + 全端点巡检
+
+### 本轮完成
+
+- **Part 1：60 模块逐个真实执行矩阵**（`scripts/module_exec_matrix.py`，
+  合成数据含 subject×site×timepoint×group×batch 全结构）：
+  最终 **58/60 complete**；2 个非缺陷的诚实拒绝：
+  report_generator（单步冒烟无前序步骤可汇总，设计使然）、
+  strain_analyzer（需要株级 species 表，合成 genus 表无株）。
+- **检验挖出并修复 7 个真实接线缺陷**（平时特定参数路径才触发）：
+  1. `mmvec` 分派从 kw.get("microbiome_df") 取数（永远 None）→ 改用 df/df2；
+  2. `rgcca`/`mefisto` 分派 kw.get("blocks")（永远 None）→ 由 df/df2 构造 blocks；
+  3. `network_sparcc`/`o2pls`/`rda`/`sparse_cca` 分派把全量 params **kw
+     原样展开进窄签名服务 → TypeError → 新增 `_service_kwargs()` 按
+     inspect 签名白名单过滤；
+  4. `spiec_easi` 使用 StandardScaler 但未 import → 补 import；
+  5. `batch_correction._compute_pca` 把 2 元素 explained_variance_ratio
+     赋给 24 行 DataFrame 列 → 改 attrs；
+  6. **根因性修复**：`WorkflowExecutor.set_session_data` 深拷贝三表——
+     服务层允许原地改表（batch_correction 直接 df.loc[feature]=...），
+     并发执行器共享 session 表时一次原地改就污染后续所有模块读数
+     （第 1-3 轮矩阵每轮错误清单不同的真凶）。
+- **环境事实**（写入工具注释）：rpy2 嵌入 R 非线程安全（R_Reprotect 致命
+  崩溃）且 conversion rules 存于 contextvars（worker 线程丢失）→
+  矩阵工具 R 类模块严格串行。
+- **Part 2：全端点巡检 11/11**（补齐 recommend/write-paper/full/
+  interpret-full/playbook instantiate/SSE execute/知识卡）；发现并修复
+  **planner 诚实性缺陷**（commit 311eb9e）：\b 词边界在中文语境全部失效
+  （DESeq2 等 12 个方法名静默替换）、含糊查询无数据时硬造 6 步管线、
+  PlanResponse 丢弃 unavailable_methods 字段。
+- **回归：597 passed / 1 已知环境失败 / 1 skipped（3:51）**。
+- 巡检工具沉淀：scripts/agent_functional_check.py（16 项）、
+  scripts/agent_endpoints_check.py（11 项）、scripts/module_exec_matrix.py（60 模块）。
+
+### 下轮切入点（建议）
+
+1. P1：metabolite_class_enrichment / enterotype JSD 增强 / MIMOSA2 精读。
+2. batch_correction 的 R combat_seq 路径在合成计数上仍待真实数据验证
+  （Python mmuphin 近似路径已验证可用）。
+3. 定时汇报任务仍待用户确认额度。

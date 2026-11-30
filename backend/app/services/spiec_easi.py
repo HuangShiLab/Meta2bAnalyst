@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
+from sklearn.preprocessing import StandardScaler
 import plotly.graph_objects as go
 
 logger = logging.getLogger(__name__)
