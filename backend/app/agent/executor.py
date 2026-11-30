@@ -1147,6 +1147,7 @@ _PARAM_ALIASES: Dict[str, str] = {
 _COLUMN_PARAMS = (
     "group_column", "subject_column", "time_column", "site_column",
     "batch_column", "strata_column", "size_column", "source_column",
+    "target_column", "outcome_column", "outcome",
 )
 
 #: synonym sets used when a requested column does not appear in the
@@ -1162,6 +1163,13 @@ _COLUMN_SYNONYMS: Dict[str, tuple] = {
     "time_column": ("time", "timepoint", "visit", "day", "week", "month"),
     "site_column": ("site", "body_site", "location"),
     "batch_column": ("batch", "plate", "run", "cohort"),
+    # numeric outcome/target parameters (mediation, interaction GBDT ...):
+    # "metabolite"/"trait" from paper language maps to the numeric phenotype
+    # column, never to a grouping variable.
+    "target_column": ("phenotype", "outcome", "response", "target", "score",
+                      "bmi", "age", "severity", "index"),
+    "outcome_column": ("phenotype", "outcome", "response", "target", "score",
+                       "bmi", "age", "severity", "index"),
 }
 
 #: parameters whose value is a LIST of metadata column names, mapped to the
@@ -1385,6 +1393,38 @@ class WorkflowExecutor:
                 # Baseline = first sorted level, disclosed as a correction.
                 kwargs["reference_group"] = levels[0]
                 _record("reference_group", "(module default)", levels[0], "default_reference")
+
+        # 6. Numeric outcome/target fallback: plan-from-paper LLMs translate
+        # paper language ("the metabolite", "the phenotype") into column names
+        # that do not exist in THIS metadata ("metabolite", "trait"). When
+        # nothing snaps, fall back to the first numeric metadata column --
+        # disclosed -- instead of failing the step after the LLM already
+        # confirmed the plan. Mediation/interaction-GBDT outcomes must be
+        # numeric, so a grouping column is never chosen.
+        for _param in ("target_column", "outcome_column"):
+            _val = kwargs.get(_param)
+            if not isinstance(_val, str) or not isinstance(metadata, pd.DataFrame):
+                continue
+            if _val in metadata.columns:
+                continue
+            snapped = _snap_column_name(_val, columns,
+                                        _COLUMN_SYNONYMS.get(_param, ()))
+            numeric_cols = [c for c in columns
+                            if pd.api.types.is_numeric_dtype(metadata[c])]
+            if snapped and snapped in metadata.columns \
+                    and pd.api.types.is_numeric_dtype(metadata[snapped]):
+                kwargs[_param] = snapped
+                _record(_param, _val, snapped, "column_snap")
+            elif numeric_cols:
+                # prefer a role-matching numeric column ("phenotype", "score",
+                # ...) over e.g. the numeric time axis
+                by_role = [c for syn in _COLUMN_SYNONYMS.get(_param, ())
+                           for c in numeric_cols if _norm_key(syn) == _norm_key(c)]
+                chosen = by_role[0] if by_role else numeric_cols[0]
+                kwargs[_param] = chosen
+                _record(_param, _val, chosen, "numeric_fallback")
+            # no numeric column at all: leave the value, the module's own
+            # "column not found" error is the honest outcome
 
         return corrections
 
