@@ -55,6 +55,33 @@ class TestNamedUnavailableMethods:
         assert any("ANCOM-BC" in sg["label"] for sg in plan.suggestions)
 
     @pytest.mark.asyncio
+    async def test_chinese_deseq2_query_is_not_silently_substituted(self):
+        """CJK characters are word chars in Unicode regexes, so \b around
+        'DESeq2' never fired next to 用/做 -- the honesty guard silently
+        died for every Chinese query (found by the round-5 API audit)."""
+        plan = await _plan("用DESeq2做差异分析", SESSION)
+        assert plan.clarification_needed
+        assert plan.unavailable_methods == ["DESeq2"]
+        assert any("DESeq2" in n and "not available" in n for n in plan.notes)
+        assert not _modules(plan) or plan.steps == []
+
+    @pytest.mark.asyncio
+    async def test_chinese_flashweave_query_is_not_silently_substituted(self):
+        plan = await _plan("帮我用FlashWeave构建网络", SESSION)
+        assert plan.clarification_needed
+        assert plan.unavailable_methods == ["FlashWeave"]
+
+    @pytest.mark.asyncio
+    async def test_chinese_vague_open_request_asks_without_data(self):
+        plan = await _plan("帮我分析一下这个", None)
+        assert plan.clarification_needed and plan.steps == []
+
+    @pytest.mark.asyncio
+    async def test_chinese_open_request_still_auto_analyzes_with_data(self):
+        plan = await _plan("帮我分析一下这个数据", SESSION)
+        assert not plan.clarification_needed and len(plan.steps) > 1
+
+    @pytest.mark.asyncio
     async def test_flashweave_is_not_silently_replaced_by_sparcc(self):
         plan = await _plan("Estimate a FlashWeave network", SESSION)
         assert plan.clarification_needed

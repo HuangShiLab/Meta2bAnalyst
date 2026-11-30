@@ -581,26 +581,41 @@ MODULE_KEYWORDS = {
                          r"interaction.*feature.*model"],
 }
 
+# CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize
+# every keyword pattern so method names mixed into Chinese queries still match.
+def _ascii_b(pattern: str) -> str:
+    r"""\b never fires next to CJK characters (they ARE word characters in
+    Unicode regexes), so "用DESeq2做差异分析" silently fails every English
+    method-name guard. Replace \b with explicit ASCII-only lookarounds: an
+    opening \b (followed by a letter/class/backslash) becomes a lookbehind,
+    any other \b a lookahead."""
+    pattern = re.sub(r"\\b(?=[A-Za-z\\[(])", r"(?<![A-Za-z0-9])", pattern)
+    pattern = re.sub(r"\\b", r"(?![A-Za-z0-9])", pattern)
+    return pattern
+
+
+MODULE_KEYWORDS = {k: [_ascii_b(p) for p in v] for k, v in MODULE_KEYWORDS.items()}
+
 # Methods users ask for by name that Meta2bAnalyst's agent cannot run. Naming one
 # must never be answered with a different method without saying so ("Estimate a
 # FlashWeave network" used to return a SparCC network, "Run DESeq2" a generic
 # pipeline). Each entry lists registered alternatives and, where relevant, where
 # the method *is* available outside the agent.
 UNAVAILABLE_METHODS: Dict[str, Dict[str, Any]] = {
-    "DESeq2": {"patterns": [r"\bdeseq2?\b"], "alternatives": ["ancom_bc", "aldex2", "maaslin3"],
+    "DESeq2": {"patterns": [_ascii_b(r"\bdeseq2?\b")], "alternatives": ["ancom_bc", "aldex2", "maaslin3"],
                "elsewhere": "Differential analysis page (test_method='deseq2'; needs R)"},
-    "edgeR": {"patterns": [r"\bedger\b"], "alternatives": ["ancom_bc", "aldex2", "maaslin3"],
+    "edgeR": {"patterns": [_ascii_b(r"\bedger\b")], "alternatives": ["ancom_bc", "aldex2", "maaslin3"],
               "elsewhere": "Differential analysis page (test_method='edger'; needs R)"},
-    "LEfSe": {"patterns": [r"\blefse\b"], "alternatives": ["microbiome_marker", "random_forest"],
+    "LEfSe": {"patterns": [_ascii_b(r"\blefse\b")], "alternatives": ["microbiome_marker", "random_forest"],
               "elsewhere": "Differential analysis page (test_method='lefse'; needs R lefser)"},
     "FlashWeave": {"patterns": [r"flash\s*weave"], "alternatives": ["spiec_easi", "network_sparcc"]},
     "FastSpar": {"patterns": [r"fastspar"], "alternatives": ["network_sparcc"]},
-    "gCoda": {"patterns": [r"\bgcoda\b"], "alternatives": ["spiec_easi", "network_sparcc"]},
+    "gCoda": {"patterns": [_ascii_b(r"\bgcoda\b")], "alternatives": ["spiec_easi", "network_sparcc"]},
     "SourceTracker": {"patterns": [r"source\s*tracker"], "alternatives": ["source_tracking"]},
-    "corncob": {"patterns": [r"\bcorncob\b"], "alternatives": ["ancom_bc", "maaslin3"]},
-    "LinDA": {"patterns": [r"\blinda\b"], "alternatives": ["ancom_bc", "maaslin3"]},
+    "corncob": {"patterns": [_ascii_b(r"\bcorncob\b")], "alternatives": ["ancom_bc", "maaslin3"]},
+    "LinDA": {"patterns": [_ascii_b(r"\blinda\b")], "alternatives": ["ancom_bc", "maaslin3"]},
     "ZicoSeq": {"patterns": [r"zicoseq"], "alternatives": ["ancom_bc", "maaslin3"]},
-    "metagenomeSeq": {"patterns": [r"metagenomeseq", r"\bfitzig\b"], "alternatives": ["ancom_bc", "maaslin3"]},
+    "metagenomeSeq": {"patterns": [r"metagenomeseq", _ascii_b(r"\bfitzig\b")], "alternatives": ["ancom_bc", "maaslin3"]},
 }
 
 # Phrases that select one module explicitly (as opposed to generic words such as
@@ -608,7 +623,8 @@ UNAVAILABLE_METHODS: Dict[str, Dict[str, Any]] = {
 # alternatives are only kept in the plan when the user named them this way.
 _EXPLICIT_MODULE_TERMS: Dict[str, str] = {
     "network_sparcc": r"sparcc", "spiec_easi": r"spiec", "ancom_bc": r"ancom",
-    "aldex2": r"aldex", "maaslin3": r"maaslin", "source_tracking": r"\bfeast\b",
+    "aldex2": r"aldex", "maaslin3": r"maaslin",
+    "source_tracking": _ascii_b(r"\bfeast\b"),
     "random_forest": r"random.?forest|随机森林", "microbiome_marker": r"marker|标志物|标记物",
 }
 
@@ -1276,6 +1292,11 @@ def _clarification_plan(
     notes = []
     if reason:
         notes.append(f"{CLARIFICATION_PREFIX}: {reason}")
+        if unavailable:
+            notes.append(
+                "Named but not available in this deployment: "
+                + ", ".join(sorted(unavailable)) + "."
+            )
     elif unavailable:
         notes.append(
             f"{CLARIFICATION_PREFIX}: the query asks for "
@@ -1624,7 +1645,10 @@ class AnalysisPlanner:
                 t_modules = {st["module"] for st in template["steps"]} - {"data_validator"}
                 if t_modules and t_modules <= alternatives and not any(_explicit(m) for m in t_modules):
                     template = None
-            if template is None and not detected:
+            # Substitute only when the user NAMED an alternative themselves;
+            # a generic intent ("do a differential analysis") alongside a
+            # named method is NOT consent for a statistical swap -- ask.
+            if not any(_explicit(m) for m, _ in detected):
                 return self._unavailable_method_plan(query, named_unavailable)
 
         # Fall back to file-driven recommendations only when the query expresses
@@ -1647,6 +1671,16 @@ class AnalysisPlanner:
                     )
                 logger.info("Data-aware plan generated: %d steps", len(data_plan.steps))
                 return data_plan
+        elif query_is_open_ended and not (context and context.get("session_files")):
+            # Open request with no data to auto-analyze: a six-step default
+            # pipeline would silently run on nothing. Ask instead.
+            return _clarification_plan(
+                query, unavailable,
+                reason="the request is open-ended but no data has been "
+                       "uploaded to this session yet, so there is nothing "
+                       "to auto-analyze; upload tables and retry, or name "
+                       "a specific analysis.",
+            )
 
         metadata_df = context.get("metadata") if context else None
         plan = _build_plan(query, template, detected, unavailable, metadata_df)

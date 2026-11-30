@@ -71,6 +71,9 @@ class PlanResponse(BaseModel):
     notes: list
     clarification_needed: bool = False
     explanation: Optional[Dict[str, Any]] = None
+    # Named methods the request mentioned but the agent cannot run (the plan
+    # must never substitute one silently -- the UI shows this list).
+    unavailable_methods: list = []
     # Clickable candidate intents when clarification_needed is set.
     suggestions: list = []
 
@@ -342,6 +345,7 @@ async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
         return PlanResponse(
             query=plan.query,
             n_steps=len(plan.steps),
+            unavailable_methods=plan.unavailable_methods,
             steps=[
                 {
                     "id": s.id,
