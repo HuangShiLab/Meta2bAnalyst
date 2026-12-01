@@ -20,7 +20,7 @@ class _FakeClient:
     def __init__(self, content):
         self._content = content
 
-    def chat(self, system_prompt, user_prompt, max_tokens=6000, timeout=60):
+    def chat(self, system_prompt, user_prompt, max_tokens=8000, timeout=180, **kwargs):
         return self._content
 
 
@@ -71,7 +71,7 @@ class TestSectionWriting:
         seen = {}
 
         class Recorder(_FakeClient):
-            def chat(self, sp, up, max_tokens=6000, timeout=60):
+            def chat(self, sp, up, max_tokens=6000, timeout=60, **kwargs):
                 seen["user_prompt"] = up
                 return None
 
