@@ -77,7 +77,7 @@
 | SPIEC-EASI 网络 | spiec_easi | ✅ | R 包未装时降级（provenance 披露） |
 | 跨组学网络 | cross_site_network | ✅ | |
 | **中介分析（双向，bootstrap 间接效应）** | `bidirectional_mediation` | ✅ | Zhang 2026 核心方法；第 2 轮上线（纯 Python：Spearman 预筛→OLS a·b→百分位 bootstrap CI→BH-FDR；横断面非因果已在输出中披露） |
-| 因果推断（DAG/工具变量等） | — | ❌ | 横断面微生物组因果整体偏研究前沿，暂不列入路线图 |
+| 因果推断（效应估计） | —（候选 causal_effect，需求池 P2） | ❌→🟡(立项) | **2026-12-01 决策更新（用户指示）**：纵向数据客户可做因果推断，分两线——①横断面/静态效应估计：CausalPFN（NeurIPS 2025，PFN 合成因果数据预训练 + in-context 摊销估计，无需先验 DAG、天然后验区间，低样本 tabular 优势契合组学），前置=容器补 PyTorch + 权重分发评估；②纵向时序因果：MSM/IPTW（g-methods，statsmodels 可实现）为主。两线均强制输出 ignorability/观测性假设披露 |
 
 ## 5. 可视化与报告
 
