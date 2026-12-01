@@ -37,6 +37,7 @@ class Settings(BaseSettings):
         ".h5",
         ".shared",
         ".taxonomy",
+        ".gz",  # gzipped csv/tsv/txt; pandas decompresses by extension
     ]
 
     # Application

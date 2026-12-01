@@ -445,12 +445,22 @@ def _get_module_function(module_name: str) -> Callable:
             }
             return run_metabolomics_marker_discovery(df.T, metadata_df, **params)
 
-        def _run_metabolome_marker(df, metadata_df, **kw):
+        def _run_metabolome_marker(df=None, df2=None, metadata_df=None, **kw):
             """Metabolome marker discovery: log1p + Welch t-test.
 
             Session data is stored features x samples, but metabolomics marker
-            discovery expects samples x features.
+            discovery expects samples x features. The executor hands the
+            metabolome table as ``df`` for metabolome-required modules and as
+            ``df2`` for dual-omics ones; a table that failed to load
+            (misaligned sample IDs) must fail honestly, not with NoneType.T.
             """
+            table = df2 if df2 is not None else df
+            if table is None or getattr(table, "empty", False):
+                raise ValueError(
+                    "metabolome_marker needs a metabolome table; none could be "
+                    "loaded for this session (an uploaded metabolome table whose "
+                    "sample IDs do not overlap the metadata is reported in "
+                    "data_warnings)")
             params = {
                 "group_column": kw.get("group_column", "Visit"),
                 "reference_group": kw.get("reference_group", "T4"),
@@ -459,7 +469,7 @@ def _get_module_function(module_name: str) -> Callable:
                 "pvalue_threshold": kw.get("pvalue_threshold", 0.05),
                 "fc_threshold": kw.get("fc_threshold", 1.5),
             }
-            return run_metabolomics_marker_discovery(df.T, metadata_df, **params)
+            return run_metabolomics_marker_discovery(table.T, metadata_df, **params)
 
         def _run_microbiome_alpha(df, metadata_df=None, **kw):
             """Alpha diversity via the full service (group stats + tests),

@@ -14,6 +14,15 @@ from scipy import sparse
 logger = logging.getLogger(__name__)
 
 
+def _text_opener(file_path):
+    """Open text-transparently, decompressing .gz (pandas read_csv handles
+    gzip itself, but the header peek below reads raw text)."""
+    import gzip
+    if str(file_path).endswith(".gz"):
+        return gzip.open(file_path, "rt", encoding="utf-8")
+    return open(file_path, "r", encoding="utf-8")
+
+
 class DataParser:
     """Parser for various microbiome data formats."""
 
@@ -42,7 +51,7 @@ class DataParser:
         chunks = []
         try:
             # Read first line to check for #NAME header
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with _text_opener(file_path) as f:
                 first_line = f.readline().strip()
 
             skiprows = 1 if first_line.startswith('#NAME') else 0
@@ -133,7 +142,7 @@ class DataParser:
         """
         try:
             # Read first line to check for #NAME header
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with _text_opener(file_path) as f:
                 first_line = f.readline().strip()
 
             # Check if first line starts with #NAME
@@ -151,7 +160,7 @@ class DataParser:
                             header_line = header_line.replace('#NAME', '', 1).lstrip(',')
                         fw.write(header_line + '\n')
                         # Copy remaining lines
-                        with open(file_path, 'r', encoding='utf-8') as fr:
+                        with _text_opener(file_path) as fr:
                             next(fr)  # skip original first line
                             for line in fr:
                                 fw.write(line)
@@ -382,7 +391,7 @@ class DataParser:
             ValueError: If the file cannot be parsed.
         """
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with _text_opener(file_path) as f:
                 first_line = f.readline().strip()
 
             # Uploads accept both TSV and CSV metadata. pandas' sep=None
@@ -446,7 +455,7 @@ class DataParser:
             DataFrame with clades as index and samples as columns.
         """
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with _text_opener(file_path) as f:
                 first_line = f.readline().strip()
 
             # MetaPhlAn tables sometimes use #SampleID as the first header cell
@@ -749,9 +758,9 @@ def detect_file_format(file_path: Path) -> str:
         return 'mothur_taxonomy'
     elif ext in ('.csv',):
         return 'csv'
-    elif ext in ('.tsv', '.txt'):
+    elif ext in ('.tsv', '.txt', '.gz'):
         # Check if it's a 2bRAD or Strain2bScan file by reading first line
-        with open(file_path, 'r', encoding='utf-8') as f:
+        with _text_opener(file_path) as f:
             first_line = f.readline().strip()
         lower_first = first_line.lower()
         # Strain-level pipelines are long-format tables with dedicated header
@@ -890,7 +899,7 @@ def parse_data_file(
         # Fallback: sniff the delimiter instead of assuming TSV -- comma files
         # parsed "successfully" into a single junk column under sep='\t'.
         logger.warning(f"Unknown format '{detected_format}', attempting delimited parse")
-        with open(file_path, 'r', encoding='utf-8') as f:
+        with _text_opener(file_path) as f:
             head = f.readline()
         sniffed = ',' if head.count(',') > head.count('\t') else '\t'
         if use_chunks:

@@ -100,6 +100,10 @@ class AnalyzeResponse(BaseModel):
     results: Dict[str, Any]
     report: Optional[Dict[str, Any]] = None
     execution_time: float
+    data_warnings: List[str] = Field(
+        default_factory=list,
+        description="Uploaded tables that could not be aligned (e.g. sample IDs with no overlap); the corresponding analysis steps were skipped",
+    )
     failed_steps: List[Dict[str, Any]] = Field(
         default_factory=list,
         description="Steps that did not complete, with the module and the error message",
@@ -679,6 +683,60 @@ async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_
         # Load data
         microbiome_df, metabolome_df, metadata_df = _load_session_data(request.session_id, db)
 
+        # Honesty layer: a table that was uploaded but could not be aligned
+        # (sample IDs with no overlap vs the metadata) otherwise vanishes
+        # silently and cross-omics steps fail with a misleading "needs a
+        # metabolome table" (hit by the round-7 sample-data acceptance on the
+        # mislabelled urine metabolome CSVs).
+        data_warnings = []
+        for ftype, loaded in (("metabolome", metabolome_df), ("microbiome", microbiome_df)):
+            uploaded = (
+                db.query(DataFile)
+                .filter(DataFile.session_id == request.session_id)
+                .filter(DataFile.file_type == ftype)
+                .count()
+            )
+            if uploaded and (loaded is None or loaded.empty):
+                data_warnings.append(
+                    f"A {ftype} table was uploaded but could not be loaded -- "
+                    "most likely its sample IDs do not overlap with the "
+                    "metadata; analyses needing this layer were skipped."
+                )
+
+        # Prune steps whose layer could not be loaded (misaligned uploaded
+        # table): run the usable part instead of failing mid-plan.
+        if data_warnings:
+            from app.agent.planner import _prune_dangling_dependencies
+
+            def _needs_unloaded_layer(step) -> bool:
+                from app.agent.module_registry import get_module_spec
+                spec = get_module_spec(step.module)
+                reqs = spec.input_requirements if spec else {}
+                if metabolome_df is None and (
+                        reqs.get("metabolome") == "required"
+                        or step.params.get("data_type") == "metabolome"):
+                    return True
+                if microbiome_df is None and reqs.get("microbiome") == "required":
+                    return True
+                return False
+
+            before = len(plan.steps)
+            plan.steps = [st for st in plan.steps if not _needs_unloaded_layer(st)]
+            _prune_dangling_dependencies(plan.steps)
+            if len(plan.steps) < before:
+                data_warnings.append(
+                    f"{before - len(plan.steps)} step(s) needing the unloaded "
+                    "layer were removed from the plan."
+                )
+            if not [st for st in plan.steps if st.module != "data_validator"]:
+                return AnalyzeResponse(
+                    query=request.query,
+                    plan={"n_steps": 0, "steps": []},
+                    data_warnings=data_warnings,
+                    results={},
+                    execution_time=time.time() - start_time,
+                )
+
         # Execute (collect all events)
         executor = WorkflowExecutor(session_id=request.session_id)
         executor.set_session_data(microbiome_df, metabolome_df, metadata_df)
@@ -720,7 +778,10 @@ async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_
             plan={
                 "n_steps": len(plan.steps),
                 "steps": [{"id": s.id, "module": s.module} for s in plan.steps],
+                "notes": list(getattr(plan, "notes", [])),
+                "clarification_needed": bool(getattr(plan, "clarification_needed", False)),
             },
+            data_warnings=data_warnings,
             results=all_results,
             report=report,
             execution_time=elapsed,

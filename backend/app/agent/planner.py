@@ -109,6 +109,7 @@ ANALYSIS_TEMPLATES = [
             r"\bmarkers?\b.*(between|across|comparing|compare|by group|discovery)",
             r"differential(ly)?.*(analysis|abundant|expressed)",
             r"标记物|差异.*分析|差异.*代谢物|差异.*菌|差异.*标记|差异.*特征|差异.*物种",
+            r"菌群.*差异|微生物.*差异|物种.*差异",  # noun-first Chinese order
         ],
         "description": "Marker discovery for both microbiome (CLR+Wilcoxon) and metabolome (log1p+Welch)",
         "steps": [
@@ -482,7 +483,7 @@ MODULE_KEYWORDS = {
     "metabolome_alpha": ["metabolome.*alpha", "metabolite.*richness"],
     
     # Differential Analysis
-    "microbiome_marker": ["microbiome.*marker", "microbiome.*differential", "clr.*wilcoxon", "微生物组.*标记", "微生物组.*差异", "differential.*abundance", "biomarker", "biomarker.*discovery", "marker.*discovery", "significant.*taxa", "significant.*feature", "differential.*marker", "diff.*taxa", "差异.*标记", "标记.*发现",
+    "microbiome_marker": ["microbiome.*marker", "microbiome.*differential", "clr.*wilcoxon", "微生物组.*标记", "微生物组.*差异", "菌群.*差异", "差异.*菌群", "differential.*abundance", "biomarker", "biomarker.*discovery", "marker.*discovery", "significant.*taxa", "significant.*feature", "differential.*marker", "diff.*taxa", "差异.*标记", "标记.*发现",
                           # "which taxa are enriched/depleted" is a differential-abundance question
                           "差异菌", "菌.*富集", "富集.*菌", "哪些.*菌", "菌.*(增加|减少|升高|降低|变化)",
                           r"enriched\b.*\b(taxa|bacteri\w*|genera|genus|species|microb\w*)", r"(taxa|bacteri\w*|genera|genus|species|microb\w*)\b.*\b(enriched|depleted)"],
@@ -790,6 +791,8 @@ def _available_omics_from_context(context: Optional[Dict[str, Any]]) -> Optional
         return "microbiome_only"
     if info["has_metabolome"] and not info["has_microbiome"]:
         return "metabolome_only"
+    if not info["has_microbiome"] and not info["has_metabolome"]:
+        return "no_feature_table"
     return None
 
 
@@ -1696,6 +1699,13 @@ class AnalysisPlanner:
 
         # Drop steps whose data the session does not actually hold.
         available = _available_omics_from_context(context)
+        if available == "no_feature_table":
+            return _clarification_plan(
+                query, unavailable,
+                reason="no feature table has been uploaded to this session "
+                       "(metadata alone cannot be analysed); upload a "
+                       "microbiome or metabolome table first",
+            )
         if available == "microbiome_only":
             plan.steps = [s for s in plan.steps
                           if get_module_spec(s.module).input_requirements.get("metabolome") != "required"

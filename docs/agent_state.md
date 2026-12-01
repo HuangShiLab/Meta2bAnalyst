@@ -353,3 +353,38 @@
 1. causal_effect CausalPFN backend（容器补 PyTorch + 权重许可评估）。
 2. P1：metabolite_class_enrichment / enterotype JSD 增强。
 3. 定时汇报任务仍待用户确认额度。
+
+## 第 8 轮（2026-12-01）：样例数据全量验收 10/10 —— 修 6 类缺陷
+
+### 本轮完成
+
+- **样例数据验收体系**（`scripts/sample_data_acceptance.py`）：10 个数据集
+  （4 核心 + collections 6 个）逐个走真实 API（分块上传 → one-shot 分析）。
+  最终 **10/10**（moving-pictures 为诚实澄清——数据集只带 metadata）。
+- **修出的缺陷（6 类）**：
+  1. **.gz 上传支持**：ALLOWED_EXTENSIONS 放行 .gz + data_parser 三处
+     首行预读/嗅探改 gzip 透明打开（pandas read_csv 本就自动解压）。
+  2. **"菌群差异"语序盲区**（最高频中文查询！）：marker 模板/关键词只
+     有 `差异.*菌`，名词前置的"菌群差异/微生物差异"全部静默漏配 →
+     thomas 数据集空计划。补 `菌群.*差异|微生物.*差异|物种.*差异`。
+  3. **metabolome_marker 崩溃**：分派签名无 df2 且对加载失败的代谢表
+     直接 None.T → 补 table 防御 + 诚实报错（误伤 microbiome_marker 的
+     全局替换当轮修复）。
+  4. **错配数据透明度**：上传了代谢表但样本 ID 与 metadata 无交集时
+     （urine 样例的 *_urin CSV 实为 saliva 内容——上游数据打包错误）
+     原先静默吞掉、报误导性的 "needs metabolome table" → analyze 新增
+     **data_warnings** 字段披露 + **自动裁剪**不可用层的计划步骤
+     （跑可用部分）。
+  5. **无特征表会话**：规划期即澄清（"metadata alone cannot be
+     analysed"）而非执行期 validator 失败；analyze 响应 plan 增加
+     notes/clarification_needed 序列化（澄清原因可达前端）。
+  6. **测试配额治理**：student01 存储配额（500MB）被历轮自动化测试
+     耗尽（253 会话 558MB）→ 清理非 Demo 会话（保留 28 个官方 Demo，
+     62.4MB）。
+- 测试：planner 套件 76/76（含 3 个新验收场景用例）。
+
+### 下轮切入点（建议）
+
+1. urine 样例数据上游打包错误（*_urin 两个 CSV 内容为 saliva 样本）
+   需数据侧更正或在 README 标注。
+2. P1：metabolite_class_enrichment / enterotype JSD 增强。

@@ -168,3 +168,35 @@ class TestDesignRulesDoNotFabricateRequests:
         ctx = dict(SESSION, metadata=_meta())
         plan = await _plan("Run Bray-Curtis PCoA and test it with PERMANOVA", ctx)
         assert "normalization" not in _modules(plan)
+
+
+class TestSampleDataAcceptanceFixes:
+    """Round-8 sample-data acceptance fixes (2026-12-01)."""
+
+    @pytest.mark.asyncio
+    async def test_noun_first_chinese_differential_routes_to_marker(self):
+        """'菌群差异' (noun before 差异) is the most common phrasing and
+        matched nothing before -- the whole query silently fell through to
+        an empty plan on the thomas-crc sample dataset."""
+        for query in ("比较疾病组的菌群差异", "两组微生物差异有哪些"):
+            plan = await _plan(query, SESSION)
+            assert "microbiome_marker" in _modules(plan), query
+
+    @pytest.mark.asyncio
+    async def test_metadata_only_session_asks_instead_of_failing(self):
+        """A session with metadata and no feature table must clarify at
+        planning time (moving-pictures sample set), not fail at the
+        validator mid-execution."""
+        ctx = {"session_files": ["sample_metadata.tsv"],
+               "file_types": ["metadata"]}
+        plan = await _plan("比较两组之间的菌群差异", ctx)
+        assert plan.clarification_needed and plan.steps == []
+        assert any("no feature table" in n for n in plan.notes)
+
+    @pytest.mark.asyncio
+    async def test_dual_layer_template_downgrades_for_microbiome_only(self):
+        ctx = {"session_files": ["thomas_species_abundance.tsv", "thomas_metadata.tsv"],
+               "file_types": ["microbiome", "metadata"]}
+        plan = await _plan("比较疾病组的菌群差异", ctx)
+        assert "microbiome_marker" in _modules(plan)
+        assert "metabolome_marker" not in _modules(plan)
