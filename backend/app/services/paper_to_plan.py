@@ -191,7 +191,8 @@ def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str
         text = text[:max_chars]
 
     content = client.chat(_SYSTEM_PROMPT.format(modules=_render_module_list()),
-                          text, max_tokens=8192, timeout=280)
+                          text, max_tokens=8192, timeout=280,
+                          tag="plan_from_paper")
     if not content:
         raise ValueError("LLM returned no content")
 

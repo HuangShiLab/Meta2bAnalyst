@@ -388,3 +388,16 @@
 1. urine 样例数据上游打包错误（*_urin 两个 CSV 内容为 saliva 样本）
    需数据侧更正或在 README 标注。
 2. P1：metabolite_class_enrichment / enterotype JSD 增强。
+
+## 第 9 轮（2026-12-01）：LLM 用量计量 + 计划去重 + 计费数据基础
+
+- **LLM 计量**：llm_client.chat 记录每次调用（provider/model/tag/
+  prompt/completion tokens/耗时）到 `<LOG_DIR>/llm_usage.jsonl`（docker
+  卷持久化，计量失败不影响调用）。调用点 tag：plan_from_paper /
+  planner_fallback / interpret_narrative / write_paper_polish。
+  **实测计费样本**：plan-from-paper = 7,524 prompt + 1,051 completion
+  = 8,575 tokens/次（glm-4.7，8.9s）。
+- **计划去重**：_validate_llm_steps 对 LLM 计划做 module+params 签名
+  去重（live 捕获曾出现 cross_omics_gbdt×2、normalization×2），依赖
+  重接 + 日志披露。
+- 前端 build 冒烟 ✓（5.8s）。

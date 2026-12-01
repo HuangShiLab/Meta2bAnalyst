@@ -1090,7 +1090,8 @@ class PaperWriter:
             f"journal target: {ctx.get('journal_target', 'general microbiome journal')}"
         )
         try:
-            content = client.chat(system_prompt, user_prompt, max_tokens=8000, timeout=180)
+            content = client.chat(system_prompt, user_prompt, max_tokens=8000, timeout=180,
+                                  tag="write_paper_polish")
         except Exception as e:
             logger.warning(f"LLM section polish failed: {e}; keeping rule draft")
             return section

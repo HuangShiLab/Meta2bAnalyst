@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import os
 from typing import Any, Dict, List, Optional
 
@@ -23,6 +24,36 @@ logger = logging.getLogger(__name__)
 # ───────────────────────────────────────────────────────────────
 # LLM Client
 # ───────────────────────────────────────────────────────────────
+
+def _log_llm_usage(provider: str, model: str, usage: dict, elapsed: float,
+                   tag: str = "") -> None:
+    """Append one JSONL usage record for billing/analytics.
+
+    Written to ``<LOG_DIR>/llm_usage.jsonl`` (a docker volume, so records
+    survive restarts). Never raises: metering must not break the call.
+    """
+    import os
+    record = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "provider": provider, "model": model, "tag": tag,
+        "elapsed_s": round(elapsed, 2),
+        "prompt_tokens": usage.get("prompt_tokens"),
+        "completion_tokens": usage.get("completion_tokens"),
+        "total_tokens": usage.get("total_tokens"),
+    }
+    try:
+        from app.config import settings
+        log_dir = getattr(settings, "LOG_DIR", "/app/logs")
+        os.makedirs(log_dir, exist_ok=True)
+        with open(os.path.join(log_dir, "llm_usage.jsonl"), "a") as f:
+            f.write(json.dumps(record) + "\n")
+        logger.info("LLM usage: %s %s prompt=%s completion=%s (%.1fs)%s",
+                    provider, model, record["prompt_tokens"],
+                    record["completion_tokens"], elapsed,
+                    f" [{tag}]" if tag else "")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("llm usage logging failed: %s", e)
+
 
 class KimiLLMClient:
     """Lightweight client for any OpenAI-compatible chat API (Kimi, GLM/
@@ -119,6 +150,7 @@ class KimiLLMClient:
         user_prompt: str,
         max_tokens: int = 6000,
         timeout: int = 60,
+        tag: str = "",
     ) -> Optional[str]:
         """Generic chat completion. Returns the assistant message content,
         or None on any failure (caller decides the fallback).
@@ -133,6 +165,7 @@ class KimiLLMClient:
         import urllib.error
         import urllib.request
 
+        _t0 = time.time()
         budget = max_tokens
         rate_limit_wait = [10, 30, 60]  # bounded backoff for HTTP 429/5xx
         rl_attempt = 0       # rate-limit retries (independent budget)
@@ -189,6 +222,9 @@ class KimiLLMClient:
                         f"{rl_attempt} backoff retries"
                     ) from e
                 raise
+            if isinstance(response.get("usage"), dict):
+                _log_llm_usage(self.provider, self.model, response["usage"],
+                               time.time() - _t0, tag=tag)
             choice = response["choices"][0]
             content = choice["message"].get("content") or ""
             if content:
@@ -263,7 +299,8 @@ class KimiLLMClient:
         user_prompt = "\n\n".join(sections)
 
         try:
-            content = self.chat(system_prompt, user_prompt, max_tokens=6000)
+            content = self.chat(system_prompt, user_prompt, max_tokens=6000,
+                                tag="interpret_narrative")
             if content is None:
                 return {"enhanced_narrative": integrated_narrative, "llm_used": False}
             return {

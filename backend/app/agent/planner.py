@@ -1794,7 +1794,8 @@ Rules:
 6. Output ONLY the JSON object: {{"steps": [...]}} - no markdown, no commentary.
 """
         try:
-            content = client.chat(system_prompt, query, max_tokens=16000, timeout=120)
+            content = client.chat(system_prompt, query, max_tokens=16000, timeout=120,
+                                  tag="planner_fallback")
             if not content:
                 return None
             text = content.strip()
@@ -1873,6 +1874,30 @@ Rules:
                 depends_on=[d for d in (s.get("depends_on") or []) if isinstance(d, str)],
                 description=spec.description if spec else "",
             ))
+        # Deduplicate: LLM plans repeat modules verbatim (observed:
+        # cross_omics_gbdt twice, normalization twice in one live capture).
+        # Same module AND same params means the same computation; keep the
+        # first occurrence, rewire dependents. report_generator stays
+        # repeatable only when its params differ.
+        def _sig(st: PlanStep) -> tuple:
+            return (st.module, json.dumps(st.params, sort_keys=True, default=str))
+
+        by_sig: Dict[tuple, str] = {}
+        for st in steps:
+            sig = _sig(st)
+            if sig in by_sig:
+                dup_id = st.id
+                for other in steps:
+                    other.depends_on = [by_sig[sig] if d == dup_id else d
+                                        for d in other.depends_on]
+                st._drop = True  # type: ignore[attr-defined]
+            else:
+                by_sig[sig] = st.id
+        dropped = [st.id for st in steps if getattr(st, "_drop", False)]
+        if dropped:
+            logger.info("LLM plan deduplicated: removed %s", dropped)
+        steps = [st for st in steps if not getattr(st, "_drop", False)]
+
         # data_validator must lead
         steps.sort(key=lambda s: 0 if s.module == "data_validator" else 1)
         _prune_dangling_dependencies(steps)
