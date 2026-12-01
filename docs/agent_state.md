@@ -341,8 +341,11 @@
   - 测试 6 项：真值 τ=2 回收（|偏差|<0.3、CI 覆盖）、混杂偏倚
     naive vs IPTW 对照、平衡改善、纵向聚类路径、诚实报错矩阵
     （单组/列不存在/样本不足）、参考组翻转符号。
-- **回归：597+4=601 passed**（第 7 轮中文场景 4 项；本轮 causal 6 项
-  待计入）→ 最终全量数字见下轮记录。
+- **回归：606 passed / 1 已知 Redis LRU 环境失败 / 1 skipped（4:04）**
+  （597 → 606 = +6 causal +3 param_fallback；另修 LLM-fallback 套件
+  4 项回归：第一版 causal 关键词的裸 (ate|ite) 匹配到
+  "frobni**cate**" ——MODULE_KEYWORDS 条目内的 \b 须经 dict 后的
+  _ascii_b map 归一化，条目内写裸 pattern 即可）。
 - 工具沉淀：scripts/paper2agent_llm_check.py（9 项端到端）。
 
 ### 下轮切入点（建议）
