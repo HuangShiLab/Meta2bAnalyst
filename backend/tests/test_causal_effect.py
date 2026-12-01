@@ -111,3 +111,26 @@ class TestCausalEffect:
         est = out["estimate"]
         assert est["treated_level"] == "control"  # reference honoured
         assert abs(est["ate"] + TAU) < 0.4  # sign flips with reference
+
+
+@pytest.mark.asyncio
+async def test_agent_dispatch_without_microbiome_table():
+    """causal_effect needs only metadata; the executor passes no df for
+    metadata-only modules, so the dispatch must not require it (round-7
+    real-data run caught this)."""
+    from app.agent.executor import WorkflowExecutor
+    from app.agent.planner import ExecutionPlan, PlanStep
+
+    meta, _ = _make_data(n=120)
+    ex = WorkflowExecutor(session_id="causal-dispatch")
+    ex.set_session_data(None, None, meta)
+    plan = ExecutionPlan(query="q", steps=[PlanStep(
+        id="s1", module="causal_effect",
+        params={"treatment_column": "Group", "outcome_column": "outcome",
+                "covariate_columns": ["Age", "MICS_score"]},
+        depends_on=[])])
+    last = None
+    async for ev in ex.execute(plan):
+        if ev.step_id == "s1":
+            last = ev
+    assert last is not None and last.event_type == "step_complete"

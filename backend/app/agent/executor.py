@@ -971,7 +971,7 @@ def _get_module_function(module_name: str) -> Callable:
             "gbdt_interaction": _run_gbdt_interaction,
             "cross_site_network": _run_cross_site_network,
             "cross_site_concordance": _run_cross_site_concordance,
-            "causal_effect": lambda df, df2=None, metadata_df=None, **kw: run_causal_effect(
+            "causal_effect": lambda df=None, df2=None, metadata_df=None, **kw: run_causal_effect(
                 metadata_df,
                 treatment_column=kw.get("treatment_column") or _raise(
                     "causal_effect requires params.treatment_column (a "
