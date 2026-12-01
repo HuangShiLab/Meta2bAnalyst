@@ -904,6 +904,35 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     # ── Dysbiosis index & mediation (P0 requirement pool) ──────
 
+    "causal_effect": ModuleSpec(
+        name="causal_effect",
+        description="Causal effect estimation (ATE) of a binary exposure on a numeric outcome via stabilized IPTW: logistic propensity model, truncation-disclosed stabilized weights, weighted-MSM outcome stage (WLS/HC1, or subject-clustered sandwich SEs for longitudinal repeated measures), covariate-balance (SMD Love-plot) and propensity-overlap diagnostics, mandatory ignorability/positivity/SUTVA disclosure",
+        category="integration",
+        input_requirements={"metadata": "required"},
+        parameters={
+            "treatment_column": {"type": "string", "required": True,
+                                 "description": "Two-level exposure/treatment column"},
+            "outcome_column": {"type": "string", "required": True,
+                               "description": "Numeric outcome column"},
+            "covariate_columns": {"type": "list", "default": None,
+                                  "description": "Confounder adjustment set; default: all usable columns except treatment/outcome/ID-like"},
+            "subject_column": {"type": "string", "default": None,
+                               "description": "Subject ID for longitudinal repeated measures (clustered sandwich SEs)"},
+            "reference_level": {"type": "string", "default": None,
+                                "description": "Reference (untreated) level; first sorted level if omitted"},
+            "weight_truncate_quantile": {"type": "float", "default": 0.99},
+        },
+        output_spec={"estimate": "ATE/se/ci95/pvalue", "weights": "ESS/quantiles/truncation",
+                     "balance_table": "per-confounder SMD before/after",
+                     "ps_overlap": "histogram data", "plot_data": "plotly",
+                     "assumptions": "mandatory causal-assumption disclosure"},
+        constraints=["Binary treatment only (v1)",
+                     "Ignorability / positivity / SUTVA are assumptions, not tests -- shipped with every result",
+                     "Longitudinal tables use a pooled single-PS marginal model (cumulative MSM refinement pending)",
+                     "CausalPFN backend pending PyTorch + weight-license review"],
+        depends_on=[],
+    ),
+
     "dysbiosis_index": ModuleSpec(
         name="dysbiosis_index",
         description="Microbial Dysbiosis index (MD-index): screens case-enriched vs case-depleted features (Mann-Whitney), then computes per-sample log ratio of enriched to depleted relative abundance",

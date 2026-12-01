@@ -39,6 +39,7 @@ from app.services.mmvec import run_mmvec
 from app.services.spatial_gradient import run_spatial_gradient
 from app.services.dmi import run_dmi
 from app.services.icc_stability import run_icc_stability
+from app.services.causal_effect import run_causal_effect
 from app.services.dysbiosis_index import run_dysbiosis_index
 from app.services.mediation_analysis import run_bidirectional_mediation
 from app.services.opls_da import run_opls_da
@@ -970,6 +971,19 @@ def _get_module_function(module_name: str) -> Callable:
             "gbdt_interaction": _run_gbdt_interaction,
             "cross_site_network": _run_cross_site_network,
             "cross_site_concordance": _run_cross_site_concordance,
+            "causal_effect": lambda df, df2=None, metadata_df=None, **kw: run_causal_effect(
+                metadata_df,
+                treatment_column=kw.get("treatment_column") or _raise(
+                    "causal_effect requires params.treatment_column (a "
+                    "two-level exposure/treatment column)"),
+                outcome_column=kw.get("outcome_column") or _raise(
+                    "causal_effect requires params.outcome_column (a numeric "
+                    "outcome)"),
+                covariate_columns=kw.get("covariate_columns"),
+                subject_column=kw.get("subject_column"),
+                reference_level=kw.get("reference_level"),
+                weight_truncate_quantile=kw.get("weight_truncate_quantile", 0.99),
+            ),
             # ── Dysbiosis index & mediation (P0 requirement pool) ──
             "dysbiosis_index": lambda df, metadata_df=None, **kw: run_dysbiosis_index(
                 df, metadata_df,

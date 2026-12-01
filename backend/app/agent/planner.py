@@ -574,6 +574,12 @@ MODULE_KEYWORDS = {
     "bidirectional_mediation": ["mediation", "中介.*分析", "中介.*效应", "indirect.*effect",
                                 "mediate", "bidirectional.*mediation", "双向.*中介"],
 
+    # Causal effect estimation (IPTW; P2 requirement pool, registered 2026-12-01)
+    "causal_effect": [r"causal.{0,12}effect", r"treatment.{0,6}effect",
+                      r"\b(ate|ite)\b",
+                      r"因果.*(效应|估计|推断)", r"(iptw|倾向.{0,4}(评分|得分))",
+                      r"(暴露|干预|处理).*(效应|影响|因果)", r"confound.{0,12}(adjust|effect)"],
+
     # Interaction-term GBDT (Zhang 2026, P1 requirement pool)
     "gbdt_interaction": [r"interaction.*(gbdt|boost|gradient)", r"(gbdt|boost|gradient).*interact",
                          r"交互.*(gbdt|梯度提升|boost)", r"synerg\w*(microb|metabol)",

@@ -12,7 +12,7 @@ React 前端 + Docker Compose 部署；核心特色是 paper2agent（上传论�
 - 仓库：`/Users/macstudio/Downloads/meta2banalyst`（GitHub: HuangShiLab/Meta2bAnalyst，公开，main 分支）
 - 后端运行中：`http://localhost:8080/api/v1`（docker compose，容器名 meta2banalyst-backend-1）
 - 测试账号：student01 / Meta2b-2026；登录 `POST /auth/login` 返回字段 `token`
-- Agent 模块数：**60**（`GET /agent/modules` 可查）
+- Agent 模块数：**61**（`GET /agent/modules` 可查）
 
 ## 1. 已完成的 4 轮工作
 
@@ -101,6 +101,14 @@ env -u KIMI_BASE_URL -u KIMI_MODEL -u KIMI_API_KEY docker compose -f docker/dock
 # 测试（容器内跑；全量 ~18min 超过前台 300s 上限，用 nohup 后台 + 查日志）
 ... exec -T backend python -m pytest tests/test_xxx.py -q
 ... exec -T backend sh -c 'nohup python -m pytest tests/ -q > /tmp/full_regression.log 2>&1 &'
+
+# ⚠️ cp 服务代码后必须 restart backend：pytest/探针是 exec 新进程能看到新代码，
+# 而 uvicorn 是常驻进程，不重启就一直跑旧代码（巡检踩过：API 层 plan-from-paper
+# 一直 422 截断，restart 后 10s 成功）。docker cp 目录必须用合并式
+# `docker cp src/. dst:/app/app/`；up -d 重建会丢全部 cp 的代码与 /app/tests。
+
+# API 层功能巡检（16 项，覆盖目录/规划/paper2agent/端到端，可重复用）
+python3 scripts/agent_functional_check.py
 
 # 前端改动后必须验证
 cd frontend && npm run lint && npm run build

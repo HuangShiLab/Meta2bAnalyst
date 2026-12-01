@@ -297,3 +297,56 @@
 2. batch_correction 的 R combat_seq 路径在合成计数上仍待真实数据验证
   （Python mmuphin 近似路径已验证可用）。
 3. 定时汇报任务仍待用户确认额度。
+
+## 第 7 轮（2026-12-01）：paper2agent 全链路 + 全 LLM 功能点实测 + causal_effect IPTW 上线
+
+### 本轮完成
+
+- **paper2agent 端到端（live API 全闭环）✅**：建会话 → 60-subject
+  gut/oral 三层 TSV 分块上传 → plan-from-paper（live glm-4.7，11 步）→
+  /agent/execute SSE **全步执行 complete=11 error=0** → 报告；PDF 输入
+  路径诚实处理。检验挖出并修复 **LLM 幻觉列名缺口**：live LLM 把论文
+  语言（"the metabolite"）编造成 target_column/outcome_column →
+  executor 归一化新增 outcome 类参数 snap（phenotype/outcome/score
+  同义词）+ **numeric_fallback 兜底**（角色优先、永不选分组列/时间轴、
+  param_correction 披露；无数值列时保持诚实报错）。3 项单测
+  （test_param_fallback.py）。
+- **全部 LLM 功能点 live 实测 5/5**：planner LLM fallback /
+  plan-from-paper / interpret L4（LLM 4068B vs KB 645B）/ interpret-full /
+  write-paper L5 润色（内容差异断言——润色≠扩写，长度断言会误判）。
+- **60 模块全量执行矩阵 + 全端点巡检**（第 6 轮收尾）：58/60 真实执行、
+  2 诚实前提拒绝；7 个接线缺陷 + set_session_data 深拷贝根治
+  （commit 71125d85）；planner 中文 \b 边界诚实性修复（commit 311eb9e）。
+- **用户三点反馈落地（commit fdf4566 + 本轮）**：
+  1. SNM 批次校正登记 P2（与 ComBat 系互补：联合似然+未知混杂代理变量）；
+  2. 低丰度/IQR 过滤并入 data_validator 增强（不建独立模块）；
+  3. 因果推断决策更新：纵向客户可做因果，method_review ❌→🟡 立项
+     causal_effect（双 backend）+ **CausalPFN（NeurIPS 2025）适配性评估**
+     ——横断面静态效应估计高阶 backend（合成因果图预训练+in-context
+     摊销 ATE/ITE 后验、低样本 tabular 优势契合组学、天然后验区间），
+     前置=容器补 PyTorch + 权重分发许可评估；纵向时序因果主线 =
+     MSM/IPTW（g-methods）。
+- **causal_effect IPTW backend ✅ 上线 —— 平台第 61 个模块**：
+  - 稳定化 IPTW（logistic PS + 截断披露）→ 加权 MSM 结局阶段
+    （WLS/HC1；subject_column 给定时 **subject 聚类 sandwich SE**，
+    支持纵向重复测量长表）；
+  - 诊断齐装：协变量平衡 SMD 前后对照（Love plot 数据）+ PS 重叠
+    直方图 + 权重分位数/ESS（总体与分臂）+ positivity 违反警告；
+  - 强制披露：ignorability/positivity/SUTVA + 观测性效应估计声明
+    （与 mediation 非因果披露同款纪律）；
+  - CausalPFN backend 保留为增强（PyTorch+许可评估后）。
+  - 调试中修正：GEE var_weights 是方差倒数权重不是抽样权重——IPTW
+    语义下使 ATE 偏 ~+0.5（真值 τ=2）→ 改 WLS 点估计 + cluster
+    sandwich SE（点估计与横断面路径一致，SE 为纵向放大）。
+  - 测试 6 项：真值 τ=2 回收（|偏差|<0.3、CI 覆盖）、混杂偏倚
+    naive vs IPTW 对照、平衡改善、纵向聚类路径、诚实报错矩阵
+    （单组/列不存在/样本不足）、参考组翻转符号。
+- **回归：597+4=601 passed**（第 7 轮中文场景 4 项；本轮 causal 6 项
+  待计入）→ 最终全量数字见下轮记录。
+- 工具沉淀：scripts/paper2agent_llm_check.py（9 项端到端）。
+
+### 下轮切入点（建议）
+
+1. causal_effect CausalPFN backend（容器补 PyTorch + 权重许可评估）。
+2. P1：metabolite_class_enrichment / enterotype JSD 增强。
+3. 定时汇报任务仍待用户确认额度。

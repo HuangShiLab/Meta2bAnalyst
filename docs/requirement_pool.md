@@ -20,7 +20,7 @@
 | power_analysis | Gao 2026 Nat Commun（RCT 设计教学） | 通用 | 效应量/α/β | 样本量估算 | statsmodels | S | P2 | 待评审 |
 | maaslin3 prevalence 呈现增强 | Nickols 2026 Nat Methods (10.1038/s41592-025-02923-9) | 微生物组 | 现有 maaslin3 输出 | abundance/prevalence 拆分呈现 + contrast 参数 | 已有 R maaslin3 | S | P2 | 待评审 |
 | SNM 批次校正（代理变量法） | 用户反馈（2026-11-28，工作流 A） | 微生物组 | 特征表 + 元数据（批次+生物协变量） | 联合似然代理变量归一化后的矩阵 | R snm 或 Python 复现 | M | P2 | 待评审（与 batch_correction 的 ComBat/ComBat_seq 方法学互补：SNM 联合建模未知混杂） |
-| causal_effect（因果效应估计，双后端） | CausalPFN (Balazadeh et al., NeurIPS 2025) + MSM/IPTW 传统路线 | 跨组学 | treatment/分组 + 结局 + 协变量（纵向可加 subject/time） | ATE/ITE 后验估计 + 区间 + 因果假设披露 | CausalPFN（PyTorch 权重）或 statsmodels IPTW | M→L | P2 | 待评审（决策与前置见 method_review 因果推断条目） |
+| causal_effect（因果效应估计，双后端） | CausalPFN (Balazadeh et al., NeurIPS 2025) + MSM/IPTW 传统路线 | 跨组学 | treatment/分组 + 结局 + 协变量（纵向可加 subject/time） | ATE + 区间 + 平衡诊断 + 权重诊断 + 因果假设披露 | statsmodels IPTW（零新依赖）；CausalPFN（PyTorch 权重）待评估 | M→L | P2 | 🟡 IPTW backend 已上线（第 7 轮，平台第 61 模块：稳定化 IPTW + 截断披露 + subject 聚类 sandwich SE + Love plot/PS 重叠诊断）；CausalPFN backend 待 PyTorch+许可评估 |
 | data_validator 增强：低丰度/IQR 过滤单列 | Gao 2026 Nat Commun（方法第 1 节） | 微生物组 | 特征表 + 元数据 | 独立的 pre-filter 报告步骤（过滤前后维度/丰度留存率披露） | 无（纯 Python） | S | P2 | 待评审（并入 data_validator 增强，不建独立模块——用户确认 2026-12-01） |
 
 ## 覆盖确认（不进需求池，仅 method_review.md 标注）
