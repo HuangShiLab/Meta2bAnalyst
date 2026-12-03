@@ -17,7 +17,7 @@ import logging
 import time
 import traceback
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Callable, AsyncGenerator
+from typing import Dict, Any, List, Optional, Callable, AsyncGenerator, Tuple
 from dataclasses import dataclass, field
 from collections import defaultdict, deque
 
@@ -1273,6 +1273,8 @@ class WorkflowExecutor:
         self.step_modules: Dict[str, str] = {}
         self.step_params: Dict[str, Dict[str, Any]] = {}
         self.step_order: List[str] = []
+        # step_id -> post-normalization scalar params (repair-loop input)
+        self._step_norm_kwargs: Dict[str, Dict[str, Any]] = {}
 
     def set_session_data(self, microbiome_df=None, metabolome_df=None, metadata_df=None):
         """Set the input data for the workflow.
@@ -1552,8 +1554,15 @@ class WorkflowExecutor:
 
         return batches
 
-    async def _execute_step(self, step: PlanStep) -> Dict[str, Any]:
-        """Execute a single analysis step."""
+    async def _execute_step(self, step: PlanStep,
+                            kwargs_override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Execute a single analysis step.
+
+        ``kwargs_override`` re-runs the step with an already-built, repaired
+        argument set (see the one-shot repair loop in
+        ``_execute_step_with_events``): data wiring is skipped and the params
+        go straight to the module.
+        """
         module_fn = _get_module_function(step.module)
         if not module_fn:
             raise ValueError(f"Unknown module: {step.module}")
@@ -1562,8 +1571,13 @@ class WorkflowExecutor:
         if not spec:
             raise ValueError(f"No spec found for module: {step.module}")
 
-        # Build arguments based on input requirements
-        kwargs = dict(step.params)
+        if kwargs_override is not None:
+            # repaired re-run: scalar params are fixed, but the data frames
+            # were deliberately not stashed, so wiring runs again below.
+            kwargs = dict(kwargs_override)
+            param_corrections: List[Dict[str, str]] = []
+        else:
+            kwargs = dict(step.params)
 
         # Add data arguments based on module spec
         reqs = spec.input_requirements
@@ -1580,7 +1594,7 @@ class WorkflowExecutor:
         if reqs.get("metadata") in ("required", "optional"):
             kwargs["metadata_df"] = self.session_data.get("metadata")
 
-        if reqs.get("data") == "required":
+        if reqs.get("data") == "required" and kwargs_override is None:
             # Default to microbiome if available, otherwise metabolome
             if self.session_data.get("microbiome") is not None:
                 kwargs["df"] = self.session_data["microbiome"]
@@ -1621,9 +1635,18 @@ class WorkflowExecutor:
                 if sid in self.skipped_steps
             ]
 
-        # Rewrite paper/LLM-flavoured parameters (aliases, column names,
-        # distance spellings) before the module sees them.
-        param_corrections = self._normalize_step_params(step, kwargs)
+        if kwargs_override is None:
+            # Rewrite paper/LLM-flavoured parameters (aliases, column names,
+            # distance spellings) before the module sees them.
+            param_corrections = self._normalize_step_params(step, kwargs)
+
+        # Stash the post-normalization scalar params so the repair loop can
+        # rebuild a reduced argument set without re-guessing data wiring.
+        self._step_norm_kwargs[step.id] = {
+            k: v for k, v in kwargs.items()
+            if k not in ("df", "df2", "metadata_df", "results", "failures",
+                         "skipped", "session_id")
+        }
 
         # Execute
         logger.info(f"Executing step {step.id}: {step.module}")
@@ -1739,7 +1762,16 @@ class WorkflowExecutor:
         return events
 
     async def _execute_step_with_events(self, step: PlanStep) -> List[ExecutionEvent]:
-        """Execute a step and return a list of events."""
+        """Execute a step and return a list of events.
+
+        One-shot repair loop (MetaboT borrow, round 11): when a step dies on a
+        PARAMETER-construction error ("column 'X' not found"), the offending
+        params are dropped deterministically and the step re-runs once on the
+        module's own defaults -- disclosed as ``param_repairs``. A step that
+        fails again, or fails on data absence / statistical preconditions, is
+        an honest failure: the payload says whether a repair was attempted so
+        users can tell a naming problem from a data limitation.
+        """
         events = []
 
         # execute() records these from the plan; keep them here too so a step run
@@ -1756,63 +1788,157 @@ class WorkflowExecutor:
             payload={"module": step.module, "description": step.description},
         ))
 
-        try:
-            result = await self._execute_step(step)
-            # Keep the result even if it turns out to be a rejection report, so
-            # the caller can see *why* validation failed.
-            self.state[step.id] = result["result"]
+        override: Optional[Dict[str, Any]] = None
+        repairs: List[Dict[str, str]] = []
+        while True:
+            try:
+                result = await self._execute_step(step, kwargs_override=override)
+                # Keep the result even if it turns out to be a rejection report, so
+                # the caller can see *why* validation failed.
+                self.state[step.id] = result["result"]
 
-            # A module that catches its own failure and returns {"error": ...}
-            # must still surface as a failed step; recording it as complete
-            # would let downstream steps (and the report) treat an empty
-            # result as a successful analysis.
-            res = result["result"]
-            if isinstance(res, dict):
-                if res.get("error"):
-                    raise RuntimeError(f"{step.module} returned an error: {res['error']}")
-                if step.module == "report_generator" and res.get("status") == "unavailable":
-                    raise RuntimeError(
-                        f"report_generator unavailable: {res.get('reason', 'unknown reason')}"
-                    )
+                # A module that catches its own failure and returns {"error": ...}
+                # must still surface as a failed step; recording it as complete
+                # would let downstream steps (and the report) treat an empty
+                # result as a successful analysis.
+                res = result["result"]
+                if isinstance(res, dict):
+                    if res.get("error"):
+                        raise RuntimeError(f"{step.module} returned an error: {res['error']}")
+                    if step.module == "report_generator" and res.get("status") == "unavailable":
+                        raise RuntimeError(
+                            f"report_generator unavailable: {res.get('reason', 'unknown reason')}"
+                        )
 
-            blocking = self._blocking_failure(step, res)
-            if blocking:
-                raise DataValidationFailed(blocking)
+                blocking = self._blocking_failure(step, res)
+                if blocking:
+                    raise DataValidationFailed(blocking)
 
-            self.completed_steps.add(step.id)
+                self.completed_steps.add(step.id)
 
-            # Complete event
-            payload = self._result_payload(step, result)
-            if result.get("param_corrections"):
-                payload["param_corrections"] = result["param_corrections"]
-            events.append(ExecutionEvent(
-                event_type="step_complete",
-                step_id=step.id,
-                payload=payload,
-            ))
-
-            # Check if review is needed (e.g., p-value borderline)
-            if self._needs_human_review(result["result"]):
+                # Complete event
+                payload = self._result_payload(step, result)
+                if result.get("param_corrections"):
+                    payload["param_corrections"] = result["param_corrections"]
+                if repairs:
+                    payload["param_repairs"] = repairs
                 events.append(ExecutionEvent(
-                    event_type="review_request",
+                    event_type="step_complete",
                     step_id=step.id,
-                    payload={"reason": "borderline_significance", "result_summary": self._summarize_result(result["result"])},
+                    payload=payload,
                 ))
 
-        except Exception as e:
-            self.failed_steps.add(step.id)
-            self.step_errors[step.id] = str(e)
-            events.append(ExecutionEvent(
-                event_type="step_error",
-                step_id=step.id,
-                payload={
+                # Check if review is needed (e.g., p-value borderline)
+                if self._needs_human_review(result["result"]):
+                    events.append(ExecutionEvent(
+                        event_type="review_request",
+                        step_id=step.id,
+                        payload={"reason": "borderline_significance", "result_summary": self._summarize_result(result["result"])},
+                    ))
+                return events
+
+            except Exception as e:
+                if override is None:
+                    planned = self._plan_repair(step, str(e))
+                    if planned is not None:
+                        override, repairs = planned
+                        logger.info("step %s: one-shot repair retry after %r",
+                                    step.id, str(e)[:120])
+                        continue
+                self.failed_steps.add(step.id)
+                self.step_errors[step.id] = str(e)
+                error_payload = {
                     "module": step.module,
                     "error": str(e),
                     "traceback": traceback.format_exc(),
-                },
-            ))
+                    "repair_attempted": bool(repairs),
+                }
+                if repairs:
+                    error_payload["param_repairs"] = repairs
+                    error_payload["repair_note"] = (
+                        "a parameter repair was attempted and the step still "
+                        "failed, so this is a data limitation rather than a "
+                        "naming problem"
+                    )
+                events.append(ExecutionEvent(
+                    event_type="step_error",
+                    step_id=step.id,
+                    payload=error_payload,
+                ))
+                return events
 
-        return events
+    #: failure-text markers that mean "an entity the params named does not
+    #: exist in this session's data" -- deterministically repairable by
+    #: dropping the named params. Everything else (missing tables, numeric /
+    #: two-level preconditions) is an honest failure.
+    _REPAIRABLE_MARKERS = (
+        "not found", "unknown column", "no column", "does not exist",
+        "unrecognized", "invalid column",
+    )
+
+    #: params whose drop means "fall back to the module's own (data-driven)
+    #: default" WITHOUT changing the scientific question the step answers.
+    #: group/outcome/treatment columns are deliberately excluded: dropping
+    #: them would silently regroup or retarget the analysis -- round-8
+    #: honest-failure semantics for paper-derived plans stand there.
+    _SAFE_DEFAULT_PARAMS = ("reference_group", "case_group", "site_a", "site_b")
+    #: list params whose members can be filtered out (fewer covariates =
+    #: a more conservative adjustment, not a different question)
+    _SAFE_LIST_PARAMS = ("covariate_columns", "fixed_effects", "covariates",
+                         "biological_covariates", "random_effects")
+
+    def _plan_repair(self, step: PlanStep, error_msg: str
+                     ) -> Optional[Tuple[Dict[str, Any], List[Dict[str, str]]]]:
+        """Build the repaired kwargs for a naming failure, or None when the
+        failure names nothing the params control (no blind retries) or the
+        named param defines the question itself (group/outcome columns fail
+        honestly).
+
+        Returns ``(repaired_kwargs, repair_records)``; the records mirror the
+        param_corrections shape (``parameter/from/to/kind``) so the SSE
+        payload stays uniform.
+        """
+        err = error_msg.lower()
+        if step.module in ("data_validator", "report_generator"):
+            return None  # infra steps: their special kwargs are not re-buildable
+        if not any(m in err for m in self._REPAIRABLE_MARKERS):
+            return None
+        kwargs = self._step_norm_kwargs.get(step.id)
+        if not kwargs:
+            return None
+
+        def _named(value: str) -> bool:
+            v = value.strip().lower()
+            return len(v) >= 2 and (
+                f"'{v}'" in err or f'"{v}"' in err or f" {v} " in err
+            )
+
+        repaired = dict(kwargs)
+        records: List[Dict[str, str]] = []
+        for key, val in list(kwargs.items()):
+            if isinstance(val, str) and _named(val) \
+                    and key in self._SAFE_DEFAULT_PARAMS:
+                repaired.pop(key, None)
+                records.append({"parameter": key, "from": val,
+                                "to": "(module default)", "kind": "repair_drop"})
+            elif isinstance(val, list) and key in self._SAFE_LIST_PARAMS:
+                keep = [x for x in val if not _named(str(x))]
+                if len(keep) < len(val):
+                    dropped = [str(x) for x in val if _named(str(x))]
+                    if keep:
+                        repaired[key] = keep
+                        to = ", ".join(map(str, keep))
+                    else:
+                        repaired.pop(key, None)
+                        to = "(module default)"
+                    records.append({"parameter": key,
+                                    "from": ", ".join(map(str, val)),
+                                    "to": to,
+                                    "kind": "repair_filter",
+                                    "note": "dropped: " + ", ".join(dropped)})
+        if not records:
+            return None
+        return repaired, records
 
     #: SSE frames carrying huge figures (heatmaps over hundreds of samples can
     #: reach several MB) stall the stream; cap the serialized plot size and
