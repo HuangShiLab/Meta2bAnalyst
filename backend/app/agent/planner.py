@@ -592,6 +592,12 @@ MODULE_KEYWORDS = {
                          r"交互.*(gbdt|梯度提升|boost)", r"synerg\w*(microb|metabol)",
                          r"(gut.*oral|oral.*gut).*(interact|交互)", r"乘积.*交互",
                          r"interaction.*feature.*model"],
+    "metabolite_class_enrichment": ["代谢物.*类别富集", "类别富集", "化学.*富集",
+                                    "class enrichment", "metabolite.*class",
+                                    "超几何.*富集", "hmdb.*superclass", "通路外.*富集"],
+    "differential_prevalence": ["差异患病率", "患病率.*差异", "检出率.*差异",
+                                "有无.*差异", "differential prevalence",
+                                "prevalence.*differen", "presence.?absence.*(differen|比较|组间)"],
 }
 
 # CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize

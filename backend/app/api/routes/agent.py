@@ -41,12 +41,80 @@ from app.api.routes.analysis import (
     get_microbiome_df,
 )
 from app.services.agent_engine import AgentEngine
+from app.services.auth import require_admin
 from app.services.data_parser import parse_data_file
 from app.models import Session as SessionModel
 
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/agent", tags=["agent"])
+
+
+# ───────────────────────────────────────────────────────────────
+# LLM usage attribution + admin billing view (round 12)
+# ───────────────────────────────────────────────────────────────
+
+async def llm_user_context(request: Request, db: DBSession = Depends(get_db)):
+    """Best-effort username attribution around any handler that can trigger
+    LLM calls. Not an auth gate (agent routes stay open to signed-in
+    students via token when present); anonymous calls are logged without a
+    user_id instead of being blocked.
+    """
+    from app.services.auth import _extract_token, verify_token
+    from app.services.llm_client import set_llm_user, reset_llm_user
+
+    username = None
+    token = _extract_token(request)
+    if token:
+        payload = verify_token(token)
+        if payload:
+            from app.models import User
+            user = db.query(User).filter(User.id == payload["sub"]).first()
+            username = user.username if user else None
+    ctx_token = set_llm_user(username)
+    try:
+        yield
+    finally:
+        reset_llm_user(ctx_token)
+
+
+#: attached to every route that can trigger LLM calls, so usage records
+#: carry the requesting username for per-user billing
+depends_llm_user = [Depends(llm_user_context)]
+
+
+@router.get("/llm-usage")
+async def llm_usage(months: int = 3,
+                    _admin=Depends(require_admin)):
+    """Admin billing view: LLM calls aggregated by month x tag x user from
+    the platform's own metering log (llm_usage.jsonl).
+    """
+    from app.services.llm_client import get_usage_records
+    records = get_usage_records(months=max(1, min(months, 24)))
+
+    months_out: Dict[str, Dict[str, Any]] = {}
+    for rec in records:
+        month = str(rec.get("ts", ""))[:7] or "unknown"
+        agg = months_out.setdefault(month, {
+            "calls": 0, "total_tokens": 0, "prompt_tokens": 0,
+            "completion_tokens": 0, "by_tag": {}, "by_user": {},
+        })
+        agg["calls"] += 1
+        agg["total_tokens"] += rec.get("total_tokens") or 0
+        agg["prompt_tokens"] += rec.get("prompt_tokens") or 0
+        agg["completion_tokens"] += rec.get("completion_tokens") or 0
+        for field, key in (("by_tag", rec.get("tag") or "(untagged)"),
+                           ("by_user", rec.get("user_id") or "(anonymous)")):
+            sub = agg[field].setdefault(key, {"calls": 0, "total_tokens": 0})
+            sub["calls"] += 1
+            sub["total_tokens"] += rec.get("total_tokens") or 0
+
+    return {
+        "months": {m: months_out[m] for m in sorted(months_out, reverse=True)},
+        "n_records": len(records),
+        "note": ("per-user attribution began 2026-12-03; earlier records "
+                 "carry no user_id"),
+    }
 
 
 # ───────────────────────────────────────────────────────────────
@@ -297,7 +365,7 @@ async def get_paper_card_endpoint(pmid: str):
 # PLANNING
 # ───────────────────────────────────────────────────────────────
 
-@router.post("/plan", response_model=PlanResponse)
+@router.post("/plan", response_model=PlanResponse, dependencies=depends_llm_user)
 async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
     """
     Generate an execution plan from a natural language query.
@@ -372,7 +440,7 @@ async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Planning failed: {str(e)}")
 
 
-@router.post("/plan-from-paper", response_model=Dict[str, Any])
+@router.post("/plan-from-paper", response_model=Dict[str, Any], dependencies=depends_llm_user)
 async def plan_from_paper(
     file: Optional[UploadFile] = File(None),
     paper_text: Optional[str] = Form(None),
@@ -641,7 +709,7 @@ async def submit_feature_request(
     return {"recorded": len(entry["analyses"]), "ts": entry["ts"]}
 
 
-@router.post("/execute")
+@router.post("/execute", dependencies=depends_llm_user)
 async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(get_db)):
     """
     Execute an analysis plan with Server-Sent Events (SSE) streaming.
@@ -680,7 +748,7 @@ async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(g
 # ONE-SHOT ANALYZE
 # ───────────────────────────────────────────────────────────────
 
-@router.post("/analyze", response_model=AnalyzeResponse)
+@router.post("/analyze", response_model=AnalyzeResponse, dependencies=depends_llm_user)
 async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_db)):
     """
     One-shot analysis: plan + execute + integrate (non-streaming).
@@ -1080,7 +1148,7 @@ async def recommend_methods(request: RecommendRequest, db: DBSession = Depends(g
 
 # ── L4: Result Interpretation ────────────────────────────────────
 
-@router.post("/interpret", response_model=InterpretResponse)
+@router.post("/interpret", response_model=InterpretResponse, dependencies=depends_llm_user)
 async def interpret_results(request: InterpretRequest):
     """
     L4 – Generate natural-language interpretation of analysis results.
@@ -1114,7 +1182,7 @@ async def interpret_results(request: InterpretRequest):
 
 # ── L5: Paper Writing ────────────────────────────────────────────
 
-@router.post("/write-paper", response_model=WritePaperResponse)
+@router.post("/write-paper", response_model=WritePaperResponse, dependencies=depends_llm_user)
 async def write_paper_section(request: WritePaperRequest):
     """
     L5 – Generate a publication-ready manuscript section.
@@ -1209,7 +1277,8 @@ class InterpretFullResponse(BaseModel):
     llm_model: Optional[str] = None
 
 
-@router.post("/interpret-full", response_model=InterpretFullResponse)
+@router.post("/interpret-full", response_model=InterpretFullResponse,
+             dependencies=depends_llm_user)
 async def interpret_full(request: InterpretFullRequest):
     """
     L4+ – Generate a cross-analysis integrated interpretation.

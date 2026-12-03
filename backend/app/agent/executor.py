@@ -144,6 +144,12 @@ def _get_module_function(module_name: str) -> Callable:
             run_metabolomics_alpha_diversity,
             run_metabolomics_marker_discovery,
         )
+        from app.services.metabolite_enrichment import (
+            run_metabolite_class_enrichment,
+        )
+        from app.services.differential_prevalence import (
+            run_differential_prevalence,
+        )
         from app.services.cross_omics import run_cross_omics_analysis
         from app.services.correlation_analysis import run_correlation_analysis
         from app.services.network_analysis import run_network_analysis
@@ -581,6 +587,35 @@ def _get_module_function(module_name: str) -> Callable:
                 "fixed_effects": fixed_effects,
             }
 
+        def _run_metabolite_class_enrichment(df=None, df2=None, metadata_df=None, **kw):
+            """Zhang-2026 class over-representation: differential test (or a
+            precomputed params.significant_features list) -> hypergeometric
+            enrichment against the metabolome's detected universe."""
+            table = df2 if df2 is not None else df
+            if table is None or getattr(table, "empty", False):
+                raise ValueError(
+                    "metabolite_class_enrichment needs a metabolome table; "
+                    "none could be loaded for this session")
+            sig = kw.get("significant_features")
+            if not sig:
+                marker = run_metabolomics_marker_discovery(
+                    table.T, metadata_df,
+                    group_column=kw.get("group_column", "Visit"),
+                    reference_group=kw.get("reference_group", "T4"),
+                    transformation="log1p", test_method="welch",
+                    pvalue_threshold=kw.get("pvalue_threshold", 0.05),
+                    fc_threshold=kw.get("fc_threshold", 1.5))
+                sig, seen = [], set()
+                for grp in (marker.get("group_results") or {}).values():
+                    for r in grp.get("results", []):
+                        name = r.get("metabolite")
+                        if r.get("significant") and name and name not in seen:
+                            seen.add(name)
+                            sig.append(name)
+            return run_metabolite_class_enrichment(
+                sig, background_features=list(table.index),
+                annotation=kw.get("annotation"))
+
         def _run_volcano(df=None, df2=None, metadata_df=None, **kw):
             """Volcano plot view over marker discovery (either omics layer).
 
@@ -926,6 +961,14 @@ def _get_module_function(module_name: str) -> Callable:
             ),
             "heatmap": _run_heatmap,
             "volcano": _run_volcano,
+            "metabolite_class_enrichment": _run_metabolite_class_enrichment,
+            "differential_prevalence": lambda df=None, df2=None, metadata_df=None, **kw: run_differential_prevalence(
+                (df if df is not None else df2), metadata_df,
+                group_column=kw.get("group_column"),
+                presence_threshold=kw.get("presence_threshold", 0.0),
+                fdr_alpha=kw.get("fdr_alpha", 0.05),
+                random_state=kw.get("random_state", 42),
+            ),
             "aldex2": lambda df, metadata_df=None, **kw: run_aldex2_analysis(
                 df.T, metadata_df,
                 group_column=kw.get("group_column"),
@@ -1225,7 +1268,7 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
 
 #: modules that compare groups against a reference level
 _REFERENCE_MODULES = ("microbiome_marker", "metabolome_marker", "volcano",
-                      "dysbiosis_index", "opls_da")
+                      "dysbiosis_index", "opls_da", "metabolite_class_enrichment")
 
 #: modules whose primary metadata use is point coloring; a plan-level
 #: ``color_by`` expresses exactly that intent and wins over group_column

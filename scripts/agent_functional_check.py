@@ -72,7 +72,7 @@ def main():
     cats = {}
     for v in m.values():
         cats[v.get("category", "?")] = cats.get(v.get("category", "?"), 0) + 1
-    check("A1 模块目录（61 个）", s == 200 and len(m) == 61, f"{len(m)} 个 | 分类: {dict(sorted(cats.items()))}")
+    check("A1 模块目录（63 个）", s == 200 and len(m) == 63, f"{len(m)} 个 | 分类: {dict(sorted(cats.items()))}")
     s, spec = call("GET", "/agent/modules/gbdt_interaction")
     check("A2 新模块详情 gbdt_interaction", s == 200 and spec.get("category") == "integration",
           f"params={len(spec.get('parameters', {}))}")

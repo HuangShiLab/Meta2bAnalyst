@@ -517,3 +517,53 @@
 | paper2agent live（glm-4.7） | 9/9 |
 | 规划基准 production 复跑 | 46/46 F1=1.000 + 拒答 4/4 |
 | 前端 build | ✓ 6.29s |
+
+## 第 12 轮（2026-12-03）：P1 三模块上线 + LLM 用量出账端点
+
+### 新模块（平台 61 → **63**）
+
+1. **metabolite_class_enrichment（第 62 模块，Zhang 2026）**：显著代谢物
+   化学类别超几何富集（BH-FDR + fold）。注释 v1 = 规则（二肽/胆汁酸/
+   酰基肉碱/鞘脂/类固醇/色氨酸代谢物/糖醇…HMDB superclass 词汇）+ 精选
+   字典，剥 `_pos/_neg/_TSQ` 采集模式后缀；**覆盖率与未映射名单永远披
+   露**，用户 annotation 可整体覆盖。测试锚点：planted 胆汁酸富集
+   p = 1/C(15,5) = 1/3003 精确复算。
+2. **differential_prevalence（第 63 模块，Pelto 2026 DiPPER）**：组间
+   **患病率**（检出/未检出）差异——MaAsLin3 复现中 77% 关联所属的信号
+   维度。共轭 beta-binomial（Jeffreys 先验）+ MC 后验差（中位数/95% CrI/
+   P(diff>0)）+ BH-FDR，纯 Python（provenance 明示 DiPPER-style 非 R 包、
+   v1 无协变量调整）。planted 检出率 90% vs 10% 的特征被准确捕获。
+3. **enterotype JSD 增强（Gao 2026）**：真 JSD 距离（对 scipy
+   jensenshannon 全对精确一致）、`n_clusters="auto"` Calinski-Harabasz
+   扫 k（2..6）、**medoid 指派协议**（新样本按最小距离入型；medoid 属
+   谱 + 与聚类标签的 agreement% 披露）。planted 三肠型数据 auto-k=3、
+   agreement≥80%、各 medoid 由自身驱动属块主导。
+
+### /agent/llm-usage（admin 出账端点）
+
+- **用户归因**：`llm_user_context` 依赖挂到全部 7 个可触发 LLM 的路由
+  （plan/plan-from-paper/execute/analyze/interpret/interpret-full/
+  write-paper），contextvar 把用户名写进 llm_usage.jsonl 的 `user_id`
+  （匿名调用记录为缺省，不阻断——agent 路由保持开放）。
+- `GET /agent/llm-usage?months=N`（require_admin）：按月 × tag × 用户
+  聚合（calls/prompt/completion/total）。实测 student 访问 → 403 ✓；
+  聚合逻辑单测覆盖。**计费数据链闭环**：计量（第 9 轮）→ 确认前预估
+  （第 11 轮）→ 按用户/月出账（本轮）。
+
+### mimosa2 评估（需求池更新，未动工）
+
+核心前置 = 参考库分发：AGORA2（~7,800 菌株 GSM，逐菌株许可核对）或
+KEGG 模型（非商业许可限制）+ cobrar/R 环境；纯 Python 复现 L 量级。
+给出替代路线（KO 丰度→通路贡献近似，M，复用 functional_prediction），
+**动工前需用户确认参考库路线**。
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 全量回归 | **672 passed** / 1 已知 LRU / 1 skipped（4:05） |
+| 63 模块执行矩阵 | 61 complete + 2 基线已知 fixture 错误（新模块全通过） |
+| 巡检 16/16（A1 期望 63）· 端点 11/11 · 样例验收 **10/10** |
+| 规划基准 production | 46/46 F1=1.000（数据集保持 50 条固定以维持跨轮可比） |
+| llm-usage | student 403 ✓（admin 200 路径由单测覆盖；未持有 admin 口令） |
+| 新模块测试 | test_p1_modules.py 17 例 + 三件套接线断言 |

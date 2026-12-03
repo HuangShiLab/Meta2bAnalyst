@@ -81,11 +81,13 @@ def _compute_distance_matrix(X: np.ndarray, metric: str = 'braycurtis') -> np.nd
         Square distance matrix (n_samples x n_samples).
     """
     metric = metric.lower()
-    
+
     if metric == 'jaccard':
         return _compute_jaccard(X)
     elif metric in ('braycurtis', 'bray_curtis', 'bray-curtis'):
         return _compute_bray_curtis(X)
+    elif metric in ('jsd', 'jensen_shannon', 'jensen-shannon', 'jensenshannon'):
+        return _compute_jsd(X)
     else:
         # Use scipy's pdist for other metrics
         # Need to handle the case where metric expects different input
@@ -505,13 +507,52 @@ def run_enterotype(
         }
     """
     n_samples, n_features = df.shape
-    
-    if n_samples < n_clusters * 2:
-        raise ValueError(f"Need at least {n_clusters * 2} samples, got {n_samples}")
-    
-    # Step 1: Compute distance matrix
+
+    # Step 1: Compute distance matrix (before the sample-count guard: the
+    # auto-k selection below needs it and must resolve 'auto' to an int
+    # before the guard compares against it)
     X = df.values.astype(float)
     dist_matrix = _compute_distance_matrix(X, metric=distance_metric)
+
+    # Step 1b: Calinski-Harabasz k selection when n_clusters == 'auto'
+    # (Gao 2026 protocol: scan k on PCoA coordinates, pick the maximum CH).
+    k_selection = None
+    if isinstance(n_clusters, str) and n_clusters.lower() in ("auto", "ch"):
+        from sklearn.metrics import calinski_harabasz_score
+        k_max = min(6, max(2, n_samples // 4))
+        scan = []
+        best = None
+        for k in range(2, k_max + 1):
+            try:
+                lb, _med, _sil, _fb = _pam_clustering(
+                    dist_matrix, k, random_state=random_state,
+                    max_iter=max_iter)
+                if len(np.unique(lb)) < 2:
+                    continue
+                coords_k, _eig = _pcoa(
+                    dist_matrix, n_components=min(10, n_samples - 1))
+                ch = float(calinski_harabasz_score(coords_k, lb))
+                scan.append({"k": k, "calinski_harabasz": round(ch, 2)})
+                if best is None or ch > best[1]:
+                    best = (k, ch)
+            except Exception:
+                continue
+        if best is None:
+            raise ValueError(
+                "n_clusters='auto' found no valid k in 2.."
+                f"{k_max}; pass an explicit n_clusters")
+        k_selection = {"selected_k": best[0],
+                       "calinski_harabasz": round(best[1], 2),
+                       "scan": scan,
+                       "rule": "max Calinski-Harabasz on PCoA coordinates"}
+        n_clusters = best[0]
+
+    # built after clustering; initialized here because the stats block
+    # below references it
+    assignment_protocol = None
+
+    if n_samples < n_clusters * 2:
+        raise ValueError(f"Need at least {n_clusters * 2} samples, got {n_samples}")
 
     # A distance matrix with no variation cannot be clustered into enterotypes.
     # The usual cause is a presence/absence metric (jaccard) on a dense table
@@ -524,9 +565,10 @@ def run_enterotype(
             f"'jaccard'). Use an abundance-weighted metric such as 'braycurtis' or "
             f"'jsd' instead."
         )
-    
+
     # Step 2: Clustering
     used_fallback = False
+    medoids = None
     
     if clustering_method == 'pam':
         try:
@@ -612,9 +654,50 @@ def run_enterotype(
         'variance_explained_pct': var_explained_pct,
         'eigenvalues': eigenvalues[:pcoa_components].tolist()
     }
+    if k_selection is not None:
+        stats_summary['k_selection'] = k_selection
+    if assignment_protocol is not None:
+        stats_summary['assignment_agreement_pct'] = \
+            assignment_protocol['agreement_pct']
     
     # Cluster assignments as Series
     cluster_assignments = pd.Series(labels, index=sample_ids, name='enterotype')
+
+    # Assignment protocol (Gao 2026): new samples join the enterotype whose
+    # MEDOID they are closest to under the clustering metric. The medoids'
+    # genus profiles are the reusable reference; agreement between min-
+    # distance-to-medoid assignment and the PAM labels is the protocol's
+    # own sanity check.
+    try:
+        if method_used == 'pam' and medoids is not None \
+                and len(medoids) == len(np.unique(labels)):
+            medoid_idx = {int(l): int(medoids[l])
+                          for l in np.unique(labels)}
+            assign = dist_matrix[:, list(medoid_idx.values())].argmin(axis=1)
+            key_map = list(medoid_idx.keys())
+            assign_labels = np.array([key_map[a] for a in assign])
+            agreement = float((assign_labels == labels).mean())
+            profiles = {}
+            for l, mi in medoid_idx.items():
+                prof = df.iloc[mi].sort_values(ascending=False)
+                profiles[f"enterotype_{l + 1}"] = {
+                    "medoid_sample": str(df.index[mi]),
+                    "top_features": {str(f): round(float(v), 4)
+                                     for f, v in prof.head(30).items()},
+                }
+            assignment_protocol = {
+                "rule": (f"assign a new sample to the enterotype whose "
+                         f"medoid it is closest to under "
+                         f"'{distance_metric}' distance"),
+                "medoids": profiles,
+                "agreement_pct": round(100 * agreement, 1),
+                "note": ("agreement compares min-distance-to-medoid "
+                         "assignment with the clustering labels; a low "
+                         "value means the medoid rule alone does not "
+                         "reproduce the partition"),
+            }
+    except Exception:
+        assignment_protocol = None
 
     # The frontend renders Plotly figures ({data, layout}); the raw spec below
     # never drew anything (clicks looked like "no response"). Emit a real
@@ -655,8 +738,39 @@ def run_enterotype(
         'cluster_assignments': cluster_assignments,
         'distance_matrix': dist_matrix,
         'pcoa_coords': pcoa_coords,
-        'composition': composition
+        'composition': composition,
+        'assignment_protocol': assignment_protocol
     }
+
+
+def _compute_jsd(X: np.ndarray) -> np.ndarray:
+    """Jensen-Shannon distance (sqrt of JSD) between relative-abundance
+    profiles (Gao 2026 enterotype protocol metric). Rows are normalized to
+    sum 1; the distance is symmetric, bounded [0, 1], and well defined when
+    both profiles share no feature.
+    """
+    X = np.asarray(X, dtype=float)
+    X = np.maximum(X, 0)
+    row_sums = X.sum(axis=1, keepdims=True)
+    ok = (row_sums[:, 0] > 0)
+    P = np.divide(X, row_sums, out=np.zeros_like(X),
+                  where=row_sums > 0)
+    logP = np.log(np.maximum(P, 1e-300))
+    n = P.shape[0]
+    dist = np.zeros((n, n))
+    for i in range(n):
+        if not ok[i]:
+            continue
+        p, logp = P[i], logP[i]
+        q, logq = P[i + 1:], logP[i + 1:]
+        m = 0.5 * (p + q)
+        logm = np.log(np.maximum(m, 1e-300))
+        kl_pm = np.sum(np.where(p > 0, p * (logp - logm), 0.0), axis=-1)
+        kl_qm = np.sum(np.where(q > 0, q * (logq - logm), 0.0), axis=-1)
+        jsd = 0.5 * kl_pm + 0.5 * kl_qm
+        dist[i, i + 1:] = np.sqrt(np.clip(jsd, 0, 1))
+    dist = dist + dist.T
+    return dist
 
 
 def _get_cluster_colors(n: int) -> list:

@@ -17,9 +17,26 @@ import json
 import logging
 import time
 import os
+from contextvars import ContextVar
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+# ───────────────────────────────────────────────────────────────
+# User attribution for billing (round 12)
+# ───────────────────────────────────────────────────────────────
+
+#: best-effort request-scoped username; agent routes set it around any
+#: handler that can trigger LLM calls so llm_usage.jsonl can bill per user.
+_llm_user_var: ContextVar[Optional[str]] = ContextVar("llm_user", default=None)
+
+
+def set_llm_user(username: Optional[str]):
+    return _llm_user_var.set(username)
+
+
+def reset_llm_user(token) -> None:
+    _llm_user_var.reset(token)
 
 # ───────────────────────────────────────────────────────────────
 # Usage aggregation + prompt guard (round 11, MetaboT borrow #4)
@@ -112,6 +129,34 @@ def clip_prompt_text(text: str, max_chars: int = _PROMPT_MAX_CHARS) -> tuple:
     return clipped, True
 
 
+def get_usage_records(months: int = 3) -> List[Dict[str, Any]]:
+    """Raw llm_usage.jsonl records from the last ``months`` months (for the
+    admin billing endpoint). Bad lines are skipped, never raised.
+    """
+    import os
+    cutoff = time.strftime("%Y-%m", time.localtime(
+        time.time() - months * 31 * 86400))
+    records: List[Dict[str, Any]] = []
+    try:
+        from app.config import settings
+        path = os.path.join(getattr(settings, "LOG_DIR", "/app/logs"),
+                            "llm_usage.jsonl")
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if str(rec.get("ts", ""))[:7] >= cutoff:
+                    records.append(rec)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("llm usage record read failed: %s", e)
+    return records
+
+
 # ───────────────────────────────────────────────────────────────
 # LLM Client
 # ───────────────────────────────────────────────────────────────
@@ -122,11 +167,14 @@ def _log_llm_usage(provider: str, model: str, usage: dict, elapsed: float,
 
     Written to ``<LOG_DIR>/llm_usage.jsonl`` (a docker volume, so records
     survive restarts). Never raises: metering must not break the call.
+    ``user_id`` is the request-scoped attribution (see set_llm_user) when the
+    caller is an authenticated route, else omitted.
     """
     import os
     record = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "provider": provider, "model": model, "tag": tag,
+        "user_id": _llm_user_var.get(),
         "elapsed_s": round(elapsed, 2),
         "prompt_tokens": usage.get("prompt_tokens"),
         "completion_tokens": usage.get("completion_tokens"),

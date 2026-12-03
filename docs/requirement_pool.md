@@ -2,7 +2,7 @@
 
 > 核心资产，持续追加。条目去重后登记；状态机：待评审 → 待开发 → 开发中 → 已上线。
 > 两个来源：① 文献驱动（工作流 B/C，下方主表）；② 用户反馈缺口（工作流 A，文末自动聚合区）。
-> 最近更新：2026-12-03（第 11 轮：MetaboT P2 两项上线；第 10 轮 P1 两项上线）。
+> 最近更新：2026-12-03（第 12 轮：P1 三模块上线 + mimosa2 评估完成）。
 
 ## 文献驱动缺口（主表）
 
@@ -12,10 +12,10 @@
 | dysbiosis_index (MD-index) | Gao 2026 Nat Commun (10.1038/s41467-026-74917-w) | 微生物组 | 丰度表 + 分组列 | 每样本失调指数 + 组间比较 | 无（纯 Python） | S | **P0** | ✅ 已上线（第 2 轮；含参考组名自动识别） |
 | opls_da | Gao 2026 Nat Commun（代谢组事实标准） | 代谢组 | 代谢表 + 分组列 | VIP/载荷 + 得分图 + 三条件标志物列表 | R ropls（或 Python 近似需标注） | M | **P0** | ✅ 已上线（第 3 轮；容器无 ropls → 纯 Python NIPALS 实现，provenance 已披露） |
 | gbdt_interaction | Zhang 2026 Microbiome | 跨组学 | 两层丰度表 | 交互贡献方差分解（gut-only/oral-only/interaction + CI） | sklearn（扩 cross_omics_gbdt） | M | P1 | ✅ 已上线（第 5 轮；折内乘积交互 + Spearman 对预筛 + 训练折中心化 + 置换重要性分组分解 + 单侧 R²>0 t 检验；gut×oral→代谢组 与 microbiome×metabolome→表型 双路径） |
-| metabolite_class_enrichment | Zhang 2026 Microbiome | 代谢组 | 显著代谢物列表 + HMDB 注释 | 类别富集表（超几何+fold enrichment） | 自定义 + HMDB 注释表 | S | P1 | 待评审 |
-| differential_prevalence | Pelto 2026 (arXiv:2602.05938) | 微生物组 | 特征表 + 分组列 | 患病率差后验估计 + 区间 | R DiPPER（Bioc devel） | M | P1 | 待评审 |
-| mimosa2 | Noecker 2022 Bioinformatics (PMC8896604) | 微生物组×代谢组 | 特征表(+KEGG 注释) + 代谢表 | 微生物支配代谢物 + 物种贡献者 | R MIMOSA2 + AGORA/KEGG 参考库 | L | P1 | 待评审 |
-| enterotype JSD 增强 | Gao 2026 Nat Commun | 微生物组 | 丰度表 | JSD 距离 + CH 选 k + 新样本指派 | 扩 enterotype 模块 | S | P1 | 待评审 |
+| metabolite_class_enrichment | Zhang 2026 Microbiome | 代谢组 | 代谢表 + 元数据（或预计算显著列表） | 类别富集表（超几何+BH-FDR+fold，覆盖率披露） | 无（规则+字典注释 v1，用户 annotation 可覆盖） | S | P1 | ✅ 已上线（第 12 轮，平台第 62 模块；分类器对齐实测 p=1/C(15,5)） |
+| differential_prevalence | Pelto 2026 (arXiv:2602.05938) | 微生物组 | 特征表 + 分组列 | 患病率差后验（beta-binomial Jeffreys + MC 95% CrI + BH-FDR） | 无（纯 Python，DiPPER-style 披露非 R 包） | M | P1 | ✅ 已上线（第 12 轮，平台第 63 模块） |
+| mimosa2 | Noecker 2022 Bioinformatics (PMC8896604) | 微生物组×代谢组 | 特征表(+KEGG 注释) + 代谢表 | 微生物支配代谢物 + 物种贡献者 | R MIMOSA2 + AGORA/KEGG 参考库 | L | P1 | 🟡 评估完成（第 12 轮）：MIMOSA2 核心是"群落代谢能力模型（AGORA/KEGG 基因组尺度模型）→ CMP 代谢物贡献打分"，**参考库分发是硬前置**——AGORA2（~7,800 菌株 GSM，许可需逐菌株核对）或 KEGG 模型（非商业许可限制），容器需另装 cobrar/R 环境；纯 Python 复现（分数规划）为 L 量级。建议维持 P1 但排在 metabolite_class_enrichment/differential_prevalence 之后，先行项：①确认部署许可路线（AGORA2 vs KEGG vs 自带精简库）②或降级做"ko 丰度→通路贡献"近似版（M，复用现有 functional_prediction 的 KEGG 映射）。**维持待评审，动工前需用户确认参考库路线** |
+| enterotype JSD 增强 | Gao 2026 Nat Commun | 微生物组 | 丰度表 | JSD 距离（对齐 scipy 精确）+ n_clusters="auto" CH 扫描 + medoid 指派协议（agreement 披露） | 扩 enterotype 模块 | S | P1 | ✅ 已上线（第 12 轮） |
 | envfit 投影 | Zhang 2026 Microbiome | 可视化 | 排序结果 + 外部变量 | PCA/PCoA 向量叠加 | R vegan::envfit | S | P2 | 待评审 |
 | power_analysis | Gao 2026 Nat Commun（RCT 设计教学） | 通用 | 效应量/α/β | 样本量估算 | statsmodels | S | P2 | 待评审 |
 | maaslin3 prevalence 呈现增强 | Nickols 2026 Nat Methods (10.1038/s41592-025-02923-9) | 微生物组 | 现有 maaslin3 输出 | abundance/prevalence 拆分呈现 + contrast 参数 | 已有 R maaslin3 | S | P2 | 待评审 |

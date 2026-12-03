@@ -933,6 +933,47 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         depends_on=[],
     ),
 
+    "metabolite_class_enrichment": ModuleSpec(
+        name="metabolite_class_enrichment",
+        description="Chemical-class over-representation among significant metabolites: hypergeometric test + BH-FDR + fold enrichment against the experiment's detected universe, classes from rule-based + curated annotation of chemical names (HMDB-superclass vocabulary), annotation coverage always disclosed",
+        category="marker",
+        input_requirements={"metabolome": "required", "metadata": "required"},
+        parameters={
+            "group_column": {"type": "string", "required": True},
+            "reference_group": {"type": "string", "default": None},
+            "pvalue_threshold": {"type": "float", "default": 0.05},
+            "fc_threshold": {"type": "float", "default": 1.5},
+            "significant_features": {"type": "list", "default": None,
+                                     "description": "precomputed significant metabolite names; an internal log1p+Welch differential test runs when omitted"},
+            "annotation": {"type": "dict", "default": None,
+                           "description": "feature name -> class override mapping (e.g. curated HMDB)"},
+        },
+        output_spec={"enrichment_table": "per-class k/M/fold/p/q rows",
+                     "annotation_coverage": "mapped/total disclosure",
+                     "plot_data": "plotly",
+                     "provenance": "mandatory implementation disclosure"},
+        constraints=["Class annotation is rule-based v1 on chemical names (not HMDB-ID lookup)",
+                    "Enrichment runs on the classifiable subset; unmapped features are listed, never hidden"],
+    ),
+
+    "differential_prevalence": ModuleSpec(
+        name="differential_prevalence",
+        description="Group difference in feature PREVALENCE (detected vs not-detected): conjugate beta-binomial posterior (Jeffreys prior) per group, Monte-Carlo posterior of the between-group difference with median/95% CrI and BH-FDR; DiPPER-style pure-Python implementation",
+        category="marker",
+        input_requirements={"data": "required", "metadata": "required"},
+        parameters={
+            "group_column": {"type": "string", "required": True},
+            "presence_threshold": {"type": "float", "default": 0.0,
+                                   "description": "abundance above this counts as detected"},
+            "fdr_alpha": {"type": "float", "default": 0.05},
+        },
+        output_spec={"table": "per-feature prevalence/diff/CrI/q rows",
+                     "statistics": "summary", "plot_data": "plotly",
+                     "provenance": "mandatory implementation disclosure"},
+        constraints=["Exactly two group levels (v1)",
+                    "No covariate adjustment or random effects (v1) -- NOT the R DiPPER package"],
+    ),
+
     "dysbiosis_index": ModuleSpec(
         name="dysbiosis_index",
         description="Microbial Dysbiosis index (MD-index): screens case-enriched vs case-depleted features (Mann-Whitney), then computes per-sample log ratio of enriched to depleted relative abundance",
