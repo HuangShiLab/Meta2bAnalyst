@@ -146,7 +146,7 @@ cd frontend && npm run lint && npm run build
 
 ## 7. 论文叙事素材（写 manuscript 可用）
 
-- 59 模块 × 关键词路由 × paper2agent 闭环；Zhang 2026 13 章节→7 步自动串联+真实执行
+- 61 模块 × 关键词路由 × paper2agent 闭环；Zhang 2026 13 章节→7 步自动串联+真实执行
 - CI 回归 5 篇论文 fixtures（huang2021/lloydprice2019/zhou2019/shibl2025/zhang2026）
 - unmatched_analyses → 用户需求池的反馈飞轮（工作流 A）是差异化卖点
 - 中介分析非因果披露、opls_da 自研实现 provenance——方法学严谨性叙事
