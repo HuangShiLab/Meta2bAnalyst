@@ -22,6 +22,97 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 # ───────────────────────────────────────────────────────────────
+# Usage aggregation + prompt guard (round 11, MetaboT borrow #4)
+# ───────────────────────────────────────────────────────────────
+
+#: mtime-cached aggregate of llm_usage.jsonl so request paths can quote real
+#: measured averages without re-reading the file on every call.
+_USAGE_CACHE: Dict[str, Any] = {"mtime": None, "summary": None}
+
+
+def get_usage_summary() -> Dict[str, Any]:
+    """Aggregate the llm_usage.jsonl metering log (mtime-cached).
+
+    Returns ``{"total_calls", "total_tokens", "by_tag": {tag: {calls,
+    total_tokens, avg_tokens, avg_elapsed_s}}, "updated"}``. An empty or
+    missing log yields zeroed counters, never an error.
+    """
+    import os
+    try:
+        from app.config import settings
+        path = os.path.join(getattr(settings, "LOG_DIR", "/app/logs"),
+                            "llm_usage.jsonl")
+        mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    except Exception:  # noqa: BLE001
+        path, mtime = None, None
+    if path is None or mtime is None:
+        return {"total_calls": 0, "total_tokens": 0, "by_tag": {}, "updated": None}
+    if _USAGE_CACHE["mtime"] == mtime and _USAGE_CACHE["summary"]:
+        return _USAGE_CACHE["summary"]
+
+    by_tag: Dict[str, Dict[str, float]] = {}
+    total_calls = 0
+    total_tokens = 0
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                total_calls += 1
+                total_tokens += rec.get("total_tokens") or 0
+                tag = rec.get("tag") or "(untagged)"
+                agg = by_tag.setdefault(
+                    tag, {"calls": 0, "total_tokens": 0.0, "elapsed_s": 0.0})
+                agg["calls"] += 1
+                agg["total_tokens"] += rec.get("total_tokens") or 0
+                agg["elapsed_s"] += rec.get("elapsed_s") or 0
+    except Exception as e:  # noqa: BLE001
+        logger.warning("llm usage aggregation failed: %s", e)
+        return {"total_calls": 0, "total_tokens": 0, "by_tag": {}, "updated": None}
+
+    for agg in by_tag.values():
+        calls = max(agg["calls"], 1)
+        agg["avg_tokens"] = round(agg["total_tokens"] / calls)
+        agg["avg_elapsed_s"] = round(agg["elapsed_s"] / calls, 1)
+    summary = {
+        "total_calls": total_calls,
+        "total_tokens": total_tokens,
+        "by_tag": by_tag,
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mtime)),
+    }
+    _USAGE_CACHE["mtime"] = mtime
+    _USAGE_CACHE["summary"] = summary
+    return summary
+
+
+#: prompt-size guard (MetaboT's >6000-token rule): keep the serialized
+#: results well inside the model context and hand the tail back as a note.
+_PROMPT_MAX_CHARS = 24_000  # ~6k tokens
+
+
+def clip_prompt_text(text: str, max_chars: int = _PROMPT_MAX_CHARS) -> tuple:
+    """Clip an over-long prompt, keeping head and tail, with a disclosure
+    note. Returns ``(text, clipped)``.
+    """
+    if not isinstance(text, str) or len(text) <= max_chars:
+        return text, False
+    keep = max_chars // 2
+    dropped = len(text) - 2 * keep
+    clipped = (
+        text[:keep]
+        + "\n\n[... TRUNCATED %d characters to fit the model context; the "
+          "complete data remains available in the platform results ...]\n\n"
+        + text[-keep:]
+    )
+    return clipped, True
+
+
+# ───────────────────────────────────────────────────────────────
 # LLM Client
 # ───────────────────────────────────────────────────────────────
 
@@ -297,6 +388,7 @@ class KimiLLMClient:
             )
 
         user_prompt = "\n\n".join(sections)
+        user_prompt, _clipped = clip_prompt_text(user_prompt)
 
         try:
             content = self.chat(system_prompt, user_prompt, max_tokens=6000,

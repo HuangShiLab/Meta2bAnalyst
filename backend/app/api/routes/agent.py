@@ -432,8 +432,37 @@ async def plan_from_paper(
         "unmatched_analyses": result["unmatched_analyses"],
         "source": source,
         "confirmed": False,
+        "llm_cost_estimate": _llm_cost_estimate(),
         "next_step": "Review the plan; POST /agent/execute with this plan to run it.",
     }
+
+
+def _llm_cost_estimate() -> Dict[str, Any]:
+    """Measured-average cost of the OPTIONAL LLM stages that may follow plan
+    confirmation (round 11, MetaboT borrow #4). Execution itself is
+    deterministic and costs zero LLM calls; the numbers come from the
+    platform's own metering log so users decide with real data.
+    """
+    from app.services.llm_client import get_usage_summary
+    usage = get_usage_summary()
+    by_tag = usage.get("by_tag") or {}
+
+    def _avg(tag: str) -> Optional[int]:
+        agg = by_tag.get(tag)
+        if not agg or not agg.get("calls"):
+            return None
+        return int(agg["avg_tokens"])
+
+    estimate: Dict[str, Any] = {
+        "execute": 0,
+        "report_polish_per_call": _avg("write_paper_polish"),
+        "interpretation_per_call": _avg("interpret_narrative"),
+        "note": ("Plan execution itself uses zero LLM calls; report polishing "
+                 "and narrative interpretation are optional stages priced "
+                 "from measured averages in llm_usage.jsonl"),
+        "measured_from_n_calls": usage.get("total_calls", 0),
+    }
+    return estimate
 
 
 # ───────────────────────────────────────────────────────────────

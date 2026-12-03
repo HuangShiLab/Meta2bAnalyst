@@ -1089,6 +1089,8 @@ class PaperWriter:
             f"title: {rs.get('title', ctx.get('study_name', ''))}\n"
             f"journal target: {ctx.get('journal_target', 'general microbiome journal')}"
         )
+        from app.services.llm_client import clip_prompt_text
+        user_prompt, _clipped = clip_prompt_text(user_prompt)
         try:
             content = client.chat(system_prompt, user_prompt, max_tokens=8000, timeout=180,
                                   tag="write_paper_polish")
