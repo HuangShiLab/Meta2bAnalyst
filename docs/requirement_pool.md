@@ -2,7 +2,7 @@
 
 > 核心资产，持续追加。条目去重后登记；状态机：待评审 → 待开发 → 开发中 → 已上线。
 > 两个来源：① 文献驱动（工作流 B/C，下方主表）；② 用户反馈缺口（工作流 A，文末自动聚合区）。
-> 最近更新：2026-12-03（第 10 轮：新增"平台工程借鉴"区，源自 MetaboT 精读）。
+> 最近更新：2026-12-03（第 11 轮：MetaboT P2 两项上线；第 10 轮 P1 两项上线）。
 
 ## 文献驱动缺口（主表）
 
@@ -34,8 +34,8 @@
 |---|---|---|---|---|
 | 规划准确率基准（50 条中英文查询 × 参考计划，三档复杂度，自动评分，按模型分列） | scripts/planner_benchmark.py；首跑 F1=0.709 暴露 8 类缺陷 → 修复后 rule/production 双 **1.000**（46/46 + 拒答 4/4）；缺陷锁定 18 例 guard 测试 | M | **P1** | ✅ 已上线（第 10 轮；llm-only 单模型对比数据见 docs/planner_benchmark/） |
 | 实体解析层（列名/分组水平/特征 ID：精确→归一化→模糊三级 + param_correction 溯源） | app/agent/entity_resolver.py 五级瀑布 + 歧义拒判 + dtype 约束；correction kind 细化溯源；顺带修复 causal reference_level 别名吞噬缺陷 | S-M | **P1** | ✅ 已上线（第 10 轮，21 测试） |
-| 一步修复循环（失败步骤带错误上下文重解析一次，再失败诚实披露"数据真缺"） | failed_steps 目前只报错不重试 | S | P2 | 待评审 |
-| 确认前成本预估（paper2agent 确认步骤显示预估 token/费用）+ 大结果 token 护栏 | llm_usage.jsonl 计量已上线（第 9 轮），未触达用户界面 | S | P2 | 待评审（与计费方案联动，等用户拍板） |
+| 一步修复循环（失败步骤带错误上下文重解析一次，再失败诚实披露"数据真缺"） | 白名单修复（reference/site + 协变量过滤）+ repair 披露；分组/结局列保持诚实失败（Zhou 回归锁定） | S | P2 | ✅ 已上线（第 11 轮，8 测试） |
+| 确认前成本预估（paper2agent 确认步骤显示预估 token/费用）+ 大结果 token 护栏 | plan-from-paper 响应含 llm_cost_estimate（实测均值）；interpret/润色接 24k 字符护栏 | S | P2 | ✅ 已上线（第 11 轮） |
 | 代谢物实体落地（HMDB/KEGG ID 解析供解释层接地） | 解释层现为 KB 规则文本 | L | P3 | 待评审（与 metabolite_class_enrichment 共用 HMDB 注释表） |
 | 发布纪律（评估版本 tag 归档 + 可复用基准 + 无 key 演示模式） | 论文/发布阶段执行 | S | P3 | 流程备忘 |
 
