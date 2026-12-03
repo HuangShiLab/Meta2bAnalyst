@@ -177,7 +177,7 @@ def main():
 
     # plan LLM fallback on a query the rule engine cannot map
     s, pl = call("POST", "/agent/plan",
-                 {"query": "把我的菌群和代谢物数据放在一起看看微生物怎么影响血浆代谢物的",
+                 {"query": "计算群落组装过程的零模型检验",
                   "use_llm": True}, timeout=240)
     mods_pl = [st.get("module") for st in pl.get("steps", [])]
     check("B4 planner LLM fallback（rule 无法映射时）",

@@ -466,3 +466,54 @@
 - 基准原始结果归档 `docs/planner_benchmark/{rule,production}_final.json`。
 - 计费侧产出：llm-only 全量跑的 token 消耗入 llm_usage.jsonl
   （tag=planner_fallback），可得单模型规划成本锚点。
+
+## 第 11 轮（2026-12-03）：MetaboT P2 落地——一步修复循环 + 确认前成本预估/token 护栏 + 全面验证
+
+### ① 一步修复循环（构造错误 vs 数据缺失，executor）
+
+- 步骤因**命名错误**死亡时（"column 'X' not found"），确定性修复一次：
+  错误文本点名的参数 → 回退模块自身默认（`repair_drop`）或从列表参数中
+  剔除（`repair_filter`），以 `param_repairs` 披露（与 param_corrections
+  同构，SSE 可见）。再失败 → 诚实失败 + `repair_note`："数据限制而非
+  命名问题"（MetaboT 的构造错误/数据缺失区分）。
+- **白名单语义**（与第 8 轮 paper 计划诚实失败语义调和）：仅
+  `reference_group/case_group/site_a/site_b` + 协变量列表成员可修——
+  回退默认不改变科学问题；**分组/结局/处理列不修**（丢弃即悄悄改题，
+  Zhou2019 回归测试锁定）。数据缺失/统计前提错误不修。
+- 基础设施：`_execute_step(kwargs_override=...)`（修复重跑仍重接数据
+  线）+ `_step_norm_kwargs` 规范化参数快照（并发安全：局部 override）。
+- 测试：test_repair_loop.py 8 例（修复成功/列表过滤/白名单外不修/
+  数据缺失不修/修复再败披露/无实体不盲试）。
+
+### ② 确认前成本预估 + prompt token 护栏
+
+- `llm_client.get_usage_summary()`：mtime 缓存聚合 llm_usage.jsonl，
+  按 tag 出均值（calls/total/avg_tokens/avg_elapsed）。
+- **paper2agent 确认响应新增 `llm_cost_estimate`**：execute=0（执行零
+  LLM）+ 润色/解读按实测均值估算，用户确认前可见（计费 UI 数据基础）。
+- `clip_prompt_text()`（24k 字符 ≈ 6k tokens，保头尾 + 披露注）接入
+  interpret_narrative 与 write_paper 润色两处（MetaboT 的 >6000 token
+  护栏对应物）。
+
+### ③ 验证中修出的次生问题
+
+1. functional 巡检 A1 期望 60→**61**（脚本滞后，非缺陷）。
+2. paper2agent live B4：其旧查询是 open-ended 短语且不带 session——
+   第 8 轮的"无数据开放请求"拒答**此前一直被 LLM 兜底悄悄覆盖**，
+   data_blocker 上线后正确执行；B4 改用真 unmappable 查询
+   （零模型群落组装检验）测兜底本体 → 9/9。
+3. glm-4.7 偶发空响应（1,564 tokens 全耗尽、content 空）：budget 升级
+   重试 + 诚实澄清兜底，行为符合设计（非缺陷，记录在案）。
+
+### ④ 全面验证栈（全部通过）
+
+| 项 | 结果 |
+|---|---|
+| 全量回归 | **655 passed** / 1 已知 Redis LRU 环境项 / 1 skipped（3:53） |
+| 61 模块执行矩阵 | 59 complete + 2 已知 fixture 上下文错误（=第 7 轮基线） |
+| agent_functional_check | 16/16 |
+| agent_endpoints_check | 11/11 |
+| 样例数据验收 | 10/10 |
+| paper2agent live（glm-4.7） | 9/9 |
+| 规划基准 production 复跑 | 46/46 F1=1.000 + 拒答 4/4 |
+| 前端 build | ✓ 6.29s |
