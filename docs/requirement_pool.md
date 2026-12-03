@@ -2,7 +2,7 @@
 
 > 核心资产，持续追加。条目去重后登记；状态机：待评审 → 待开发 → 开发中 → 已上线。
 > 两个来源：① 文献驱动（工作流 B/C，下方主表）；② 用户反馈缺口（工作流 A，文末自动聚合区）。
-> 最近更新：2026-11-29（第 5 轮）。
+> 最近更新：2026-12-03（第 10 轮：新增"平台工程借鉴"区，源自 MetaboT 精读）。
 
 ## 文献驱动缺口（主表）
 
@@ -22,6 +22,22 @@
 | SNM 批次校正（代理变量法） | 用户反馈（2026-11-28，工作流 A） | 微生物组 | 特征表 + 元数据（批次+生物协变量） | 联合似然代理变量归一化后的矩阵 | R snm 或 Python 复现 | M | P2 | 待评审（与 batch_correction 的 ComBat/ComBat_seq 方法学互补：SNM 联合建模未知混杂） |
 | causal_effect（因果效应估计，双后端） | CausalPFN (Balazadeh et al., NeurIPS 2025) + MSM/IPTW 传统路线 | 跨组学 | treatment/分组 + 结局 + 协变量（纵向可加 subject/time） | ATE + 区间 + 平衡诊断 + 权重诊断 + 因果假设披露 | statsmodels IPTW（零新依赖）；CausalPFN（PyTorch 权重）待评估 | M→L | P2 | 🟡 IPTW backend 已上线（第 7 轮，平台第 61 模块：稳定化 IPTW + 截断披露 + subject 聚类 sandwich SE + Love plot/PS 重叠诊断）；CausalPFN backend 待 PyTorch+许可评估 |
 | data_validator 增强：低丰度/IQR 过滤单列 | Gao 2026 Nat Commun（方法第 1 节） | 微生物组 | 特征表 + 元数据 | 独立的 pre-filter 报告步骤（过滤前后维度/丰度留存率披露） | 无（纯 Python） | S | P2 | 待评审（并入 data_validator 增强，不建独立模块——用户确认 2026-12-01） |
+
+## 平台工程借鉴（非统计模块，源自 MetaboT 精读 2026-12-03）
+
+> 来源：Bekbergenova et al., J Cheminformatics 18:146 (2026)，LLM 多智能体代谢组 KG 问答平台
+> （83.67% vs 单次直问 8.16%；详见 docs/literature_pool/bekbergenova2026_metabot_jcheminf.md）。
+> 借模式不借架构：其多智能体每问 5–8 次调用（≈22k tokens/$0.06），
+> 我们单次调用 + 确定性校验成本约 1/10，维持现有架构。
+
+| 借鉴项 | 现状/差距 | 开发量 | 优先级 | 状态 |
+|---|---|---|---|---|
+| 规划准确率基准（50 条中英文查询 × 参考计划，三档复杂度，自动评分，按模型分列） | 有执行矩阵（60 模块）与样例验收（10 数据集），缺规划器准确率量化；同时服务多模型选型与计费分层 | M | **P1** | 待评审 |
+| 实体解析层（列名/分组水平/特征 ID：精确→归一化→模糊三级 + param_correction 溯源） | 已有 _COLUMN_SYNONYMS 吸附 + numeric_fallback（第 8 轮，仅数值结局列）；MetaboT 证实幻觉标识符是头号失败模式（96%） | S-M | **P1** | 待评审 |
+| 一步修复循环（失败步骤带错误上下文重解析一次，再失败诚实披露"数据真缺"） | failed_steps 目前只报错不重试 | S | P2 | 待评审 |
+| 确认前成本预估（paper2agent 确认步骤显示预估 token/费用）+ 大结果 token 护栏 | llm_usage.jsonl 计量已上线（第 9 轮），未触达用户界面 | S | P2 | 待评审（与计费方案联动，等用户拍板） |
+| 代谢物实体落地（HMDB/KEGG ID 解析供解释层接地） | 解释层现为 KB 规则文本 | L | P3 | 待评审（与 metabolite_class_enrichment 共用 HMDB 注释表） |
+| 发布纪律（评估版本 tag 归档 + 可复用基准 + 无 key 演示模式） | 论文/发布阶段执行 | S | P3 | 流程备忘 |
 
 ## 覆盖确认（不进需求池，仅 method_review.md 标注）
 
