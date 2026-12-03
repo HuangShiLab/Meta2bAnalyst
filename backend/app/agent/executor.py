@@ -24,6 +24,9 @@ from collections import defaultdict, deque
 import pandas as pd
 
 from app.agent.module_registry import get_module_spec, ModuleSpec
+from app.agent.entity_resolver import (
+    _norm_key, resolve_column, resolve_group_level,
+)
 from app.agent.planner import ExecutionPlan, PlanStep
 from app.services.normalization import run_normalization
 from app.services.outlier_detection import run_outlier_detection
@@ -578,14 +581,21 @@ def _get_module_function(module_name: str) -> Callable:
                 "fixed_effects": fixed_effects,
             }
 
-        def _run_volcano(df, metadata_df, **kw):
-            """Volcano plot view over microbiome marker discovery.
+        def _run_volcano(df=None, df2=None, metadata_df=None, **kw):
+            """Volcano plot view over marker discovery (either omics layer).
 
-            A volcano plot is a visualisation of a differential test, so this
-            runs the CLR + Wilcoxon marker discovery and surfaces its volcano
-            figure as the primary output.
+            A volcano plot is a visualisation of a differential test: run the
+            matching marker discovery -- metabolome when that is the session's
+            only feature layer or params.data_type says so -- and surface its
+            volcano figure as the primary output.
             """
-            result = _run_microbiome_marker(df, metadata_df, **kw)
+            use_metabolome = ((df is None and df2 is not None)
+                              or kw.get("data_type") == "metabolome")
+            if use_metabolome and df2 is not None:
+                result = _run_metabolome_marker(df=None, df2=df2,
+                                                metadata_df=metadata_df, **kw)
+            else:
+                result = _run_microbiome_marker(df, metadata_df, **kw)
             if isinstance(result, dict):
                 plot = result.get("volcano_plot") or result.get("plot_data")
                 out = dict(result)
@@ -960,8 +970,11 @@ def _get_module_function(module_name: str) -> Callable:
                 group_column=kw.get("group_column"),
                 n_components=kw.get("n_components", 2),
             ),
-            "wgcna": lambda df, metadata_df=None, **kw: run_wgcna(
-                df, metadata_df,
+            "wgcna": lambda df=None, df2=None, metadata_df=None, **kw: run_wgcna(
+                # Zhang-2026 semantics: co-expression MODULES live on the
+                # metabolome; the microbiome table is used only when it is
+                # the single feature layer available.
+                (df2 if df2 is not None else df), metadata_df,
                 power=kw.get("power", 6),
                 min_module_size=kw.get("min_module_size", 10),
                 merge_cut_height=kw.get("merge_cut_height", 0.25),
@@ -1171,7 +1184,7 @@ _PARAM_ALIASES: Dict[str, str] = {
 _COLUMN_PARAMS = (
     "group_column", "subject_column", "time_column", "site_column",
     "batch_column", "strata_column", "size_column", "source_column",
-    "target_column", "outcome_column", "outcome",
+    "target_column", "outcome_column", "outcome", "treatment_column",
 )
 
 #: synonym sets used when a requested column does not appear in the
@@ -1194,6 +1207,10 @@ _COLUMN_SYNONYMS: Dict[str, tuple] = {
                       "bmi", "age", "severity", "index"),
     "outcome_column": ("phenotype", "outcome", "response", "target", "score",
                        "bmi", "age", "severity", "index"),
+    # causal_effect's treatment assignment; in practice a binary grouping
+    # variable, so it shares the grouping vocabulary
+    "treatment_column": ("group", "treatment", "condition", "disease",
+                         "disease_status", "diagnosis", "phenotype", "status"),
 }
 
 #: parameters whose value is a LIST of metadata column names, mapped to the
@@ -1202,6 +1219,7 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
     "fixed_effects": "group_column",
     "covariates": "group_column",
     "biological_covariates": "group_column",
+    "covariate_columns": "covariate",   # causal_effect confounder set
     "random_effects": "subject_column",
 }
 
@@ -1224,41 +1242,17 @@ _DISTANCE_ALIASES: Dict[str, str] = {
 }
 
 
-def _norm_key(value: Any) -> str:
-    return str(value).strip().lower().replace(" ", "_").replace("-", "_")
-
-
 def _snap_column_name(value: Any, columns: List[str], synonyms: tuple = ()) -> Optional[str]:
     """Resolve a requested column name against actual metadata columns.
 
-    Order: exact -> case/separator-insensitive -> synonym-group match.
-    Returns None when nothing matches (caller leaves the value untouched and
-    the module's own error, now surfaced as a step failure, explains why).
+    Thin wrapper over ``entity_resolver.resolve_column`` (exact ->
+    normalized -> synonym -> token-subset -> difflib fuzzy) kept for the
+    existing call sites and tests. Returns just the column name; callers
+    that need the resolution method for disclosure call ``resolve_column``
+    directly.
     """
-    if not isinstance(value, str) or not columns:
-        return None
-    if value in columns:
-        return value
-    norm_map = {}
-    for c in columns:
-        norm_map.setdefault(_norm_key(c), c)
-    key = _norm_key(value)
-    if key in norm_map:
-        return norm_map[key]
-    synset = {_norm_key(s) for s in synonyms}
-    # Word-overlap fallback: "disease group" / "clinical condition" contain
-    # synonym tokens even though the whole phrase is not in the set.
-    if key in synset or (synset & set(key.split("_"))):
-        # Priority follows the synonym list (strong terms first), not the
-        # metadata column order.
-        colmap = {}
-        for c in columns:
-            colmap.setdefault(_norm_key(c), c)
-        for s in synonyms:
-            hit = colmap.get(_norm_key(s))
-            if hit is not None:
-                return hit
-    return None
+    res = resolve_column(value, columns, synonyms)
+    return res.name if res else None
 
 
 class WorkflowExecutor:
@@ -1314,9 +1308,20 @@ class WorkflowExecutor:
         metadata = self.session_data.get("metadata")
         columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
 
-        # 1. Parameter-name aliases (distance -> distance_metric, ...)
+        # 1. Parameter-name aliases (distance -> distance_metric, ...).
+        #    Schema-aware: when the ALIAS itself is a registered parameter of
+        #    this module, it is canonical here -- e.g. causal_effect's
+        #    reference_level -- and rewriting it to the generic
+        #    reference_group would silently drop the user's intent (the
+        #    service would then reject the unknown reference_group kwarg).
+        module_params: Dict[str, Any] = {}
+        spec = get_module_spec(step.module)
+        if spec is not None and isinstance(spec.parameters, dict):
+            module_params = spec.parameters
         for alias, canon in _PARAM_ALIASES.items():
             if alias in kwargs:
+                if alias in module_params:
+                    continue
                 if canon not in kwargs:
                     kwargs[canon] = kwargs[alias]
                     _record(canon, alias, kwargs[alias], "alias")
@@ -1354,14 +1359,24 @@ class WorkflowExecutor:
                 _record("distance_metric", metric, canon_metric, "metric_spelling")
 
         # 5. Metadata column snapping for every column-naming parameter.
+        #    Entity-resolver cascade (exact -> normalized -> synonym ->
+        #    token-subset -> fuzzy); the resolution method rides along in
+        #    the correction kind so users see HOW a name was rewritten.
         for param in _COLUMN_PARAMS:
             value = kwargs.get(param)
             if not isinstance(value, str) or not columns:
                 continue
-            snapped = _snap_column_name(value, columns, _COLUMN_SYNONYMS.get(param, ()))
-            if snapped and snapped != value:
-                kwargs[param] = snapped
-                _record(param, value, snapped, "column_snap")
+            res = resolve_column(value, columns, _COLUMN_SYNONYMS.get(param, ()))
+            if not res or res.method == "exact" or res.name == value:
+                continue
+            if param in ("target_column", "outcome_column") \
+                    and res.method in ("subset", "fuzzy"):
+                # outcome-style params must stay numeric: leave loose hits
+                # to the dtype-constrained step below rather than snapping
+                # onto a grouping variable here
+                continue
+            kwargs[param] = res.name
+            _record(param, value, res.name, f"column_{res.method}")
 
         # 5b. Same snapping for list-of-columns parameters (fixed_effects, ...),
         # using the synonym set that matches each parameter's modelling role.
@@ -1400,11 +1415,11 @@ class WorkflowExecutor:
                 and isinstance(group_col, str) and group_col in metadata.columns:
             levels = sorted(str(v) for v in metadata[group_col].dropna().unique())
             if isinstance(ref, str) and ref not in levels:
-                norm_levels = {_norm_key(v): v for v in levels}
-                match = norm_levels.get(_norm_key(ref))
-                if match:
-                    kwargs["reference_group"] = match
-                    _record("reference_group", ref, match, "level_snap")
+                res = resolve_group_level(ref, levels)
+                if res and res.method != "exact":
+                    kwargs["reference_group"] = res.name
+                    _record("reference_group", ref, res.name,
+                            f"level_{res.method}")
                 elif step.module in _REFERENCE_MODULES and levels:
                     # The paper's reference label ("baseline", "control") does
                     # not exist in this dataset; fall back to the first sorted
@@ -1438,15 +1453,28 @@ class WorkflowExecutor:
             if snapped and snapped in metadata.columns \
                     and pd.api.types.is_numeric_dtype(metadata[snapped]):
                 kwargs[_param] = snapped
-                _record(_param, _val, snapped, "column_snap")
-            elif numeric_cols:
-                # prefer a role-matching numeric column ("phenotype", "score",
-                # ...) over e.g. the numeric time axis
-                by_role = [c for syn in _COLUMN_SYNONYMS.get(_param, ())
-                           for c in numeric_cols if _norm_key(syn) == _norm_key(c)]
-                chosen = by_role[0] if by_role else numeric_cols[0]
-                kwargs[_param] = chosen
-                _record(_param, _val, chosen, "numeric_fallback")
+                res = resolve_column(_val, columns,
+                                     _COLUMN_SYNONYMS.get(_param, ()))
+                _record(_param, _val, snapped,
+                        f"column_{res.method if res else 'snap'}")
+            elif snapped is None:
+                # nothing snapped anywhere: try a dtype-constrained fuzzy
+                # hit ("age_years" -> Age) before guessing by role -- a
+                # name the user/LLM actually typed beats a heuristic.
+                res = resolve_column(_val, columns,
+                                     _COLUMN_SYNONYMS.get(_param, ()),
+                                     numeric_columns=numeric_cols)
+                if res and res.method in ("subset", "fuzzy"):
+                    kwargs[_param] = res.name
+                    _record(_param, _val, res.name, f"column_{res.method}")
+                elif numeric_cols:
+                    # prefer a role-matching numeric column ("phenotype",
+                    # "score", ...) over e.g. the numeric time axis
+                    by_role = [c for syn in _COLUMN_SYNONYMS.get(_param, ())
+                               for c in numeric_cols if _norm_key(syn) == _norm_key(c)]
+                    chosen = by_role[0] if by_role else numeric_cols[0]
+                    kwargs[_param] = chosen
+                    _record(_param, _val, chosen, "numeric_fallback")
             # no numeric column at all: leave the value, the module's own
             # "column not found" error is the honest outcome
 
