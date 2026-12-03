@@ -32,8 +32,8 @@
 
 | 借鉴项 | 现状/差距 | 开发量 | 优先级 | 状态 |
 |---|---|---|---|---|
-| 规划准确率基准（50 条中英文查询 × 参考计划，三档复杂度，自动评分，按模型分列） | 有执行矩阵（60 模块）与样例验收（10 数据集），缺规划器准确率量化；同时服务多模型选型与计费分层 | M | **P1** | 待评审 |
-| 实体解析层（列名/分组水平/特征 ID：精确→归一化→模糊三级 + param_correction 溯源） | 已有 _COLUMN_SYNONYMS 吸附 + numeric_fallback（第 8 轮，仅数值结局列）；MetaboT 证实幻觉标识符是头号失败模式（96%） | S-M | **P1** | 待评审 |
+| 规划准确率基准（50 条中英文查询 × 参考计划，三档复杂度，自动评分，按模型分列） | scripts/planner_benchmark.py；首跑 F1=0.709 暴露 8 类缺陷 → 修复后 rule/production 双 **1.000**（46/46 + 拒答 4/4）；缺陷锁定 18 例 guard 测试 | M | **P1** | ✅ 已上线（第 10 轮；llm-only 单模型对比数据见 docs/planner_benchmark/） |
+| 实体解析层（列名/分组水平/特征 ID：精确→归一化→模糊三级 + param_correction 溯源） | app/agent/entity_resolver.py 五级瀑布 + 歧义拒判 + dtype 约束；correction kind 细化溯源；顺带修复 causal reference_level 别名吞噬缺陷 | S-M | **P1** | ✅ 已上线（第 10 轮，21 测试） |
 | 一步修复循环（失败步骤带错误上下文重解析一次，再失败诚实披露"数据真缺"） | failed_steps 目前只报错不重试 | S | P2 | 待评审 |
 | 确认前成本预估（paper2agent 确认步骤显示预估 token/费用）+ 大结果 token 护栏 | llm_usage.jsonl 计量已上线（第 9 轮），未触达用户界面 | S | P2 | 待评审（与计费方案联动，等用户拍板） |
 | 代谢物实体落地（HMDB/KEGG ID 解析供解释层接地） | 解释层现为 KB 规则文本 | L | P3 | 待评审（与 metabolite_class_enrichment 共用 HMDB 注释表） |

@@ -401,3 +401,68 @@
   去重（live 捕获曾出现 cross_omics_gbdt×2、normalization×2），依赖
   重接 + 日志披露。
 - 前端 build 冒烟 ✓（5.8s）。
+
+## 第 10 轮（2026-12-03）：MetaboT 借鉴落地——实体解析层 + 规划准确率基准
+
+> 来源：MetaboT（J Cheminformatics 18:146, 2026）精读（docs/literature_pool/
+> bekbergenova2026_metabot_jcheminf.md），用户拍板 P1 两项。
+
+### ① 实体解析层（entity_resolver）
+
+- 新模块 `app/agent/entity_resolver.py`：LLM 计划中的实体（元数据列名/
+  分组水平）**确定性解析**，五级瀑布 exact → normalized（大小写/分隔符）→
+  token-subset（"age_years"→Age，仅通用装饰词后缀）→ role synonyms →
+  difflib fuzzy（≥0.80）。两道安全闸：**歧义拒判**（最佳与次佳差 <0.03 不
+  猜）与 **dtype 约束**（outcome/target 的 fuzzy/subset 只落数值列）。
+- executor 集成：correction kind 细化为 `column_{method}`/`level_{method}`
+  （SSE 溯源可见）；`treatment_column` 纳入列参数级联；`covariate_columns`
+  纳入列名列表吸附。
+- **顺手修掉一个潜伏缺陷**：`_PARAM_ALIASES` 曾把 `reference_level` 全局
+  改写成 `reference_group`——而 causal_effect 的真实参数恰是
+  reference_level（意图被静默丢弃）。别名改写现在 **schema-aware**（别名
+  是本模块注册参数时不动）。
+- 测试：`tests/test_entity_resolver.py` 21 用例（含 causal 端到端
+  reference_level 保持验证）。
+
+### ② 规划准确率基准（scripts/planner_benchmark.py）
+
+- 50 条中英文查询 × 专家参考模块集，低/中/高三档（11/16/19）+ 4 条诚实
+  拒答项；三种模式评分（module-set P/R/F1 + 拒答正确性），规则模式零
+  API 费用。**BENIGN 集合**排除自动注入脚手架（validator/normalization/
+  imputation/report_generator）。
+- 首跑暴露 **8 类规划器缺陷**（F1=0.709），全部修复后：
+
+  | 模式 | recall | precision | F1 | exact | 拒答 | LLM 调用 |
+  |---|---|---|---|---|---|---|
+  | rule（修复前） | 0.830 | 0.679 | 0.709 | 25/47 | 3/3 | 0 |
+  | rule（修复后） | 1.000 | 1.000 | **1.000** | 46/46 | 4/4 | 0 |
+  | production（rule+LLM 兜底） | 1.000 | 1.000 | **1.000** | 46/46 | 4/4 | **0** |
+  | llm-only（glm-4.7 单模型，无会话上下文） | 1.000 | 0.837 | 0.874 | 35/46 | 1/3 | 50（123,107 tokens，均 5.5s） |
+
+  单模型 recall 满分但**过度规划**（"关联"一条拉进 7 个整合方法；heatmap/
+  volcano 无处不在）且为缺数据的会话编造计划（R01/R02）——与 MetaboT 的
+  83.67% vs 8.16% 结论同构：**架构（规则引擎+上下文守卫）胜过单模型**，
+  且本次 production 全程零 LLM 调用。计费锚点：单模型规划 ≈ 2,462
+  tokens/查询。
+
+- 修复的缺陷类（回归锁定在 `tests/test_planner_benchmark_guards.py` 18 例）：
+  1. **命名方法支配**（named-method dominance）：`_SPECIFIC_OVERRIDES`
+     （ancom_bc/maaslin3/aldex2 压过 generic marker；strata 压过 permanova；
+     interaction 压过 plain GBDT；spiec 压过 sparcc；icc 压过 maaslin3；
+     nmds 压过 pcoa；opls 压过 metabolome_marker）+ 模板兄弟步骤裁剪
+     （查询点名具体方法时模板只保留该方法 + validator + preprocessing；
+     泛化意图不触发，保住"差异标记物"双组学模板语义）。
+  2. **auto_analyze 误路由**：点名具体方法的查询被 open-ended 数据推荐
+     管线吞掉（H19）→ open-ended 判定加 `and not detected`。
+  3. **LLM 兜底覆盖数据缺失拒答**（R01/R02）：上下文盲的 LLM 为不存在的
+     表编造计划 → ExecutionPlan 新增 **data_blocker** 标志，数据可用性
+     拒答为最终裁决。
+  4. 中文关键词缺口：`alpha.*多样`、`差异.*代谢物`、`异常样本/异常检测`、
+     `_infer_data_type` 缺 `微生物`（裸词，致 mmvec 等跨组学模块被跳过）。
+  5. spec/ctx 错配：opls_da 标注 microbiome-required（实为代谢组模块，
+     metabolome-only 会话被误剪）；volcano/wgcna 改 data-required。
+  6. executor 分派：wgcna 取 metabolome 表（Zhang 2026 语义：共表达
+     模块在代谢组）；volcano 代谢组会话落 metabolome_marker。
+- 基准原始结果归档 `docs/planner_benchmark/{rule,production}_final.json`。
+- 计费侧产出：llm-only 全量跑的 token 消耗入 llm_usage.jsonl
+  （tag=planner_fallback），可得单模型规划成本锚点。
