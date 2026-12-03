@@ -133,7 +133,7 @@ class TestHuang2021Plan:
 
         # marker reference="Day0" snaps to the real level "DAY0"
         marker = _correction_kinds(by_step, "step6_microbiome_marker")
-        assert ("reference_group", "level_snap", "DAY0") in marker
+        assert ("reference_group", "level_normalized", "DAY0") in marker
 
     @pytest.mark.asyncio
     async def test_permanova_produces_real_statistics(self, huang_like_data, tmp_path, monkeypatch):
@@ -169,7 +169,7 @@ class TestLloydPrice2019Plan:
         _, by_step, _ = await _run("lloydprice2019_ibd", huang_like_data, tmp_path, monkeypatch)
         pcoa = _correction_kinds(by_step, "step5_pcoa")
         # Synonym priority: the disease-status column wins over Timepoint.
-        assert ("group_column", "column_snap", "Group") in pcoa
+        assert ("group_column", "column_synonym", "Group") in pcoa
 
     @pytest.mark.asyncio
     async def test_metabolome_permanova_uses_metabolome_table(self, huang_like_data, tmp_path, monkeypatch):

@@ -601,7 +601,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="volcano",
         description="Volcano plot of differential abundance (effect size vs significance) from marker discovery",
         category="visualization",
-        input_requirements={"microbiome": "required", "metadata": "required"},
+        input_requirements={"data": "required", "metadata": "required"},
         parameters={
             "group_column": {"type": "string", "default": "Visit"},
             "reference_group": {"type": "string", "default": "T4"},
@@ -655,7 +655,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="wgcna",
         description="WGCNA-style co-occurrence module detection with module-trait correlation",
         category="individual_omics",
-        input_requirements={"microbiome": "required", "metadata": "optional"},
+        input_requirements={"data": "required", "metadata": "optional"},
         parameters={
             "power": {"type": "int", "default": 6, "range": [1, 20]},
             "min_module_size": {"type": "int", "default": 10},
@@ -954,7 +954,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="opls_da",
         description="OPLS-DA for two-group supervised discrimination: predictive + Y-orthogonal components, k-fold R2Y/Q2Y, permutation test, VIP and S-plot",
         category="individual_omics",
-        input_requirements={"microbiome": "required", "metadata": "required"},
+        input_requirements={"metabolome": "required", "metadata": "required"},
         parameters={
             "group_column": {"type": "string", "required": True},
             "case_group": {"type": "string", "default": None},

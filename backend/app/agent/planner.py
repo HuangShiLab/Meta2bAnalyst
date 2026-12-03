@@ -53,6 +53,11 @@ class ExecutionPlan:
     # Named methods the platform cannot run (e.g. "DESeq2", "FlashWeave"). When
     # set, clarification is final: the LLM fallback is not asked to substitute.
     unavailable_methods: List[str] = field(default_factory=list)
+    # The session lacks the data the query needs (no feature table, nothing
+    # uploaded, or the only omics layer is ruled out). Final refusal: the LLM
+    # fallback receives no session context, so it would happily fabricate a
+    # plan for tables that do not exist (round-10 benchmark finding R01/R02).
+    data_blocker: bool = False
 
 
 # ───────────────────────────────────────────────────────────────
@@ -479,7 +484,8 @@ MODULE_KEYWORDS = {
     "umap": ["umap", "uniform.*manifold"],
     "permanova": ["permanova", "adonis", "metadata.*effect", "分组.*效应", "置换.*方差", "group.*effect", "treatment.*effect"],
     "anosim": ["anosim", "analysis.*similarities"],
-    "microbiome_alpha": ["alpha.*diversit", "richness", "shannon", "simpson", "pielou", "alpha diversity"],
+    "microbiome_alpha": ["alpha.*diversit", "richness", "shannon", "simpson", "pielou", "alpha diversity",
+                         "alpha.*多样"],
     "metabolome_alpha": ["metabolome.*alpha", "metabolite.*richness"],
     
     # Differential Analysis
@@ -487,7 +493,7 @@ MODULE_KEYWORDS = {
                           # "which taxa are enriched/depleted" is a differential-abundance question
                           "差异菌", "菌.*富集", "富集.*菌", "哪些.*菌", "菌.*(增加|减少|升高|降低|变化)",
                           r"enriched\b.*\b(taxa|bacteri\w*|genera|genus|species|microb\w*)", r"(taxa|bacteri\w*|genera|genus|species|microb\w*)\b.*\b(enriched|depleted)"],
-    "metabolome_marker": ["metabolome.*marker", "metabolome.*differential", "代谢组.*标记", "代谢物.*差异", "differential.*metabolite"],
+    "metabolome_marker": ["metabolome.*marker", "metabolome.*differential", "代谢组.*标记", "代谢物.*差异", "差异.*代谢物", "differential.*metabolite"],
     "maaslin3": ["maaslin", "multivariate.*association", "mixed.*effect", "longitudinal.*analysis", "纵向.*分析", "重复.*测量"],
     
     # Machine Learning
@@ -551,7 +557,7 @@ MODULE_KEYWORDS = {
     # Experimental Design Aware
     "batch_correction": ["batch", "batch.*effect", "批次.*效应"],
     "paired_differential_test": ["paired", "配对", "成对", "paired.*test"],
-    "outlier_detection": ["outlier", "异常值", "离群", "outlier.*detect"],
+    "outlier_detection": ["outlier", "异常值", "离群", "outlier.*detect", "异常样本", "异常检测"],
     "normalization": ["normalize", "normalization", "standardize", "标准化", "归一化"],
 
     # Registered modules that previously had no keywords and so could not be
@@ -731,6 +737,11 @@ def _detect_modules_from_keywords(query: str) -> Tuple[List[Tuple[str, float]], 
     exist in MODULE_REGISTRY (anything else would yield a step the executor
     cannot resolve) and ``unavailable`` holds the names the query asked for that
     are not implemented yet, so the planner can say so out loud.
+
+    Named-method dominance (round-10 benchmark finding): when the query names a
+    SPECIFIC method, the generic sibling it supersedes is dropped -- "用
+    ANCOM-BC 做差异丰度分析" should plan ancom_bc alone, not ancom_bc plus a
+    generic marker run that repeats the same question.
     """
     query_lower = query.lower()
     matched: List[Tuple[str, float]] = []
@@ -748,7 +759,45 @@ def _detect_modules_from_keywords(query: str) -> Tuple[List[Tuple[str, float]], 
         matched.append((module_name, score))
     # Sort by confidence (stable: ties keep MODULE_KEYWORDS declaration order)
     matched.sort(key=lambda x: x[1], reverse=True)
+    det_names = {m for m, _ in matched}
+    superseded = {generic
+                  for specific, generics in _SPECIFIC_OVERRIDES.items()
+                  if specific in det_names
+                  for generic in generics}
+    if superseded:
+        matched = [(m, s) for m, s in matched if m not in superseded]
     return matched, unavailable
+
+
+#: specific module -> generic siblings it supersedes when BOTH are detected.
+#: The user naming the precise method is consent for that method alone.
+_SPECIFIC_OVERRIDES: Dict[str, tuple] = {
+    "permanova_strata": ("permanova",),
+    "gbdt_interaction": ("cross_omics_gbdt",),
+    "spiec_easi": ("network_sparcc",),
+    "ancom_bc": ("microbiome_marker",),
+    "maaslin3": ("microbiome_marker",),
+    "aldex2": ("microbiome_marker",),
+    "opls_da": ("metabolome_marker",),
+    "microbiome_nmds": ("microbiome_pcoa",),
+    # "纵向随访做ICC稳定性" names the stability analysis, not longitudinal
+    # association testing
+    "icc_stability": ("maaslin3",),
+}
+
+#: modules whose keyword hit expresses a GENERIC intent ("find differential
+#: markers", "cluster heatmap") rather than naming a specific method. Template
+#: siblings are only dropped (see _build_plan) when the query names at least
+#: one method OUTSIDE this set: "用ANCOM-BC做差异分析" plans ancom_bc alone,
+#: while an omics-unscoped "差异标记物分析" keeps the template's both-layer
+#: marker discovery.
+_GENERIC_INTENT_MODULES = {
+    "data_validator", "normalization", "imputation", "batch_correction",
+    "microbiome_marker", "metabolome_marker", "cross_correlation",
+    "network_sparcc", "permanova", "microbiome_pcoa", "metabolome_pca",
+    "microbiome_alpha", "metabolome_alpha", "heatmap", "volcano", "upset",
+    "taxonomy_bar",
+}
 
 
 def _infer_data_type(query: str) -> Dict[str, bool]:
@@ -761,7 +810,7 @@ def _infer_data_type(query: str) -> Dict[str, bool]:
     session context (see ``_available_omics_from_context``).
     """
     q = query.lower()
-    has_mb = any(k in q for k in ["microbiome", "microbial", "16s", "bacteria", "taxa", "genus", "genera", "微生物组", "菌群", "细菌"])
+    has_mb = any(k in q for k in ["microbiome", "microbial", "16s", "bacteria", "taxa", "genus", "genera", "微生物组", "菌群", "细菌", "微生物"])
     has_met = any(k in q for k in ["metabolome", "metabolite", "metabolic", "lc-ms", "代谢组", "代谢物"])
     if not has_mb and not has_met:
         return {"microbiome": True, "metabolome": True, "explicit": False}
@@ -1292,6 +1341,7 @@ def _clarification_plan(
     query: str,
     unavailable: Optional[List[str]] = None,
     reason: Optional[str] = None,
+    data_blocker: bool = False,
 ) -> ExecutionPlan:
     """Plan returned when the query cannot be mapped onto any analysis.
 
@@ -1326,6 +1376,7 @@ def _clarification_plan(
         notes=notes,
         clarification_needed=True,
         suggestions=_rank_suggestions(query),
+        data_blocker=data_blocker,
     )
 
 
@@ -1405,6 +1456,33 @@ def _build_plan(
 
         validator = next((s for s in steps_raw if s["module"] == "data_validator"), None)
         validator_id = validator["id"] if validator else "step1_validate"
+
+        # Template-vs-named-method dominance (round-10 benchmark finding):
+        # templates bundle whole pipelines ("multivariate association" pulls
+        # in marker + random forest + volcano), so when the query NAMES a
+        # method explicitly the template keeps only that method (plus
+        # validator and preprocessing scaffolding). Anything else answers a
+        # question the user did not ask.
+        det_names = {m for m, _ in (detected or [])}
+        named_specific = any(m not in _GENERIC_INTENT_MODULES for m in det_names)
+        if det_names and named_specific:
+            kept_raw = []
+            for s in steps_raw:
+                if s["module"] in det_names or s["module"] == "data_validator":
+                    kept_raw.append(s)
+                    continue
+                spec = get_module_spec(s["module"])
+                if spec is not None and spec.category == "preprocessing":
+                    kept_raw.append(s)
+            dropped_siblings = [s["module"] for s in steps_raw
+                                if s not in kept_raw]
+            if dropped_siblings:
+                notes.append(
+                    "Template siblings dropped (the query names a specific "
+                    "method): " + ", ".join(dict.fromkeys(dropped_siblings))
+                )
+            steps_raw = kept_raw
+
         extra, skipped_for_data = _keyword_steps(
             detected,
             data_types,
@@ -1559,7 +1637,12 @@ class AnalysisPlanner:
 
         rule_plan = self._rule_plan(query, context)
 
-        if self.use_llm and rule_plan.clarification_needed and not rule_plan.unavailable_methods:
+        if (self.use_llm and rule_plan.clarification_needed
+                and not rule_plan.unavailable_methods
+                and not rule_plan.data_blocker):
+            # data_blocker: the session lacks the tables the query needs; the
+            # context-blind LLM fallback must not override that with a
+            # fabricated plan (round-10 benchmark items R01/R02).
             llm_plan = await self._llm_plan(query, context)
             if llm_plan is not None:
                 llm_plan.notes.append(
@@ -1665,7 +1748,8 @@ class AnalysisPlanner:
         # ("make it look nice") gets a clarification instead of a default pipeline.
         query_is_open_ended = (
             (template is None and not detected and not named_unavailable and _OPEN_INTENT.search(query))
-            or (template is not None and template["name"] == "auto_analyze")
+            or (template is not None and template["name"] == "auto_analyze"
+                and not detected)
         )
         if query_is_open_ended and context and context.get("session_files"):
             data_plan = self._data_aware_plan(query, context)
@@ -1689,6 +1773,7 @@ class AnalysisPlanner:
                        "uploaded to this session yet, so there is nothing "
                        "to auto-analyze; upload tables and retry, or name "
                        "a specific analysis.",
+                data_blocker=True,
             )
 
         metadata_df = context.get("metadata") if context else None
@@ -1705,6 +1790,7 @@ class AnalysisPlanner:
                 reason="no feature table has been uploaded to this session "
                        "(metadata alone cannot be analysed); upload a "
                        "microbiome or metabolome table first",
+                data_blocker=True,
             )
         if available == "microbiome_only":
             plan.steps = [s for s in plan.steps
@@ -1730,6 +1816,7 @@ class AnalysisPlanner:
                         f"{available.replace('_only', '')} only), so no steps "
                         f"were planned."
                     ),
+                    data_blocker=True,
                 )
             plan.estimated_time = _estimate_time(len(plan.steps))
 
