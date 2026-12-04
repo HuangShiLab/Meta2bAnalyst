@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Home } from "@/pages/Home";
+import LlmUsage from "@/pages/LlmUsage";
 import { UploadPage } from "@/pages/Upload";
 import { Inspection } from "@/pages/Inspection";
 import { FilterPage } from "@/pages/Filter";
@@ -59,6 +60,9 @@ function App() {
           </Route>
         </Route>
         <Route path="/workflow-builder" element={<WorkflowBuilder />} />
+      <Route element={<RequireAuth />}>
+          <Route path="/admin/llm-usage" element={<LlmUsage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

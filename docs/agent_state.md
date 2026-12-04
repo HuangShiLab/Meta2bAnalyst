@@ -567,3 +567,48 @@ KEGG 模型（非商业许可限制）+ cobrar/R 环境；纯 Python 复现 L �
 | 规划基准 production | 46/46 F1=1.000（数据集保持 50 条固定以维持跨轮可比） |
 | llm-usage | student 403 ✓（admin 200 路径由单测覆盖；未持有 admin 口令） |
 | 新模块测试 | test_p1_modules.py 17 例 + 三件套接线断言 |
+
+## 第 13 轮（2026-12-04）：mimosa2 拍板落地 + 计费 UI + maaslin3/envfit/power（平台 63 → **66**）
+
+### ① mimosa2 参考库路线拍板（用户委托）+ metabolic_contribution（第 64 模块）
+
+- **决策**：v1 走 **KO + 精选容量近似**（零许可风险、M 量级）；完整
+  MIMOSA2（AGORA2/KEGG 参考模型 + FBA）维持"许可审查通过后"立项。
+- `metabolic_contribution`：精选**溯源注释**的容量模型（注释扎实的用 KO
+  条目——tnaA/indole；其余用文献属级先验——butyrate 产菌、Bilophila
+  H2S 等 12 类）× 群落丰度 → 每代谢物**贡献潜力**，与实测代谢组
+  Spearman + BH-FDR，附 top 来源归因。强制 provenance：非基因组尺度
+  建模、容量表覆盖范围披露、未匹配代谢物列出。planted butyrate
+  驱动菌-测量耦合被准确捕获（r>0.5, q<0.05, Faecalibacterium 归因）。
+
+### ② 计费 UI（前端，tsc 干净 + build 7.1s）
+
+- **Agent 页**：paper 计划确认卡片新增 "⚡ LLM cost estimate"
+  （执行 0 调用；润色/解读按实测均值 tokens），确认前可见。
+- **admin 用量页**（/admin/llm-usage，LlmUsage.tsx）：月 × 场景 × 用户
+  聚合徽章墙 + 月份范围选择；侧边栏 Admin 区 role 门控。
+
+### ③ 需求池余项三件
+
+- **maaslin3 prevalence 呈现增强**（Nickols 2026）：两条实现路径
+  （r_analysis 回退 + advanced_dimred 主路径）都补 logistic presence/
+  absence 家族，BH 按 (metadata, model) 分族；包装器输出
+  n_significant_abundance / n_significant_prevalence 拆分呈现。
+  **完全分离守卫**（|coef|>10 跳过并披露——稀疏表的伪 p 值源头）。
+  顺手修出一个**真生产 bug**：advanced_dimred 的 dtype==object 检查在
+  pandas-3 Arrow 字符串列上失效 → 分类协变量的 maaslin3 全部静默空结果。
+- **envfit（第 65 模块，纯 Python）**：Bray-Curtis PCoA + 数值环境变量
+  multiple-R² + 置换检验 + 因子质心 + 显著向量箭头叠加图。
+- **power_analysis（第 66 模块）**：双样本 t 检验框架（statsmodels），
+  设计模式（d+α+power→n）与 pilot 模式（上传数据导出 d）+ 功效曲线；
+  经典锚点 d=0.8→n=26 复现。
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 全量回归 | **685 passed** / 1 已知 LRU / 1 skipped（4:00） |
+| 66 模块执行矩阵 | 64 complete + 2 基线已知 fixture 错误 |
+| 巡检 16/16（A1 期望 66）· 端点 11/11 · 验收 **10/10** |
+| 规划基准 production | 46/46 F1=1.000 · 前端 build ✓ 7.1s（tsc 干净） |
+| 新增测试 | test_round13_modules.py 13 例 |

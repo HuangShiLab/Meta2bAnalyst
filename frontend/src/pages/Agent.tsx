@@ -74,6 +74,14 @@ interface ChatMessage {
   unmatchedAnalyses?: string[];
   /** Clickable candidate intents when the planner needs clarification. */
   suggestions?: { label: string; query: string }[];
+  /** Measured-average cost of the optional LLM stages after confirmation. */
+  llmCostEstimate?: {
+    execute: number;
+    report_polish_per_call?: number | null;
+    interpretation_per_call?: number | null;
+    note?: string;
+    measured_from_n_calls?: number;
+  };
 }
 
 interface PlanExplanationStep {
@@ -747,7 +755,10 @@ export function Agent() {
           ...data.plan,
           explanation: data.explanation,
         };
-        proposePlan(planData, { unmatchedAnalyses: data.unmatched_analyses || [] });
+        proposePlan(planData, {
+          unmatchedAnalyses: data.unmatched_analyses || [],
+          llmCostEstimate: data.llm_cost_estimate || undefined,
+        });
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : "Paper analysis failed";
         setMessages((prev) => [

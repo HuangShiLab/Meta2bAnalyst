@@ -974,6 +974,59 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
                     "No covariate adjustment or random effects (v1) -- NOT the R DiPPER package"],
     ),
 
+    "metabolic_contribution": ModuleSpec(
+        name="metabolic_contribution",
+        description="MIMOSA2-STYLE microbial metabolic contribution (v1 approximation): curated source-documented capacity model (KO entries where annotation is solid, genus-level priors otherwise) folded with the community profile into per-metabolite contribution potential, tested against the measured metabolome (Spearman + BH-FDR) with per-taxon attribution; NOT genome-scale modeling (no FBA/AGORA2)",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "optional"},
+        parameters={
+            "min_abs_r": {"type": "float", "default": 0.25,
+                          "description": "|Spearman r| threshold for 'microbially explained'"},
+        },
+        output_spec={"table": "per-metabolite potential/correlation rows",
+                     "contributors": "per-metabolite top sources",
+                     "plot_data": "plotly", "provenance": "mandatory disclosure"},
+        constraints=["Full MIMOSA2 (AGORA2/KEGG reference models) blocked on licensing review -- this is the platform-side approximation",
+                     "Capacity table covers only the disclosed metabolite classes"],
+    ),
+
+    "envfit": ModuleSpec(
+        name="envfit",
+        description="Environmental vector fitting on a Bray-Curtis PCoA (vegan::envfit-style): per numeric metadata variable the multiple-R2 on the ordination coordinates with permutation p-values, categorical factors as level centroids, significant vectors drawn as overlay arrows",
+        category="visualization",
+        input_requirements={"data": "required", "metadata": "required"},
+        parameters={
+            "variables": {"type": "list", "default": None,
+                          "description": "numeric metadata columns to fit; all suitable ones when omitted"},
+            "n_components": {"type": "int", "default": 2},
+            "n_permutations": {"type": "int", "default": 999},
+        },
+        output_spec={"vectors": "variable/R2/p/direction rows",
+                     "factor_centroids": "level positions",
+                     "plot_data": "plotly", "provenance": "disclosure"},
+        constraints=["Pure-Python linear formulation of envfit, not the R implementation"],
+    ),
+
+    "power_analysis": ModuleSpec(
+        name="power_analysis",
+        description="Sample-size / power analysis for a two-group design (teaching support, Gao 2026 RCT): Cohen's d + alpha + target power -> required n per group via statsmodels, or d derived from uploaded pilot data; ships a power-vs-cohort curve",
+        category="preprocessing",
+        input_requirements={"metadata": "optional"},
+        parameters={
+            "effect_size": {"type": "float", "default": None,
+                            "description": "Cohen's d; derived from pilot data when omitted"},
+            "alpha": {"type": "float", "default": 0.05},
+            "target_power": {"type": "float", "default": 0.8},
+            "n_per_group": {"type": "int", "default": None,
+                            "description": "give n to compute achieved power instead"},
+            "pilot_target_column": {"type": "string", "default": None},
+            "pilot_group_column": {"type": "string", "default": None},
+        },
+        output_spec={"required_n_per_group": "int", "power_curve": "list",
+                     "plot_data": "plotly", "provenance": "disclosure"},
+        constraints=["Two-sample t-test framework v1; proportions/ANOVA/survival out of scope"],
+    ),
+
     "dysbiosis_index": ModuleSpec(
         name="dysbiosis_index",
         description="Microbial Dysbiosis index (MD-index): screens case-enriched vs case-depleted features (Mann-Whitney), then computes per-sample log ratio of enriched to depleted relative abundance",

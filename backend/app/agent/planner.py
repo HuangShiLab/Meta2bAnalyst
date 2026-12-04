@@ -598,6 +598,13 @@ MODULE_KEYWORDS = {
     "differential_prevalence": ["差异患病率", "患病率.*差异", "检出率.*差异",
                                 "有无.*差异", "differential prevalence",
                                 "prevalence.*differen", "presence.?absence.*(differen|比较|组间)"],
+    "metabolic_contribution": ["代谢贡献", "贡献潜力", "微生物.*(贡献|支配).*代谢",
+                               "mimosa", "metabolic contribution",
+                               "contribution potential"],
+    "envfit": ["envfit", "环境.*向量", "环境因子.*投影", "env.*vector",
+               "排序.*环境", "环境.*拟合"],
+    "power_analysis": ["样本量", "功效分析", "检验效能", "sample size",
+                       "power analysis", "statistical power", "需要多少样本"],
 }
 
 # CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize

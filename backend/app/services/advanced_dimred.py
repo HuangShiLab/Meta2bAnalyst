@@ -223,8 +223,11 @@ def maaslin3_associations(
             continue
         
         values = meta_filtered[effect]
-        
-        if values.dtype == object or values.dtype.name == 'category':
+
+        # pandas-3 Arrow string columns are dtype 'str', not 'object' --
+        # the == object test silently skipped one-hot encoding and every
+        # categorical-effect fit died (empty result)
+        if not pd.api.types.is_numeric_dtype(values):
             # One-hot encode categorical variables
             dummies = pd.get_dummies(values, prefix=effect, drop_first=True)
             X_list.append(dummies)
@@ -252,44 +255,77 @@ def maaslin3_associations(
         try:
             model = LinearRegression()
             model.fit(X, y_log)
-            
+
             # Compute R-squared
             y_pred = model.predict(X)
             ss_res = np.sum((y_log - y_pred) ** 2)
             ss_tot = np.sum((y_log - np.mean(y_log)) ** 2)
             r_squared = 1 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
-            
+
             # Coefficients
             for i, coef in enumerate(model.coef_):
                 if i < len(effect_names):
                     effect_name = effect_names[i]
-                    
+
                     # Approximate p-value using correlation
                     if effect_name in X.columns:
                         corr, pval = pearsonr(X[effect_name], y_log)
                     else:
                         pval = 1.0
-                    
+
                     results.append({
                         "feature": feature,
                         "metadata": effect_name,
                         "coef": coef,
                         "r_squared": r_squared,
                         "pvalue": pval,
+                        "model": "abundance",
                     })
         except Exception as e:
             logger.debug(f"Error fitting {feature}: {e}")
             continue
-    
+
+        # Prevalence model (Nickols 2026 joint-modelling split, round 13):
+        # logistic presence/absence on the same design. Complete separation
+        # (|coef| > 10, common in sparse tables) is unfittable -- skip with
+        # a debug log rather than report a meaningless p.
+        presence = (y > 0).astype(float)
+        if 0 < presence.sum() < len(presence):
+            try:
+                import statsmodels.api as sm
+                Xn = X.apply(pd.to_numeric, errors="coerce").fillna(0)
+                Xn = sm.add_constant(Xn)
+                logit = sm.Logit(presence, Xn).fit(disp=0)
+                if np.abs(logit.params.values).max() <= 10:
+                    for i, effect_name in enumerate(effect_names):
+                        if effect_name in Xn.columns:
+                            results.append({
+                                "feature": feature,
+                                "metadata": effect_name,
+                                "coef": float(logit.params[effect_name]),
+                                "r_squared": float(
+                                    1 - logit.llf / (
+                                        0.5 * len(y) *
+                                        np.log(len(y)))),  # rough pseudo
+                                "pvalue": float(logit.pvalues[effect_name]),
+                                "model": "prevalence",
+                            })
+            except Exception as e:
+                logger.debug(f"Prevalence model skipped for {feature}: {e}")
+
     if not results:
         return pd.DataFrame()
-    
+
     result_df = pd.DataFrame(results)
-    
-    # BH-FDR
+
+    # BH-FDR per (metadata, model) family -- abundance and prevalence are
+    # separate hypothesis universes (Nickols 2026 presentation split)
     from app.services.analysis_engine import adjust_pvalues
-    result_df["padj"] = adjust_pvalues(result_df["pvalue"].values, "fdr_bh")
-    
+    result_df["padj"] = 1.0
+    for (_, model_kind), grp in result_df.groupby(["metadata", "model"]):
+        result_df.loc[grp.index, "padj"] = adjust_pvalues(
+            grp["pvalue"].values, "fdr_bh")
+
     return result_df.sort_values("pvalue")
 
 

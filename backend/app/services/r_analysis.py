@@ -1197,16 +1197,50 @@ def _python_maaslin3_fallback(
                     'coefficient': float(model.params[param_name]),
                     'stderr': float(model.bse[param_name]),
                     'pvalue': float(model.pvalues[param_name]),
+                    'model': 'abundance',
                 })
         except Exception as e:
             logger.warning(f"MaAsLin3 model failed for {feature}: {e}")
             continue
 
+        # Prevalence model (Nickols 2026 joint-modelling split): logistic
+        # regression of presence/absence on the same design. The 77%-of-
+        # associations signal dimension the abundance-only fit misses.
+        presence = (y > 0).astype(float)
+        if 0 < presence.sum() < len(presence):
+            try:
+                logit = sm.Logit(presence, X).fit(disp=0)
+                # complete separation (perfect group-wise presence, common
+                # in sparse tables) drives the MLE to |coef| -> inf with
+                # p -> 1: that is "unfittable", not "no association", so
+                # skip rather than report a meaningless p-value
+                if np.abs(logit.params.values).max() > 10:
+                    logger.debug(f"MaAsLin3 prevalence model skipped for "
+                                 f"{feature}: complete separation")
+                else:
+                    for param_name in logit.params.index:
+                        if param_name == 'const':
+                            continue
+                        results.append({
+                            'feature': feature,
+                            'metadata': param_name,
+                            'coefficient': float(logit.params[param_name]),
+                            'stderr': float(logit.bse[param_name]),
+                            'pvalue': float(logit.pvalues[param_name]),
+                            'model': 'prevalence',
+                        })
+            except Exception as e:
+                logger.debug(f"MaAsLin3 prevalence model skipped for "
+                             f"{feature}: {e}")
+
     result_df = pd.DataFrame(results)
     if len(result_df) > 0:
-        # BH correction per metadata variable
-        for meta_var in result_df['metadata'].unique():
-            mask = result_df['metadata'] == meta_var
+        # BH correction per (metadata variable, model) -- the abundance and
+        # prevalence families are separate hypothesis universes
+        for (meta_var, model_kind) in result_df.groupby(
+                ['metadata', 'model']).size().index:
+            mask = ((result_df['metadata'] == meta_var)
+                    & (result_df['model'] == model_kind))
             pvals = result_df.loc[mask, 'pvalue'].values
             if len(pvals) > 0:
                 _, padj, _, _ = multipletests(pvals, method='fdr_bh')

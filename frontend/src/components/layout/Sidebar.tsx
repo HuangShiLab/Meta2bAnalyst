@@ -7,7 +7,9 @@ import {
   Bot,
   Dna,
   Globe, Workflow, Database, GitBranch,
+  BarChart3,
 } from "lucide-react";
+import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 import type { AnalysisStep } from "@/types";
 
@@ -28,9 +30,14 @@ interface SidebarProps {
   className?: string;
 }
 
+const adminSteps = [
+  { id: "llm-usage", label: "LLM Usage", icon: <BarChart3 className="h-4 w-4" />, path: "/admin/llm-usage" },
+];
+
 export function Sidebar({ className }: SidebarProps) {
   const location = useLocation();
   const currentPath = location.pathname;
+  const role = useAuthStore((s) => s.user?.role);
 
   return (
     <aside
@@ -60,6 +67,31 @@ export function Sidebar({ className }: SidebarProps) {
                 </Link>
               );
             })}
+            {role === "admin" && adminSteps.length > 0 && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Admin
+                </p>
+                {adminSteps.map((step) => {
+                  const isActive = currentPath === step.path;
+                  return (
+                    <Link
+                      key={step.id}
+                      to={step.path}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-white/10 text-white"
+                          : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      )}
+                    >
+                      {step.icon}
+                      {step.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </nav>
         </div>
 

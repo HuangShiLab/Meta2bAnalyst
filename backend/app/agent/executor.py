@@ -150,6 +150,11 @@ def _get_module_function(module_name: str) -> Callable:
         from app.services.differential_prevalence import (
             run_differential_prevalence,
         )
+        from app.services.metabolic_contribution import (
+            run_metabolic_contribution,
+        )
+        from app.services.envfit import run_envfit
+        from app.services.power_analysis import run_power_analysis
         from app.services.cross_omics import run_cross_omics_analysis
         from app.services.correlation_analysis import run_correlation_analysis
         from app.services.network_analysis import run_network_analysis
@@ -580,12 +585,27 @@ def _get_module_function(module_name: str) -> Callable:
                 min_abundance=min_abundance,
                 min_prevalence=min_prevalence,
             )
-            return {
+            # Nickols 2026 presentation split: abundance vs prevalence
+            # associations reported separately (native R path carries both
+            # families; the Python fallback models prevalence since round 13)
+            has_split = "model" in result_df.columns if not result_df.empty else False
+            out = {
                 "plot_data": plotly_maaslin_volcano(result_df) if not result_df.empty else None,
                 "data": result_df.to_dict(orient="records"),
                 "n_significant": int((result_df["padj"] < 0.05).sum()) if not result_df.empty else 0,
                 "fixed_effects": fixed_effects,
             }
+            if has_split:
+                sig = result_df[result_df["padj"] < 0.05]
+                out["n_significant_abundance"] = int(
+                    (sig["model"] == "abundance").sum())
+                out["n_significant_prevalence"] = int(
+                    (sig["model"] == "prevalence").sum())
+                out["model_split_note"] = (
+                    "associations split into abundance (linear) and "
+                    "prevalence (logistic presence/absence) families; "
+                    "joint significance = either family at q<0.05")
+            return out
 
         def _run_metabolite_class_enrichment(df=None, df2=None, metadata_df=None, **kw):
             """Zhang-2026 class over-representation: differential test (or a
@@ -968,6 +988,25 @@ def _get_module_function(module_name: str) -> Callable:
                 presence_threshold=kw.get("presence_threshold", 0.0),
                 fdr_alpha=kw.get("fdr_alpha", 0.05),
                 random_state=kw.get("random_state", 42),
+            ),
+            "metabolic_contribution": lambda df, df2=None, metadata_df=None, **kw: run_metabolic_contribution(
+                df, metabolome_df=df2,
+                min_abs_r=kw.get("min_abs_r", 0.25),
+            ),
+            "envfit": lambda df=None, df2=None, metadata_df=None, **kw: run_envfit(
+                (df if df is not None else df2), metadata_df,
+                variables=kw.get("variables"),
+                n_components=kw.get("n_components", 2),
+                n_permutations=kw.get("n_permutations", 999),
+            ),
+            "power_analysis": lambda df=None, df2=None, metadata_df=None, **kw: run_power_analysis(
+                effect_size=kw.get("effect_size"),
+                alpha=kw.get("alpha", 0.05),
+                target_power=kw.get("target_power", 0.8),
+                n_per_group=kw.get("n_per_group"),
+                pilot_df=metadata_df,
+                pilot_target_column=kw.get("pilot_target_column"),
+                pilot_group_column=kw.get("pilot_group_column"),
             ),
             "aldex2": lambda df, metadata_df=None, **kw: run_aldex2_analysis(
                 df.T, metadata_df,
