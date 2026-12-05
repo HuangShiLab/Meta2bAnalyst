@@ -475,7 +475,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "maaslin3": ModuleSpec(
         name="maaslin3",
-        description="MaAsLin3 multivariate association analysis with mixed-effects models",
+        description="MaAsLin3-style multivariate association analysis with mixed-effects models; joint abundance and prevalence (logistic presence/absence) families with per-family BH-FDR (pure-Python implementation, not the R biobakery package)",
         category="marker",
         input_requirements={"microbiome": "required", "metadata": "required"},
         parameters={
@@ -543,12 +543,12 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "enterotype": ModuleSpec(
         name="enterotype",
-        description="Enterotype clustering (PAM/K-means on Jaccard or Bray-Curtis distances) with PCoA visualisation",
+        description="Enterotype clustering (PAM/K-means on Jaccard, Bray-Curtis or Jensen-Shannon distances) with PCoA visualisation; optional automatic k by Calinski-Harabasz scan (Gao 2026 protocol) and medoid-based new-sample assignment protocol",
         category="individual_omics",
         input_requirements={"microbiome": "required", "metadata": "optional"},
         parameters={
             "n_clusters": {"type": "int", "default": 3, "range": [2, 10]},
-            "distance_metric": {"type": "enum", "options": ["jaccard", "braycurtis"], "default": "jaccard"},
+            "distance_metric": {"type": "enum", "options": ["jaccard", "braycurtis", "jsd"], "default": "jaccard"},
             "clustering_method": {"type": "enum", "options": ["pam", "kmeans", "auto"], "default": "pam"},
             "group_column": {"type": "string", "default": "Visit"},
         },
