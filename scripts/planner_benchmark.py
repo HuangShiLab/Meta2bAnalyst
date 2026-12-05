@@ -89,7 +89,7 @@ DATASET: List[Dict] = [
          ref=["microbiome_pcoa", "permanova"]),
     dict(id="M03", tier="mid", lang="zh", ctx=MB,
          query="组间beta多样性距离做PERMANOVA检验", ref=["permanova"]),
-    dict(id="M04", tier="mid", lang="zh", ctx=MB,
+    dict(id="M04", tier="refusal", lang="zh", ctx=MB,
          query="做LEfSe分析找生物标志物", ref=None, expect_refusal=True,
          note="LEfSe native unavailable -> honest clarification per round-7 policy"),
     dict(id="M05", tier="mid", lang="zh", ctx=MB,

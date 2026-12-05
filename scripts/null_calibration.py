@@ -6,6 +6,7 @@ reports type-I error / FDR / KS uniformity / interval coverage.
 Output: /paper_results/null_calibration.json  (frozen evidence).
 """
 import json
+import os
 import sys
 import time
 
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, "/app")
+sys.path.insert(0, os.environ.get("BACKEND_ROOT", "/app"))
 from app.services.differential_prevalence import run_differential_prevalence  # noqa: E402
 from app.services.metabolite_enrichment import (  # noqa: E402
     run_metabolite_class_enrichment)
