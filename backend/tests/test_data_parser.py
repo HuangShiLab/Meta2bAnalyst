@@ -50,6 +50,53 @@ class TestDataParser:
         assert tax_df is not None
         assert "taxonomy" in tax_df.columns
 
+
+    def test_parse_biom_hdf5_list_taxonomy(self):
+        """QIIME 2-style HDF5 BIOM with taxonomy stored as a list must
+        parse; the taxonomy joins to a semicolon string (regression for
+        the live format audit, 2026-12-05)."""
+        biom = pytest.importorskip("biom")
+        import numpy as np
+        from biom.util import biom_open
+        tbl = biom.Table(np.array([[5, 7, 2], [3, 0, 8]]),
+                         ["otu1", "otu2"], ["S1", "S2", "S3"])
+        tbl.add_metadata({"otu1": {"taxonomy": ["k__B", "p__F"]},
+                          "otu2": {"taxonomy": ["k__B", "p__B"]}},
+                         axis="observation")
+        with tempfile.NamedTemporaryFile(suffix=".biom", delete=False) as f:
+            path = f.name
+        with biom_open(path, "w") as fh:
+            tbl.to_hdf5(fh, "regression")
+        df, tax = DataParser().parse_biom(path)
+        assert df.shape == (2, 3)
+        assert tax is not None
+        assert tax.loc["otu1", "taxonomy"] == "k__B; p__F"
+        Path(path).unlink()
+
+    def test_parse_biom_json_without_column_metadata(self):
+        """BIOM 1.0 JSON whose column entries omit the (spec-optional)
+        metadata key must parse via the tolerant fallback
+        (biom.load_table itself rejects such files)."""
+        payload = {
+            "id": "x", "format": "Biological Observation Matrix 1.0.0",
+            "format_url": "http://biom-format.org", "type": "OTU table",
+            "generated_by": "regression", "matrix_type": "dense",
+            "matrix_element_type": "int", "shape": [2, 2],
+            "rows": [{"id": "o1", "metadata": {"taxonomy": "k__B"}},
+                     {"id": "o2", "metadata": {"taxonomy": "k__A"}}],
+            "columns": [{"id": "S1"}, {"id": "S2"}],
+            "data": [[1, 2], [3, 4]],
+        }
+        with tempfile.NamedTemporaryFile(suffix=".biom", delete=False,
+                                         mode="w") as f:
+            json.dump(payload, f)
+            path = f.name
+        df, tax = DataParser().parse_biom(path)
+        assert df.shape == (2, 2)
+        assert df.loc["o1", "S1"] == 1
+        assert tax is not None and "o1" in tax.index
+        Path(path).unlink()
+
     def test_parse_mothur_shared(self, temp_mothur_shared_file):
         """Test Mothur shared file parsing."""
         parser = DataParser()

@@ -232,7 +232,8 @@ class DataParser:
                 metadata = table.metadata(axis='observation')
                 if metadata and 'taxonomy' in metadata[0]:
                     taxonomy_data = {
-                        obs_id: meta['taxonomy']
+                        obs_id: (meta['taxonomy'] if isinstance(meta['taxonomy'], str)
+                                 else '; '.join(str(t) for t in meta['taxonomy']))
                         for obs_id, meta in zip(table.ids(axis='observation'), metadata)
                         if meta and 'taxonomy' in meta
                     }
@@ -251,6 +252,19 @@ class DataParser:
             logger.warning("biom-format not installed, falling back to JSON parsing")
             return self._parse_biom_json_fallback(file_path)
         except Exception as e:
+            # biom-format's JSON loader requires metadata on every column
+            # entry; files without it (allowed by the BIOM 1.0 spec) fall
+            # back to the tolerant in-house JSON parser.
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    head = f.read(1)
+                if head == '{':
+                    logger.warning(
+                        "biom.load_table failed (%s); using tolerant JSON "
+                        "fallback", e)
+                    return self._parse_biom_json_fallback(file_path)
+            except OSError:
+                pass
             logger.error(f"Failed to parse BIOM file {file_path}: {e}")
             raise ValueError(f"Failed to parse BIOM file: {e}") from e
 
@@ -301,9 +315,12 @@ class DataParser:
         taxonomy_df = None
         taxonomy_data = {}
         for row in rows:
-            meta = row.get('metadata', {})
-            if meta and 'taxonomy' in meta:
-                taxonomy_data[row['id']] = meta['taxonomy']
+            meta = row.get('metadata') or {}
+            tax = meta.get('taxonomy')
+            if tax is not None:
+                taxonomy_data[row['id']] = (
+                    tax if isinstance(tax, str)
+                    else '; '.join(str(t) for t in tax))
         if taxonomy_data:
             taxonomy_df = pd.DataFrame.from_dict(
                 taxonomy_data, orient='index', columns=['taxonomy']
