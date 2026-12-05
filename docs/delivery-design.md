@@ -68,7 +68,7 @@
 | 最终用户级 BYOK（每用户设置页填 key） | 前端设置 + 后端按用户加密存储 | ⏳ 待开发（A 类实例上让学生用自己 key 时才需要；优先级低于论文） |
 | 无 LLM 降级 | 不填 key | ✅ 已实现（规则 planner + 模板解读） |
 
-配额防超支（A 类实例）：待开发的简单方案是后端按用户计 LLM 调用次数（Redis 计数 + 每日上限环境变量 `M2B_LLM_DAILY_QUOTA`，默认如 20）。
+配额防超支（A 类实例）：✅ 已实现——后端按用户（含匿名桶）计 LLM 调用次数，每日上限环境变量 `M2B_LLM_DAILY_QUOTA`（默认 20，0 为不限），计数从 `llm_usage.jsonl` 惰性播种（重启不丢），超限后 Agent 降级为规则 planner 至次日（`backend/app/services/llm_client.py`）。
 
 ## 6. 发布流程（Release Checklist）
 

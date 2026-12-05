@@ -78,6 +78,8 @@ services:
       # moonshot-v1-8k: kimi-for-coding is a reasoning model that exceeds the
       # llm_client timeout on long paper texts (paper-to-plan 24k chars -> 502).
       KIMI_MODEL: ${KIMI_MODEL:-moonshot-v1-8k}
+      # Per-user daily LLM call cap (shared-key deployments). 0 = unlimited.
+      M2B_LLM_DAILY_QUOTA: ${M2B_LLM_DAILY_QUOTA:-20}
     volumes:
       - uploads_data:/app/uploads
       - logs_data:/app/logs
@@ -114,6 +116,8 @@ services:
       KIMI_API_KEY: ${KIMI_API_KEY:-}
       KIMI_BASE_URL: ${KIMI_BASE_URL:-https://api.kimi.com/coding/v1}
       KIMI_MODEL: ${KIMI_MODEL:-moonshot-v1-8k}
+      # Per-user daily LLM call cap (shared-key deployments). 0 = unlimited.
+      M2B_LLM_DAILY_QUOTA: ${M2B_LLM_DAILY_QUOTA:-20}
     volumes:
       # Must share uploads and the database with the backend: tasks read the
       # session's files from disk by path.

@@ -42,6 +42,25 @@ def _disable_llm_for_tests():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _disable_llm_quota_for_tests():
+    """Tests run unlimited: M2B_LLM_DAILY_QUOTA defaults to 20 in production,
+    but a full pytest process makes hundreds of mocked chat() calls and the
+    in-process daily counters would otherwise leak across tests and degrade
+    later tests to the no-key fallback. Tests exercising the quota itself
+    (tests/test_llm_quota.py) override the env var explicitly.
+    """
+    os.environ["M2B_LLM_DAILY_QUOTA"] = "0"
+    from app.services import llm_client as lc
+
+    lc._DAILY_COUNTERS.clear()
+    lc._DAILY_LOADED.clear()
+    yield
+    os.environ.pop("M2B_LLM_DAILY_QUOTA", None)
+    lc._DAILY_COUNTERS.clear()
+    lc._DAILY_LOADED.clear()
+
+
 
 @pytest.fixture(scope="session")
 def test_engine():

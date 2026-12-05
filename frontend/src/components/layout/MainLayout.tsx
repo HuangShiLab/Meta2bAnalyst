@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
+import { Footer } from "./Footer";
 import { cn } from "@/lib/utils";
 
 interface MainLayoutProps {
@@ -19,6 +20,7 @@ export function MainLayout({ className }: MainLayoutProps) {
           </div>
         </main>
       </div>
+      <Footer />
     </div>
   );
 }

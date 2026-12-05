@@ -71,10 +71,11 @@ mcp_asgi = create_mcp_app()
 
 
 # Create FastAPI app
+APP_VERSION = "0.9.0"
 app = FastAPI(
     title="Meta2bAnalyst API",
     description="Microbiome and Multi-omics Analysis Platform",
-    version="0.9.0",
+    version=APP_VERSION,
     lifespan=lifespan,
 )
 
@@ -219,15 +220,17 @@ async def root():
     """Root endpoint."""
     return {
         "message": "Meta2bAnalyst API",
-        "version": "0.9.0",
+        "version": APP_VERSION,
         "docs": "/docs",
     }
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
-    return {"status": "healthy", "service": "meta2banalyst-api"}
+    """Health check endpoint. The version lets users quote it when reporting
+    issues and lets the frontend footer display the running release
+    (delivery-design §3)."""
+    return {"status": "healthy", "service": "meta2banalyst-api", "version": APP_VERSION}
 
 
 # API v1 router

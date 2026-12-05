@@ -112,6 +112,91 @@ def get_usage_summary() -> Dict[str, Any]:
 _PROMPT_MAX_CHARS = 24_000  # ~6k tokens
 
 
+# ───────────────────────────────────────────────────────────────
+# Per-user daily quota (delivery-design §5)
+# ───────────────────────────────────────────────────────────────
+
+def daily_quota_limit() -> int:
+    """M2B_LLM_DAILY_QUOTA: max LLM calls per user (and per anonymous bucket)
+    per calendar day. Default 20; 0 or a negative value disables the quota
+    (unlimited). Protects shared-key deployments (the A-class intranet
+    instance) from single-user overspend."""
+    try:
+        return int(os.getenv("M2B_LLM_DAILY_QUOTA", "20"))
+    except ValueError:
+        return 20
+
+
+#: in-process counters keyed by (YYYY-MM-DD, user); lazily initialised from
+#: llm_usage.jsonl so the quota survives restarts (the log is a volume).
+_DAILY_COUNTERS: Dict[tuple, int] = {}
+_DAILY_LOADED: set = set()
+
+
+def _today_user_key() -> tuple:
+    user = _llm_user_var.get() or "(anonymous)"
+    return (time.strftime("%Y-%m-%d"), user)
+
+
+def _load_today_counter(key: tuple) -> None:
+    """Seed the counter for (date, user) from the metering log, once per key
+    per process. Only records whose ts starts with the date prefix count."""
+    if key in _DAILY_LOADED:
+        return
+    date_prefix, user = key
+    count = 0
+    try:
+        from app.config import settings
+        path = os.path.join(getattr(settings, "LOG_DIR", "/app/logs"),
+                            "llm_usage.jsonl")
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line.startswith("{") or date_prefix not in line[:32]:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if str(rec.get("ts", "")).startswith(date_prefix) and \
+                        (rec.get("user_id") or "(anonymous)") == user:
+                    count += 1
+    except FileNotFoundError:
+        pass
+    except Exception as e:  # noqa: BLE001
+        logger.warning("daily quota counter init failed: %s", e)
+    _DAILY_COUNTERS[key] = count
+    _DAILY_LOADED.add(key)
+
+
+def _consume_daily_quota() -> bool:
+    """Reserve one LLM call for the current user today. Returns False when
+    the daily quota is already exhausted (caller must degrade gracefully).
+    Unlimited when M2B_LLM_DAILY_QUOTA <= 0."""
+    limit = daily_quota_limit()
+    if limit <= 0:
+        return True
+    key = _today_user_key()
+    _load_today_counter(key)
+    used = _DAILY_COUNTERS.get(key, 0)
+    if used >= limit:
+        return False
+    _DAILY_COUNTERS[key] = used + 1
+    return True
+
+
+def quota_status() -> Dict[str, Any]:
+    """Quota introspection for the current request user: limit, used today,
+    remaining. Exposed so routes/UIs can warn before the user hits the cap."""
+    limit = daily_quota_limit()
+    if limit <= 0:
+        return {"limit": None, "used": 0, "remaining": None}
+    key = _today_user_key()
+    _load_today_counter(key)
+    used = _DAILY_COUNTERS.get(key, 0)
+    return {"limit": limit, "used": used, "remaining": max(limit - used, 0)}
+
+
 def clip_prompt_text(text: str, max_chars: int = _PROMPT_MAX_CHARS) -> tuple:
     """Clip an over-long prompt, keeping head and tail, with a disclosure
     note. Returns ``(text, clipped)``.
@@ -299,6 +384,13 @@ class KimiLLMClient:
         finish_reason="length". Retry with a doubled completion budget
         (up to 32768) so the answer itself still gets tokens."""
         if not self.available:
+            return None
+        if not _consume_daily_quota():
+            status = quota_status()
+            logger.warning(
+                "LLM daily quota exhausted for %s (%d/%d calls today); "
+                "degrading to rule-based fallback",
+                _today_user_key()[1], status["used"], status["limit"])
             return None
         import time
         import urllib.error

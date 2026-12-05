@@ -612,3 +612,39 @@ KEGG 模型（非商业许可限制）+ cobrar/R 环境；纯 Python 复现 L �
 | 巡检 16/16（A1 期望 66）· 端点 11/11 · 验收 **10/10** |
 | 规划基准 production | 46/46 F1=1.000 · 前端 build ✓ 7.1s（tsc 干净） |
 | 新增测试 | test_round13_modules.py 13 例 |
+
+## 第 14 轮（2026-12-05 · Kimi 主会话 · 交付实现）
+
+### 本轮完成
+
+- **Zcode 方法学文献库任务提示词**（`docs/zcode_method_kb_task.md`，commit
+  `ce5c69f`）：66 模块全清单（自 module_registry 导出）+ 软件/统计方法关键词 +
+  OA-only 合法下载边界 + DOI 验证 ≥95% 验收标准；产出落 `docs/method_kb/`。
+- **交付设计缺口清零**（delivery-design.md 对照实施）：
+  - `/health` 返回版本号（`APP_VERSION` 常量统一 root/health/FastAPI 三处；
+    nginx 已代理 `/health`）。
+  - **前端页脚版本显示**：新组件 `components/layout/Footer.tsx`（fetch `/health`，
+    失败静默），接入 MainLayout；构建产物已同步运行容器，页脚 live 可见。
+  - **M2B_LLM_DAILY_QUOTA 按用户每日配额**（llm_client.py）：env 默认 20、0 为
+    不限；按用户+匿名桶计数，从 llm_usage.jsonl 惰性播种（重启不丢）；超限后
+    chat() 返回 None 优雅降级为规则 planner；`quota_status()` 供 UI 预警。
+    compose（dev+pull）双栈传递该变量；docker/.env.example 已注释化文档。
+  - **根 .env.example 统一**：改为指向 docker/.env.example 的指针文件，
+    消除双模板漂移（此前根文件还停留在 dev-only 旧格式）。
+  - delivery-design §5 配额状态 ⏳→✅。
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 新增配额测试 | test_llm_quota.py 5 例全过 |
+| LLM/plan 相关回归（-k llm/quota/plan） | 初跑 7 failed → 归因：进程内计数器跨测试累积；conftest 增 autouse fixture（测试默认 QUOTA=0 + 计数器清空）→ 复跑 **181 passed, 0 failed** |
+| 前端 | tsc --noEmit 干净；npm run build ✓；产物已同步容器 |
+| 生产容器 | backend restart 后 `/health` 返回 `{"version":"0.9.0"}`；配额读取实测生效 |
+
+### 建议下轮切入点
+
+- 前端页脚版本暂无 e2e 断言，可在 e2e 工作流补一条 footer 可见性检查。
+- Zcode 文献库样板 5 条（Bray–Curtis/Shannon/PERMANOVA/ANCOM-BC/OPLS-DA）可在
+  主会话先做参照格式，等用户确认。
+- Zhang 2026 live plan-from-paper 仍待限流窗口（429 持续）。
