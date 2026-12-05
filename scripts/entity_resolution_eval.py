@@ -11,10 +11,13 @@ outcome-type guard. Reports correct-resolution rate, mis-resolution rate
 Output: /paper_results/entity_resolution_eval.json (frozen evidence).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/app")
+BACKEND_ROOT = os.environ.get("BACKEND_ROOT", "/app")
+RESULTS_DIR = os.environ.get("PAPER_RESULTS", "/paper_results")
+sys.path.insert(0, BACKEND_ROOT)
 import pandas as pd  # noqa: E402
 from app.agent.entity_resolver import resolve_column  # noqa: E402
 
@@ -24,8 +27,8 @@ try:
 except Exception:  # noqa: BLE001
     SYN = {}
 
-COLL = Path("/app/sample_data/collections")
-OUT = "/paper_results"
+COLL = Path(BACKEND_ROOT) / "sample_data" / "collections"
+OUT = RESULTS_DIR
 
 # Ground-truth design column per collection (the column the synonym table
 # auto-captured in the playbook matrix, or the documented group column).
@@ -121,7 +124,9 @@ def main():
                            "rows": rows}
     results = {
         "_meta": "Adversarial entity-resolution evaluation over real "
-                 "metadata schemas of the six curated collections. "
+                 "metadata schemas of five of the six curated collections "
+                 "(hmp1_16s_2012 ships paper full text only and is "
+                 "excluded). "
                  "Perturbations of each dataset's design column (case, "
                  "separator, decoration, truncation/deletion typos) must "
                  "resolve back to the target; mis-resolution = resolving to "
@@ -141,6 +146,7 @@ def main():
         if guard_total else None,
         "per_dataset": per_dataset,
     }
+    os.makedirs(OUT, exist_ok=True)
     json.dump(results, open(f"{OUT}/entity_resolution_eval.json", "w"),
               indent=1, ensure_ascii=False)
     print(json.dumps({k: v for k, v in results.items()

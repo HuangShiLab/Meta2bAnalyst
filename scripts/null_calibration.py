@@ -10,6 +10,8 @@ import os
 import sys
 import time
 
+RESULTS_DIR = os.environ.get("PAPER_RESULTS", "/paper_results")
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -165,5 +167,6 @@ OUT["causal_effect"] = {
 }
 print("D done", round(time.time() - t0, 1), "s", OUT["causal_effect"])
 
-json.dump(OUT, open("/paper_results/null_calibration.json", "w"), indent=1)
-print("written /paper_results/null_calibration.json")
+os.makedirs(RESULTS_DIR, exist_ok=True)
+json.dump(OUT, open(f"{RESULTS_DIR}/null_calibration.json", "w"), indent=1)
+print(f"written {RESULTS_DIR}/null_calibration.json")
