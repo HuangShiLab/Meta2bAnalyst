@@ -20,6 +20,8 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import pdist, squareform
 
 from app.services.analysis_engine import AnalysisEngine
+from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get,
+                                     r_py)
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +88,9 @@ def _run_permanova_r(
     if not R_AVAILABLE:
         return None
     try:
+        # worker threads (executor pools) do not inherit rpy2's conversion
+        # context; without this re-set, importr reports the package missing
+        ensure_rpy2_thread_context()
         importr("vegan")
     except Exception as e:
         logger.warning(f"vegan R package not available: {e}")
@@ -154,7 +159,7 @@ def _run_permanova_r(
             r_func = ro.r["run_adonis2"]
             result_r = r_func(r_dist, r_meta, formula_rhs, group_column, n_permutations)
 
-        aov_table = ro.conversion.rpy2py(result_r.rx2("aov_table"))
+        aov_table = r_py(r_list_get(result_r, "aov_table"))
 
     # Extract key statistics
     group_row = aov_table[aov_table["term"] == group_column]

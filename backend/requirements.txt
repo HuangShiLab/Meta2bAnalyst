@@ -76,3 +76,4 @@ pytest-asyncio>=0.21.0
 # substituting a Python approximation (see app/services/r_analysis.py).
 # Install R packages with: python scripts/install_r_packages.py
 #   pip install rpy2==3.5.15
+openpyxl>=3.1

@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+
+### 声明-现实对账（作者自查第三轮，2026-12-05）
+
+- **R 桥接双缺陷修复**：rpy2>=3.5 下 `localconverter` 会在调用返回时把 R 命名列表转成
+  `OrderedDict`，`result_r.rx2(...)` 随即 AttributeError——`permanova_strata` 的 R 路径
+  从未成功过，实际一直静默降级为 skbio Python 回退；新增 `r_analysis.r_list_get/r_py`
+  双形态取值助手并修复 5 处调用点（permanova_strata、r_analysis PCoA、mefisto、rgcca、
+  spiec_easi），4 个服务的 R 入口补 `ensure_rpy2_thread_context()`。执行器路径现报告
+  `engine: R::vegan::adonis2`（修复前 R²=null、aov_table 为空）；新增
+  `tests/test_permanova_r_engine.py` 钉死 R 引擎（无 R/vegan 环境自动跳过）
+- **UniFrac 披露近似**：v1 不接受系统发育树输入，距离是在模拟特征树上的 UniFrac-式值；
+  每个输出携带 `tree_provenance` 披露，注册表描述与约束同步标注（APPROX 类）；
+  `run_nmds_analysis` 增加退化距离矩阵守卫（全零/非有限矩阵使 sklearn SMACOF 内部
+  NaN 崩溃）；`tests/test_phylogenetic_disclosure.py` 3 项钉死
+- **综合 PDF 报告嵌图修复**：报告生成器此前只识别 `plot_data` 单图键，新服务的
+  `plots` 多图字典被静默丢弃（0 图嵌入）；现两种键都接受、每结果最多嵌 4 图，
+  容器实测 7 页 3 图
+- **导出修复**：`requirements.txt` 补 `openpyxl`（此前 API 提供 xlsx 但容器缺包 500）
+- **模块执行矩阵**：`scripts/module_exec_matrix.py` 补因果/效能分析域参数并新增
+  engine 披露捕获；63/66 完成 + 3 个具名前置条件错误，重冻结于论文仓
+- 全量测试：699 通过 697（1 个已知 Redis LRU 环境失败，1 跳过）
+
 ### 交付
 
 - `/health` 返回版本号；前端页脚自动显示运行版本与仓库链接（用户报障时可直接引用版本）

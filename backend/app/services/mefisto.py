@@ -23,6 +23,9 @@ import json
 import logging
 from typing import Any, Dict, Optional
 
+from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get,
+                                     r_py)
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -190,6 +193,8 @@ def _mefisto_r(
         return None
 
     try:
+        # worker threads do not inherit rpy2's conversion context
+        ensure_rpy2_thread_context()
         importr("MOFA2")
     except Exception as e:
         logger.warning(f"MOFA2 R package not available: {e}")
@@ -284,10 +289,10 @@ def _mefisto_r(
                 int(n_factors),
                 float(smoothness),
             )
-            factors_df = ro.conversion.rpy2py(result_r.rx2("factors"))
-            r2_obj = result_r.rx2("r2")
+            factors_df = r_py(r_list_get(result_r, "factors"))
+            r2_obj = r_list_get(result_r, "r2")
             # r2 is a list of matrices per group; extract the first group
-            r2_mat = ro.conversion.rpy2py(r2_obj[0])
+            r2_mat = r_py(r2_obj[0])
 
         # Convert to tidy format
         if not isinstance(factors_df, pd.DataFrame):

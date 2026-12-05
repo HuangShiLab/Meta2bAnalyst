@@ -125,9 +125,15 @@ def unweighted_unifrac(
     Returns:
         Unweighted UniFrac distance [0, 1].
     """
-    # Binary presence/absence
-    present1 = set(sample1[sample1 > 0].index)
-    present2 = set(sample2[sample2 > 0].indices)
+    # Binary presence/absence (dense pandas Series or scipy sparse column)
+    try:
+        present1 = set(sample1[sample1 > 0].index)
+    except AttributeError:  # scipy sparse: .index is the dense positions
+        present1 = set(sample1.indices.tolist())
+    try:
+        present2 = set(sample2[sample2 > 0].index)
+    except AttributeError:
+        present2 = set(sample2.indices.tolist())
     
     shared = present1 & present2
     unique = present1.symmetric_difference(present2)
@@ -209,6 +215,13 @@ def weighted_unifrac(
         return 0.0
     
     return weighted_dist / total_weight
+
+
+_TREE_PROVENANCE = (
+    "simulated feature dendrogram: no phylogeny input is accepted in this "
+    "version, so distances are UniFrac-formula values on a synthetic tree "
+    "derived from feature-name clustering, NOT true phylogenetic UniFrac"
+)
 
 
 def compute_unifrac_distance_matrix(
@@ -341,7 +354,28 @@ def run_nmds_analysis(
     """
     # Ensure the distance matrix is valid
     dist_array = squareform(dist_matrix.values, checks=False)
-    
+
+    # Degenerate-matrix guard: a constant (e.g. all-zero) or non-finite
+    # distance matrix makes sklearn's non-metric SMACOF emit NaN internally
+    # (0/0 in stress normalisation) and crash. Report it instead.
+    n = len(dist_matrix)
+    off_diag = dist_matrix.values[~np.eye(n, dtype=bool)]
+    if not np.isfinite(off_diag).all() or np.allclose(off_diag, 0.0):
+        samples = list(dist_matrix.index)
+        return {
+            "coordinates": {
+                str(s): {f"NMDS{j+1}": 0.0 for j in range(n_components)}
+                for s in samples
+            },
+            "stress": 0.0,
+            "n_components": n_components,
+            "converged": True,
+            "degenerate": (
+                "distance matrix is constant or non-finite; NMDS is "
+                "undefined and all samples were placed at the origin"
+            ),
+        }
+
     # Run NMDS
     mds = MDS(
         n_components=n_components,
@@ -753,6 +787,7 @@ def run_phylogenetic_analysis(
     result = _sanitize_json({
         "method": "weighted_unifrac" if weighted else "unweighted_unifrac",
         "weighted": weighted,
+        "tree_provenance": _TREE_PROVENANCE,
         "unifrac_distances": unifrac_dist.to_dict(orient="split"),
         "faith_pd": faith_pd_df.to_dict(orient="records"),
         "nmds": nmds_result,

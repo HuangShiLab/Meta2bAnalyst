@@ -20,6 +20,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from sklearn.preprocessing import StandardScaler
 
+from app.services.r_analysis import (ensure_rpy2_thread_context,
+                                     r_list_get, r_py)
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────── R availability
@@ -102,6 +105,9 @@ def _run_rgcca_r(
     n_components: int,
 ) -> Dict[str, Any]:
     """Call RGCCA::rgcca via rpy2."""
+    # worker threads do not inherit rpy2's conversion context
+    ensure_rpy2_thread_context()
+
     block_names = list(blocks.keys())
 
     # Align samples across blocks
@@ -163,14 +169,14 @@ def _run_rgcca_r(
         r_func = ro.r["run_rgcca"]
         result_r = r_func(r_blocks, r_C, r_tau, n_components)
 
-        r_scores = result_r.rx2("scores")
-        r_loadings = result_r.rx2("loadings")
+        r_scores = r_list_get(result_r, "scores")
+        r_loadings = r_list_get(result_r, "loadings")
 
         components = {}
         loadings = {}
         for name in block_names:
-            sc = ro.conversion.rpy2py(r_scores.rx2(name))
-            ld = ro.conversion.rpy2py(r_loadings.rx2(name))
+            sc = r_py(r_list_get(r_scores, name))
+            ld = r_py(r_list_get(r_loadings, name))
             # sc may come back as DataFrame or matrix
             if hasattr(sc, "values"):
                 sc = sc.values

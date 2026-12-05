@@ -71,6 +71,31 @@ def ensure_rpy2_thread_context() -> bool:
         return False
 
 
+def r_list_get(obj, name):
+    """Element ``name`` of an R named list returned by an R call, in
+    whichever form rpy2 hands it back: a raw SexpVector (``.rx2``) or the
+    ``collections.OrderedDict`` produced when an active ``localconverter``
+    applies ``rpy2py`` at call-return time (rpy2 >= 3.5 semantics).
+
+    Under the converted form, DataFrame/matrix/atomic elements arrive as
+    pandas/numpy/scalar Python objects already; ``r_py`` below passes those
+    through untouched.
+    """
+    if hasattr(obj, "rx2"):
+        return obj.rx2(name)
+    return obj[name]
+
+
+def r_py(obj):
+    """Convert an R fragment to Python unless ``localconverter`` already
+    did so at call-return time (DataFrames, arrays, scalars, lists)."""
+    if obj is None or isinstance(obj, (pd.DataFrame, np.ndarray, list, dict,
+                                       float, int, str, bool)):
+        return obj
+    import rpy2.robjects as ro
+    return ro.conversion.rpy2py(obj)
+
+
 def rpackage_available(pkg: str) -> bool:
     """Check if a specific R package is available.
 
@@ -773,9 +798,9 @@ def run_vegan_pcoa(
             ''')
             r_func = ro.r['run_vegan_pcoa']
             result_r = r_func(r_dist, n_components)
-            eigenvalues = list(ro.conversion.rpy2py(result_r.rx2('eigenvalues')))
-            coords = ro.conversion.rpy2py(result_r.rx2('coordinates'))
-            prop = list(ro.conversion.rpy2py(result_r.rx2('proportion_explained')))
+            eigenvalues = list(r_py(r_list_get(result_r, 'eigenvalues')))
+            coords = r_py(r_list_get(result_r, 'coordinates'))
+            prop = list(r_py(r_list_get(result_r, 'proportion_explained')))
         return {
             'eigenvalues': eigenvalues,
             'coordinates': coords.to_dict(orient='records'),

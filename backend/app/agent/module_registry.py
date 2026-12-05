@@ -666,7 +666,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "unifrac": ModuleSpec(
         name="unifrac",
-        description="UniFrac phylogenetic diversity: weighted/unweighted UniFrac distances, Faith's PD, NMDS and PERMANOVA",
+        description="UniFrac-style phylogenetic diversity (DISCLOSED APPROXIMATION: distances computed on a simulated feature dendrogram because no phylogeny input is accepted in v1): weighted/unweighted UniFrac-formula distances, Faith's-PD analogue, NMDS and PERMANOVA",
         category="individual_omics",
         input_requirements={"microbiome": "required", "metadata": "optional"},
         parameters={
@@ -675,6 +675,9 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "n_permutations": {"type": "int", "default": 999},
         },
         output_spec={"plot_data": "plotly", "distance_matrix": "dataframe", "faith_pd": "dataframe"},
+            constraints=[
+            "Simulated feature dendrogram (no phylogeny input in v1) -- disclosed in every output as tree_provenance",
+        ],
     ),
 
     "strain_analyzer": ModuleSpec(

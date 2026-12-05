@@ -19,6 +19,9 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
+
+from app.services.r_analysis import (ensure_rpy2_thread_context,
+                                     r_list_get, r_py)
 import plotly.graph_objects as go
 
 logger = logging.getLogger(__name__)
@@ -105,6 +108,9 @@ def _run_spiec_easi_r(
     rep_num: int,
 ) -> Dict[str, Any]:
     """Call SpiecEasi::spiec.easi via rpy2."""
+    # worker threads do not inherit rpy2's conversion context
+    ensure_rpy2_thread_context()
+
     features = df.index.tolist()
     samples = df.columns.tolist()
 
@@ -138,9 +144,9 @@ def _run_spiec_easi_r(
         r_func = ro.r["run_spiec"]
         result_r = r_func(r_counts, method, lambda_min_ratio, nlambda, rep_num)
 
-        adj = ro.conversion.rpy2py(result_r.rx2("adjacency"))
-        beta = ro.conversion.rpy2py(result_r.rx2("beta"))
-        stab = ro.conversion.rpy2py(result_r.rx2("stability"))
+        adj = r_py(r_list_get(result_r, "adjacency"))
+        beta = r_py(r_list_get(result_r, "beta"))
+        stab = r_py(r_list_get(result_r, "stability"))
 
     adj_df = pd.DataFrame(adj, index=features, columns=features)
     beta_df = pd.DataFrame(beta, index=features, columns=features)

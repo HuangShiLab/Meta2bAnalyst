@@ -95,6 +95,8 @@ OVERRIDES = {
     "dmi": {"subject_column": "Host_ID"},
     "source_tracking": {"group_column": "Site"},
     "bidirectional_mediation": {"outcome_column": "phenotype", "n_bootstrap": 100},
+    "causal_effect": {"treatment_column": "Group", "outcome_column": "phenotype"},
+    "power_analysis": {"effect_size": 0.8, "alpha": 0.05, "power": 0.8},
     "spatial_gradient": {"site_column": "Site"},
     "batch_correction": {"batch_column": "batch"},
 }
@@ -102,6 +104,24 @@ OVERRIDES = {
 SLOW = {"ancom_bc", "aldex2", "maaslin3", "songbird", "diablo", "mofa",
         "o2pls", "rgcca", "spiec_easi", "unifrac", "mmvec", "pathway_kegg",
         "functional_prediction", "wgcna", "random_forest", "network_sparcc"}
+
+
+def _extract_engine(payload):
+    """Pull the implementation-engine disclosure out of a step_complete
+    payload (statistics.engine / statistics.r_engine_used / r_engine_used)."""
+    if not isinstance(payload, dict):
+        return None
+    for src in (payload.get("summary"), payload):
+        if isinstance(src, dict):
+            stats = src.get("statistics")
+            if isinstance(stats, dict):
+                for k in ("engine", "r_engine_used"):
+                    if k in stats:
+                        return str(stats[k])
+            for k in ("r_engine_used", "engine"):
+                if k in src:
+                    return str(src[k])
+    return None
 
 
 def run_module(name):
@@ -114,12 +134,13 @@ def run_module(name):
     plan = ExecutionPlan(query="smoke", steps=[
         PlanStep(id="s1", module=name, params=params, depends_on=[])])
     t0 = time.time()
-    status, error = "unknown", ""
+    status, error, engine = "unknown", "", None
     try:
         for ev in executor.execute(plan, blocking_validation=False) if False else _drive(executor, plan):
             if ev.step_id == "s1":
                 if ev.event_type == "step_complete":
                     status = "complete"
+                    engine = _extract_engine(ev.payload)
                 elif ev.event_type == "step_error":
                     status = "error"
                     error = str((ev.payload or {}).get("error", ""))[:220]
@@ -129,7 +150,7 @@ def run_module(name):
     except Exception as e:  # noqa: BLE001
         status, error = "exception", f"{type(e).__name__}: {str(e)[:180]}"
     return {"module": name, "status": status, "elapsed": round(time.time() - t0, 1),
-            "error": error}
+            "error": error, "engine": engine}
 
 
 def _drive(executor, plan):

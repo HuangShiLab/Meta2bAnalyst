@@ -690,13 +690,22 @@ def generate_comprehensive_report(
                     story.append(Paragraph(" | ".join(param_items), styles['Normal']))
                     story.append(Spacer(1, 0.3*cm))
             
-            # Plot image
-            plot_data = result.get('plot_data')
-            if plot_data and plot_data.get('data'):
+            # Plot images — accept both the single-figure 'plot_data' key
+            # (set by the analysis routes) and the multi-figure 'plots'
+            # dict returned by newer services (cross-omics, phylogenetics,
+            # dimensionality reduction, ...), capped at 4 figures per result.
+            plot_specs = []
+            if result.get('plot_data') and result['plot_data'].get('data'):
+                plot_specs.append(result['plot_data'])
+            for pdat in (result.get('plots') or {}).values():
+                if isinstance(pdat, dict) and pdat.get('data'):
+                    plot_specs.append(pdat)
+            for k, plot_data in enumerate(plot_specs[:4]):
                 img_path = _plotly_to_image(plot_data, tmp_dir, width=700, height=500, scale=2)
                 if img_path and os.path.exists(img_path):
                     story.append(Image(img_path, width=16*cm, height=11.4*cm))
-                    story.append(Paragraph(f"Figure {i+1}. {display_name} Visualization", caption_style))
+                    label = f"Figure {i+1}" + (f"-{chr(97 + k)}" if len(plot_specs) > 1 else "")
+                    story.append(Paragraph(f"{label}. {display_name} Visualization", caption_style))
             
             # Additional plots for random_forest (confusion matrix + ROC)
             if job_type == 'random_forest':
