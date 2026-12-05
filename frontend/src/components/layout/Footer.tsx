@@ -32,7 +32,7 @@ export function Footer() {
   }, []);
 
   return (
-    <footer className="border-t py-3 text-center text-xs text-muted-foreground">
+    <footer data-testid="app-footer" className="border-t py-3 text-center text-xs text-muted-foreground">
       <span>Meta2bAnalyst{version ? ` v${version}` : ""}</span>
       <span className="mx-2">·</span>
       <a
