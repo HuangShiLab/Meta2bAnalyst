@@ -581,7 +581,9 @@ MODULE_KEYWORDS = {
     "paired_differential_test": ["paired", "配对", "成对", "paired.*test", "before.?after",
                                 "pre.?post", "signed.?rank", "wilcoxon.*signed", "前后.{0,8}(比较|差异|变化|检验)"],
     "outlier_detection": ["outlier", "异常值", "离群", "outlier.*detect", "异常样本", "异常检测"],
-    "normalization": ["normalize", "normalization", "standardize", "标准化", "归一化", r"\braref(y|ying|ied)\b"],
+    "normalization": ["normalize", "normalization", "standardize", "标准化", "归一化", r"\braref(y|ying|ied)\b",
+                      # resampling to an even depth is the rarefaction method
+                      "singleton", "resampl", r"even(ing)?\s+depth", "subsamp"],
 
     # Registered modules that previously had no keywords and so could not be
     # reached from natural language at all.
@@ -793,6 +795,35 @@ _ANALYSIS_NOUN = re.compile(
     r"meta-?analys[ei]s|random.effects|structural equation|survival analys[ei]s|"
     r"hierarchical|permutation|manova|ancova|anova|attribution|capacity|gradient|correlations?)"
     r"(?![A-Za-z])", re.IGNORECASE)
+#: procedures no registered module implements and that no vocabulary covers:
+#: next to modules reached only generically (alpha diversity, ordination,
+#: markers) they mean the plan would silently omit what was asked for
+_PROCEDURE_NOUN = re.compile(
+    r"(?<![A-Za-z])(?:anova|manova|ancova|chi-?squared?|keystone|sub-?networks?)(?![A-Za-z])|"
+    r"方差分析|卡方|关键(?:种|菌|类群|节点)|子网络|核心(?:菌|种)", re.IGNORECASE)
+#: a verb that asks for marker discovery; without it "差异代谢物" in a
+#: correlation request names the input of the correlation, not an analysis
+_DISCOVERY_VERB = re.compile(
+    r"筛选|找出|识别|发现|搜(?:索|寻)|鉴定出|鉴定差异|identify|discover|screen|select|find|search|detect",
+    re.IGNORECASE)
+
+
+def _top_level_alternatives(pattern: str) -> List[str]:
+    """Alternatives of a pattern outside its groups; a grouped pattern is one unit."""
+    if "(" in pattern:
+        return [pattern]
+    return pattern.split("|")
+
+
+def _unmatched_procedure_nouns(query: str) -> List[str]:
+    """Procedure nouns of ``query`` that no registered vocabulary covers."""
+    spans = _known_spans(query.lower())
+    out = []
+    for m in _PROCEDURE_NOUN.finditer(query):
+        if not any(s0 <= m.start() and m.end() <= e0 for s0, e0 in spans):
+            out.append(m.group(0))
+    return out
+
 #: an all-caps token directly followed by one of these is a data source
 _DATA_SOURCE_NEXT = re.compile(r"\s+(?:data|table|tables|file|files|output|outputs|"
                                r"profile|profiles|format|seq|sequencing|reads)\b", re.IGNORECASE)
@@ -928,6 +959,13 @@ _UPSTREAM_PATTERNS = [
     r"注释\s*.{0,10}(asv|otu)\w*\s*(的)?\s*(代表)?\s*序列", r"(做|进行|完成|开展)\s*.{0,4}注释",
     r"(代谢物|metabolites?)\w*\s*(进行|做)?\s*(的)?\s*注释",
     r"(注释|annotat)\w*\s*.{0,20}(humann|metacyc|kegg|funomic)\w*\s*(的)?\s*(功能\s*)?(profiling|通路|pathway|结果|输出|regroup)",
+    # the reads pipeline itself: merging, quality filtering, tags, clustering
+    r"paired[- ]end\s+reads", r"read\s+merg", r"merg\w*\s+(the\s+)?(paired[- ]end\s+)?reads",
+    r"(raw|clean|effective|valid)\s+tags?\b", r"quality\s+filter", r"(otu|asv)s?\s+cluster",
+    r"cluster\w*\s+(the\s+)?(reads|sequences|tags|into)",
+    r"(reads|sequences|tags)\s+(were\s+|are\s+)?clustered", r"cluster\w*\s+(into|to)\s+(otus|asvs)",
+    r"双端", r"拼接", r"质量过滤", r"质控\s*(流程|过滤|筛选|步骤)", r"(原始|干净|有效|优化)\s*tags?",
+    r"操作分类单元", r"(otu|asv)\s*(聚类|簇)", r"聚类\s*(为|成|到)", r"归(为|入)\s*(同一|一个)?\s*(otu|asv)",
 ]
 _UPSTREAM = [re.compile(p, re.IGNORECASE) for p in _UPSTREAM_PATTERNS]
 
@@ -1091,7 +1129,10 @@ _SPECIFIC_OVERRIDES: Dict[str, tuple] = {
 #: "pathway"). A module reached ONLY through these is incidental to a request
 #: that names a method; it is then dropped and disclosed.
 _INCIDENTAL_PATTERNS: Dict[str, tuple] = {
-    "microbiome_pcoa": (r"ordination", r"beta.*diversit", r"beta 多样性", r"β多样性"),
+    "microbiome_pcoa": (r"ordination", r"beta.*diversit", r"beta 多样性", r"β多样性",
+                        # "Bray-Curtis" is a distance: a parameter of a named test
+                        # or fitting, not an ordination of its own
+                        "bray", "bray-curtis"),
     "pathway_kegg": (r"pathway", r"kegg", r"通路"),
     "rarefaction": (r"sequencing.*depth", r"测序.*深度"),
 }
@@ -1101,10 +1142,52 @@ _INCIDENTAL_TEMPLATE_ALTERNATIVES: Dict[str, frozenset] = {
     "pathway_analysis": frozenset({r"pathway", "kegg", "通路", r"functional.*analysis", "功能.*分析"}),
     "association_question": frozenset({r"相关", r"关联", r"associated.*with", r"correlated.*with", r"related.*to"}),
 }
+#: module -> the phrases that name it (its registry name in other words)
+_MODULE_NAME_TERMS: Dict[str, str] = dict(_EXPLICIT_MODULE_TERMS)
+_MODULE_NAME_TERMS.update({
+    "microbiome_pcoa": r"pcoa|principal coordinate|主坐标",
+    "metabolome_pca": r"\bpca\b|principal component|主成分",
+    "microbiome_nmds": r"\bnmds\b|non-?metric multidimensional",
+    "tsne": r"\bt-?sne\b", "umap": r"\bumap\b", "envfit": r"envfit", "anosim": r"\banosim\b",
+    "cross_omics_gbdt": r"gbdt|lightgbm|xgboost|catboost|梯度提升",
+    "mantel_test": r"mantel", "procrustes": r"procrustes", "sparse_cca": r"sparse\s*cca|\bscca\b",
+    "o2pls": r"o2pls", "rgcca": r"rgcca", "mofa": r"\bmofa\b", "mefisto": r"mefisto",
+    "diablo": r"diablo", "mmvec": r"mmvec", "wgcna": r"wgcna", "gbdt_interaction": r"gbdt",
+    "cross_correlation": r"cross.{0,3}correlation|交叉相关",
+})
+#: class words through which a module can be reached without being named
+_GENERIC_PHRASES: Dict[str, tuple] = {
+    "random_forest": ("机器学习", "classification"),
+}
+
+
+def _explicitly_named(query: str, module: str) -> bool:
+    """The request names ``module`` by one of its method names."""
+    pat = _MODULE_NAME_TERMS.get(module)
+    return bool(pat and re.search(pat, query, re.IGNORECASE))
+
+
+def _reached_generically(query: str, module: str) -> bool:
+    """Every phrase through which the request reaches ``module`` is a class
+    word or a purpose phrase, not the module's own name."""
+    incidental = _INCIDENTAL_PATTERNS.get(module, ())
+    hits = [kw for kw in MODULE_KEYWORDS.get(module, [])
+            if re.search(kw, query.lower(), re.IGNORECASE)]
+    if not hits:
+        return False
+    for kw in hits:
+        if kw in incidental or kw in _GENERIC_PHRASES.get(module, ()):
+            continue
+        m = re.search(kw, query, re.IGNORECASE)
+        pat = _MODULE_NAME_TERMS.get(module)
+        if not (pat and m and re.search(pat, m.group(0), re.IGNORECASE)):
+            return False
+    return True
+
+
 #: a request containing any of these has named a method
-_METHOD_NAME_TERMS: List[str] = list(_EXPLICIT_MODULE_TERMS.values()) + [
-    r"pcoa|principal coordinate", r"\bpca\b|principal component", r"\bnmds\b|non-?metric",
-    r"\bt-?sne\b", r"\bumap\b", r"envfit", r"\banosim\b",
+_METHOD_NAME_TERMS: List[str] = list(_MODULE_NAME_TERMS.values()) + [
+    r"raref|稀释|稀疏化",
 ]
 #: a correlation word together with one microbiome word and one metabolite word
 _CROSS_OMICS_CORRELATION = re.compile(
@@ -1138,19 +1221,32 @@ def _incidental_modules(query: str, detected: List[Tuple[str, float]]) -> set:
 def _incidental_template(query: str, template: Dict[str, Any],
                          detected: List[Tuple[str, float]]) -> bool:
     """True for a template reached only through purpose phrases."""
-    incidental = _INCIDENTAL_TEMPLATE_ALTERNATIVES.get(template["name"])
-    if not incidental:
-        return False
-    # the association template shares its words with ordinary marker requests
-    # ("markers associated with disease"); it yields only to a named cross-omics
-    # correlation
-    if template["name"] == "association_question":
-        if not _CROSS_OMICS_CORRELATION.search(query):
+    name = template["name"]
+    cross_omics = bool(_CROSS_OMICS_CORRELATION.search(query))
+    not_discovery = not _DISCOVERY_VERB.search(query)
+    if name == "marker_discovery":
+        # differential features as the INPUT of a correlation ("差异代谢物之间
+        # 的相关性") are not a marker-discovery request: only the template's
+        # differential alternatives count, and only as purpose phrases
+        if not (cross_omics and not_discovery):
             return False
-    elif not _names_a_method(query):
-        return False
+        alternatives = [alt for pat in template["patterns"]
+                        for alt in _top_level_alternatives(pat)]
+        incidental = frozenset(a for a in alternatives if re.search(r"差异|differential", a))
+    else:
+        incidental = _INCIDENTAL_TEMPLATE_ALTERNATIVES.get(name)
+        if not incidental:
+            return False
+        # the association template shares its words with ordinary marker requests
+        # ("markers associated with disease"); it yields only to a named
+        # cross-omics correlation
+        if name == "association_question":
+            if not cross_omics:
+                return False
+        elif not _names_a_method(query):
+            return False
     q_lower = query.lower()
-    matched = [alt for pat in template["patterns"] for alt in pat.split("|")
+    matched = [alt for pat in template["patterns"] for alt in _top_level_alternatives(pat)
                if re.search(alt, q_lower, re.IGNORECASE)]
     if not matched or not all(alt in incidental for alt in matched):
         return False
@@ -1861,6 +1957,17 @@ def _build_plan(
     # A purpose phrase ("to account for sequencing depth", "for dimension
     # reduction") must not add modules to a request that names its method.
     incidental = _incidental_modules(query, detected)
+    if (_CROSS_OMICS_CORRELATION.search(query) and not _DISCOVERY_VERB.search(query)
+            and any(m in ("microbiome_marker", "metabolome_marker") for m, _ in detected)):
+        for module, _score in detected:
+            if module not in ("microbiome_marker", "metabolome_marker"):
+                continue
+            hits = [kw for kw in MODULE_KEYWORDS[module]
+                    if re.search(kw, query.lower(), re.IGNORECASE)]
+            # "差异代谢物之间的相关性": the differential features are the input
+            # of the correlation when nothing asks to find them
+            if hits and all(re.search(r"差异|differential", kw, re.IGNORECASE) for kw in hits):
+                incidental.add(module)
     if incidental:
         detected = [(m, sc) for m, sc in detected if m not in incidental]
         notes.append(
@@ -2183,6 +2290,11 @@ class AnalysisPlanner:
             # Substitute only when the user NAMED an alternative themselves;
             # a generic intent ("do a differential analysis") alongside a
             # named method is NOT consent for a statistical swap -- ask.
+            # ... and an unavailable method next to ANOTHER analysis no
+            # registered vocabulary covers: neither can be delivered
+            other = _unmatched_named_analyses(query, names_only=True) + _unmatched_procedure_nouns(query)
+            if other:
+                return self._unrecognised_analysis_plan(query, named_unavailable + other)
             if not any(_explicit(m) for m, _ in detected):
                 return self._unavailable_method_plan(query, named_unavailable)
 
@@ -2212,7 +2324,8 @@ class AnalysisPlanner:
             for pat in [_EXPLICIT_MODULE_TERMS.get(m)])
         if (detected and not unavailable and not named_unavailable and not explicit_hit
                 and not any(m not in _GENERIC_INTENT_MODULES for m, _ in detected)):
-            strong = _unmatched_named_analyses(query, names_only=True)
+            strong = (_unmatched_named_analyses(query, names_only=True)
+                      or _unmatched_procedure_nouns(query))
             if strong:
                 return self._unrecognised_analysis_plan(query, strong)
 
@@ -2281,6 +2394,7 @@ class AnalysisPlanner:
                        "microbiome or metabolome table first",
                 data_blocker=True,
             )
+        steps_before = {s.module for s in plan.steps}
         if available == "microbiome_only":
             plan.steps = [s for s in plan.steps
                           if get_module_spec(s.module).input_requirements.get("metabolome") != "required"
@@ -2304,6 +2418,27 @@ class AnalysisPlanner:
                         f"session does not have (it provides "
                         f"{available.replace('_only', '')} only), so no steps "
                         f"were planned."
+                    ),
+                    data_blocker=True,
+                )
+            # A method the request NAMED was dropped because this session
+            # lacks its data. The rest of the plan must then consist of
+            # analyses the request also named; a plan made only of modules
+            # reached through class words ("机器学习" -> random forest) would
+            # silently put a different analysis in its place.
+            named_dropped = sorted(m for m in steps_before - {s.module for s in plan.steps}
+                                   if _explicitly_named(query, m))
+            remaining = [s.module for s in plan.steps
+                         if s.module not in {"data_validator", "normalization", "imputation",
+                                             "report_generator"}]
+            if named_dropped and remaining and all(_reached_generically(query, m) for m in remaining):
+                return _clarification_plan(
+                    query, unavailable,
+                    reason=(
+                        f"the method named ({', '.join(named_dropped)}) needs data the "
+                        f"session does not have (it provides {available.replace('_only', '')} "
+                        f"only), so it was not planned, and it was not replaced by "
+                        f"{', '.join(sorted(set(remaining)))}, which the request did not name"
                     ),
                     data_blocker=True,
                 )

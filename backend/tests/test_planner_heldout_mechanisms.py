@@ -158,3 +158,55 @@ def test_purpose_phrases_do_not_add_modules_to_a_method_naming_request():
 def test_an_explicitly_named_sibling_is_kept():
     # the incidental rule must not eat a module the request names
     planned("Compute UniFrac distances and draw a PCoA", {"unifrac", "microbiome_pcoa"})
+
+
+# ── second blind set: what the first mechanism round still missed ──────────
+@pytest.mark.parametrize("query", [
+    "Merge the paired-end reads using FLASH",
+    "按照 QIIME 的质控流程对 raw tags 进行质量过滤",
+    "用 Uparse 把相似度 ≥97% 的序列归为同一个操作分类单元（OTU）",
+])
+def test_reads_pipeline_steps_are_refused(query):
+    refused(query)
+
+
+def test_a_named_method_that_cannot_run_here_is_not_replaced():
+    # gradient boosting exists only as the engine of the cross-omics module;
+    # the session holds microbiome data, so "机器学习" must not turn into a
+    # random forest without saying so
+    p = refused("用机器学习方法在菌群数据上拟合 LightGBM 分类器，采用五折交叉验证")
+    assert "cross_omics_gbdt" in p.notes[0] and "random_forest" in p.notes[0], p.notes[0]
+    # a random forest that IS named is planned
+    planned("用机器学习构建随机森林分类器", {"random_forest"})
+
+
+def test_an_unavailable_method_next_to_another_unknown_analysis_is_refused():
+    refused("From the co-occurrence network, select the subnetworks based on the biomarkers "
+            "identified by LEfSe analysis and their associated nodes")
+    # the unavailable method alone still gets its own, specific refusal
+    p = plan("Run DESeq2 differential abundance on the microbiome")
+    assert p.clarification_needed and "DESeq2" in p.notes[0], p.notes[:1]
+
+
+def test_a_procedure_no_module_implements_is_not_dropped_silently():
+    refused("用 ANOVA 检验三组之间 alpha 多样性指数的差异")
+    refused("通过计算模块内连通性（Zi）和模块间连通性（Pi）判定共现网络中的关键种")
+    # a named statistical test that a module runs is served
+    planned("用 Kruskal-Wallis 检验单个元数据分类变量与 alpha 多样性的关联", {"microbiome_alpha"})
+
+
+def test_rarefying_in_other_words_is_normalization():
+    p = plan("Discard singletons from the ASV table and resample it to an even depth")
+    assert not p.clarification_needed and not modules(p), (sorted(modules(p)), p.notes[:1])
+
+
+def test_a_distance_named_as_a_test_parameter_is_not_an_ordination():
+    planned("基于 Bray-Curtis 距离做 ANOSIM 分析", {"anosim"})
+    planned("Compute Bray-Curtis distances and draw a PCoA", {"microbiome_pcoa"})
+
+
+def test_differential_features_as_correlation_input_are_not_marker_discovery():
+    planned("用 Spearman 相关系数分析肠道菌群丰度与差异代谢物之间的相关性", {"cross_correlation"}, DUAL)
+    # a discovery verb makes the differential features a request of their own
+    planned("筛选差异代谢物并与肠道菌群做 Spearman 相关分析",
+            {"cross_correlation", "microbiome_marker", "metabolome_marker"}, DUAL)
