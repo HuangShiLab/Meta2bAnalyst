@@ -109,12 +109,17 @@ def run_dataset(name, files, query):
         RESULTS.append((name, True, f"steps ok ({list(ana.get('results', {}))[:4]}...)"))
 
 
-def main():
+def login():
+    """Log in with the acceptance account and set TOKEN (shared with the
+    paper-plan provenance replay, which reuses this path)."""
     global TOKEN
     s, r = call("POST", "/auth/login", {"username": "student01", "password": "Meta2b-2026"})
     TOKEN = r.get("token")
-    print("login:", s)
+    return s
 
+
+def main():
+    print("login:", login())
     # A. microbiome-only (mBio 261)
     run_dataset("microbiome/mBio-261", [
         (f"{ROOT}/microbiome/Matched_microbes_abd_261.tsv", "microbiome"),
