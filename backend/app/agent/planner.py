@@ -484,20 +484,24 @@ MODULE_KEYWORDS = {
     "umap": ["umap", "uniform.*manifold"],
     "permanova": ["permanova", "adonis", "metadata.*effect", "分组.*效应", "置换.*方差", "group.*effect", "treatment.*effect"],
     "anosim": ["anosim", "analysis.*similarities"],
-    "microbiome_alpha": ["alpha.*diversit", "richness", "shannon", "simpson", "pielou", "alpha diversity",
+    "microbiome_alpha": ["alpha.*diversit", "richness", "(?<!jensen-)(?<!jensen )shannon", "simpson", "pielou", "alpha diversity",
                          "alpha.*多样"],
     "metabolome_alpha": ["metabolome.*alpha", "metabolite.*richness"],
     
     # Differential Analysis
-    "microbiome_marker": ["microbiome.*marker", "microbiome.*differential", "clr.*wilcoxon", "微生物组.*标记", "微生物组.*差异", "菌群.*差异", "差异.*菌群", "differential.*abundance", "biomarker", "biomarker.*discovery", "marker.*discovery", "significant.*taxa", "significant.*feature", "differential.*marker", "diff.*taxa", "差异.*标记", "标记.*发现",
+    "microbiome_marker": ["microbiome.*marker", "microbiome.*differential", "clr.*wilcoxon", "微生物组.*标记", "微生物组.{0,8}差异", "菌群.{0,10}差异", "差异.{0,10}菌群", "differential.*abundance", "biomarker", "biomarker.*discovery", "marker.*discovery", "significant.*taxa", "significant.*feature", "differential.*marker", "diff.*taxa", "差异.*标记", "标记.*发现",
                           # "which taxa are enriched/depleted" is a differential-abundance question
-                          "差异菌", "菌.*富集", "富集.*菌", "哪些.*菌", "菌.*(增加|减少|升高|降低|变化)",
+                          "差异菌", "菌.{0,6}富集", "富集.{0,8}菌", "哪些.{0,6}菌", "菌.{0,10}(增加|减少|升高|降低|变化)",
                           r"enriched\b.*\b(taxa|bacteri\w*|genera|genus|species|microb\w*)", r"(taxa|bacteri\w*|genera|genus|species|microb\w*)\b.*\b(enriched|depleted)"],
     "metabolome_marker": ["metabolome.*marker", "metabolome.*differential", "代谢组.*标记", "代谢物.*差异", "差异.*代谢物", "differential.*metabolite"],
-    "maaslin3": ["maaslin", "multivariate.*association", "mixed.*effect", "longitudinal.*analysis", "纵向.*分析", "重复.*测量"],
+    "maaslin3": ["maaslin", "multivariate.*association", "mixed.*effects?", "longitudinal.*analysis", "纵向.*分析", "重复.*测量",
+                 "协变量", "covariat", "confound", r"adjust\w*.{0,24}\bfor\b",
+                 r"控制.{0,30}(协变量|混杂)", r"linear.{0,3}models?", r"\blimma\b", "多变量.{0,4}(线性|模型|关联)",
+                 "mixed.{0,3}models?", "线性混合"],
     
     # Machine Learning
-    "random_forest": ["random.*forest", "rf.*importance", "feature.*importance", "机器学习", "randomforest"],
+    "random_forest": ["random.*forest", "rf.*importance", "feature.*importance", "机器学习", "randomforest",
+                     "随机森林", "classification"],
     
     # Network
     "network_sparcc": ["network", "sparcc", "网络", "共现", "co-occurrence", "co.*occurrence", "correlation.*network"],
@@ -512,10 +516,11 @@ MODULE_KEYWORDS = {
     # Integration
     "procrustes": ["procrustes", "对齐", "alignment"],
     "mantel_test": ["mantel", "距离.*相关", "distance.*correlation"],
-    "cross_site_permanova": ["cross.?site.*(variance|permanova|explain)", "位点.*解释", "跨位点.*方差",
+    "cross_site_permanova": ["cross.?site.*(variance|permanova|explain)", "位点.*解释", "跨位点.*方差", "cross.?site.*permanova",
+                             "跨位点.*permanova", "多位点.*permanova",
                              "explained variance.*site", "多位点.*解释"],
     "cross_omics_gbdt": ["gbdt", "gradient boost", "predict.*metabolite.*(micro|taxa|genus)",
-                         "特征.*可重复性", "nested.*cv", "预测.*代谢物"],
+                         "特征.*可重复性", "nested.*cv", "预测.*代谢物", "梯度提升", "gradient.?boost", "xgboost", "lightgbm"],
     "cross_site_network": ["cross.?site.*network", "位点.*网络", "跨位点.*关联.*网络",
                            "shared.*(metabolite|target)", "hub.*genus"],
     "cross_site_concordance": ["concordan", "同向", "跨位点.*(一致|同向)", "多位点.*共同.*(富集|关联)",
@@ -527,11 +532,13 @@ MODULE_KEYWORDS = {
     # NOTE: key was "moafa" (typo), so MOFA+ queries never routed anywhere. The
     # pattern also used "mofa\+" in a non-raw string, an invalid escape sequence.
     "mofa": ["mofa", r"mofa\+", "factor.*analysis", "multi-omics.*factor"],
-    "diablo": ["diablo", "spls-da", "pls-da", "mixomics"],
-    "wgcna": ["wgcna", "weighted.*co-expression", "module.*detection", "module.*analysis"],
+    "diablo": ["diablo", "spls-da", "mixomics", "nipals", "multi.?block.*pls"],
+    "wgcna": ["wgcna", "weighted.*co-expression", "module.*detection", "module.*analysis",
+              "module.?trait", "co.?expression", "eigen.?(gene|taxa|microbe|feature)"],
     
     # Phylogenetic
-    "unifrac": ["unifrac", "weighted.*unifrac", "unweighted.*unifrac", "phylogenetic.*distance"],
+    "unifrac": ["unifrac", "weighted.*unifrac", "unweighted.*unifrac", "phylogenetic.*distance",
+                "phylogen", "系统发育", "faith.?s??.?pd", r"\bs-?pd\b"],
     
     # Strain/Source
     "strain_analyzer": [r"\bstrain", r"\bani\b", "strain.*analysis", "菌株"],
@@ -542,42 +549,50 @@ MODULE_KEYWORDS = {
     
     # Visualization
     "taxonomy_bar": ["bar.*plot", "stacked.*bar", "taxonomy.*bar", "composition.*plot", "物种.*组成", "堆叠.*柱状图"],
-    "rarefaction": ["rarefaction", "rarefaction.*curve", "sequencing.*depth", "稀疏.*曲线", "测序.*深度"],
+    "rarefaction": ["rarefaction", "rarefaction.*curve", "sequencing.*depth", "稀疏.*曲线", "测序.*深度", "稀释曲线", "稀疏化曲线", "稀疏化", "rarefy"],
     "volcano": ["volcano", "volcano.*plot", "火山.*图"],
     "heatmap": ["heatmap", "heat.*map", "热图"],
-    "upset": ["upset", "upset.*plot", "intersection.*plot"],
+    "upset": ["upset", "upset.*plot", "intersection.*plot", "intersections?", "韦恩"],
     
     # Enterotype
-    "enterotype": ["enterotype", "肠型", "dirichlet.*multinomial", "dmm", "cluster.*microbiome"],
+    "enterotype": ["enterotype", "肠型", "dirichlet.*multinomial", "dmm", "cluster.*microbiome",
+                  "k.?means", "jensen.?shannon", "medoid", r"\bpam\b", "分型",
+                  "样本聚类", "聚类分型", "聚类分析", "community.*typ"],
     
     # ALDEx2 / Songbird
     "aldex2": ["aldex2", "aldex", "compositional.*test"],
-    "songbird": ["songbird", "qurro", "differential.*rank"],
+    "songbird": ["songbird", "qurro", "differential.*rank", "multinomial"],
     
     # Experimental Design Aware
-    "batch_correction": ["batch", "batch.*effect", "批次.*效应"],
-    "paired_differential_test": ["paired", "配对", "成对", "paired.*test"],
+    "batch_correction": ["batch", "batch.*effect", "批次.*效应", "combat", "mmuphin"],
+    "paired_differential_test": ["paired", "配对", "成对", "paired.*test", "before.?after",
+                                "pre.?post", "signed.?rank", "wilcoxon.*signed", "前后.{0,8}(比较|差异|变化|检验)"],
     "outlier_detection": ["outlier", "异常值", "离群", "outlier.*detect", "异常样本", "异常检测"],
     "normalization": ["normalize", "normalization", "standardize", "标准化", "归一化"],
 
     # Registered modules that previously had no keywords and so could not be
     # reached from natural language at all.
     "ancom_bc": ["ancom", "ancom-bc", "ancombc", "bias.?correct"],
-    "spiec_easi": ["spiec", "spiec-easi", "spieceasi", "glasso", "graphical.*lasso", "inverse.*covariance"],
-    "permanova_strata": ["stratified.*permanova", "permanova.*strata", "strata", "分层.*permanova", "区组"],
+    "spiec_easi": ["spiec", "spiec-easi", "spieceasi", "glasso", "graphical.*lasso", "inverse.*covariance",
+                r"\bstars?\b", "stars.*stability"],
+    "permanova_strata": ["stratified.*permanova", "permanova.*strata", "strata", "分层.*permanova", "区组",
+                      "adonis2", "restricted.*permutation", "置换.{0,6}(限制|分层|区组)"],
     "imputation": ["imput", "missing.*value", "缺失值"],
     "rgcca": ["rgcca", "generali[sz]ed.*canonical", "multi.?block"],
     "mefisto": ["mefisto"],
-    "mmvec": ["mmvec", "microbe.?metabolite.*(embedding|co.?occurrence)"],
-    "spatial_gradient": ["spatial.*gradient", "distance.?decay", "correlogram", "空间.*梯度"],
+    "mmvec": ["mmvec", "microbe.?metabolite.*(embedding|co.?occurrence)", "共现概率", "conditional.*probability.*metabolite"],
+    "spatial_gradient": ["spatial.*gradient", "distance.?decay", "correlogram", "空间.*梯度", "decay", "距离衰减"],
     "dmi": [r"\bdmi\b", "individuality", "个体.*特异"],
-    "icc_stability": [r"\bicc\b", "intraclass", "temporal.*stability", "稳定性"],
+    "icc_stability": [r"\bicc\b", "intraclass", r"\bstability\b", "between.?subject", "within.?subject",
+                     "方差分解", "个体内", "个体间", "(时间|纵向|个体|菌群|分类单元|taxa).{0,8}稳定性",
+                     "稳定性.{0,6}(icc|系数|分析|评估)"],
 
     # Dysbiosis index & mediation (P0 requirement pool)
     "dysbiosis_index": ["dysbiosis", "md.?index", "失衡指数", "菌群.*失衡",
                         r"enriched.*depleted.*(ratio|index|score)"],
     "opls_da": [r"opls", r"opls.?da", r"orthogon\w*.*partial.*least.*square",
-                "vip.*score", r"s.?plot", "正交.*偏最小二乘"],
+                "vip.*score", r"s.?plot", "正交.*偏最小二乘", r"\bpls.?da\b",
+                r"\bplsda\b", "偏最小二乘判别"],
     "bidirectional_mediation": ["mediation", "中介.*分析", "中介.*效应", "indirect.*effect",
                                 "mediate", "bidirectional.*mediation", "双向.*中介"],
 
@@ -585,7 +600,9 @@ MODULE_KEYWORDS = {
     "causal_effect": [r"causal.{0,12}effect", r"treatment.{0,6}effect",
                       r"\b(ate|ite)\b",
                       r"因果.*(效应|估计|推断)", r"(iptw|倾向.{0,4}(评分|得分))",
-                      r"(暴露|干预|处理).*(效应|影响|因果)", r"confound.{0,12}(adjust|effect)"],
+                      r"(暴露|干预|处理).*(效应|影响|因果)", r"confound.{0,12}(adjust|effect)",
+                      r"propensity", r"love.?plot", r"covariate.{0,8}balance",
+                      r"inverse.{0,8}probability", r"倾向性?评分"],
 
     # Interaction-term GBDT (Zhang 2026, P1 requirement pool)
     "gbdt_interaction": [r"interaction.*(gbdt|boost|gradient)", r"(gbdt|boost|gradient).*interact",
@@ -594,17 +611,22 @@ MODULE_KEYWORDS = {
                          r"interaction.*feature.*model"],
     "metabolite_class_enrichment": ["代谢物.*类别富集", "类别富集", "化学.*富集",
                                     "class enrichment", "metabolite.*class",
-                                    "超几何.*富集", "hmdb.*superclass", "通路外.*富集"],
+                                    "超几何.*富集", "hmdb.*superclass", "通路外.*富集",
+                                    "over.?representation", "hypergeometric", "chemical.?class",
+                                    "代谢物.{0,12}富集", "富集.{0,6}代谢物", "代谢.{0,4}(通路|途径).{0,6}富集"],
     "differential_prevalence": ["差异患病率", "患病率.*差异", "检出率.*差异",
                                 "有无.*差异", "differential prevalence",
-                                "prevalence.*differen", "presence.?absence.*(differen|比较|组间)"],
+                                "prevalence.*differen", "presence.?absence.*(differen|比较|组间)",
+                                "检出率", "beta.?binomial", "dipper", r"\bdipper\b"],
     "metabolic_contribution": ["代谢贡献", "贡献潜力", "微生物.*(贡献|支配).*代谢",
                                "mimosa", "metabolic contribution",
-                               "contribution potential"],
+                               "contribution potential", "agora", "metabolic.{0,8}capacity",
+                               "代谢能力", "代谢物.{0,10}(来源|归因|贡献)"],
     "envfit": ["envfit", "环境.*向量", "环境因子.*投影", "env.*vector",
-               "排序.*环境", "环境.*拟合"],
+               "排序.*环境", "环境.*拟合", "centroid", "environmental.{0,24}(fit|vector)",
+               "fit.{0,24}environment"],
     "power_analysis": ["样本量", "功效分析", "检验效能", "sample size",
-                       "power analysis", "statistical power", "需要多少样本"],
+                       "power analysis", "statistical power", "需要多少样本", "sample.?size", "样本含量"],
 }
 
 # CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize
@@ -692,6 +714,132 @@ _OPEN_INTENT = re.compile(
 )
 
 
+# ───────────────────────────────────────────────────────────────
+# NAMED-ANALYSIS GUARD
+#
+# Held-out finding (2026-12): a request that names an analysis the keyword
+# engine does not know ("pool effect sizes with a random-effects
+# meta-analysis", "train a deep autoencoder", "run ComBat-seq") matched the
+# open-intent pattern through the word "run"/"analysis" and was answered with
+# the full default pipeline - alpha diversity, markers, PCoA, network,
+# PERMANOVA - with no warning. That is the same failure the platform
+# attributes to context-blind models. The guard recognises *method-like*
+# tokens that no registered vocabulary covers and, when the keyword engine
+# detected nothing, refuses instead of planning.
+# ───────────────────────────────────────────────────────────────
+
+#: hyphen compounds made only of study-design / data words ("case-control",
+#: "dose-response", "LC-MS") do not name an analysis
+_GENERIC_PARTS = frozenset("""
+multi cross omics omic case cases control controls group groups cohort study data sample
+samples host microbe microbial microbiome metabolome gut oral skin nasal site sites time
+point long short term dose response healthy disease patient patients two three matched
+high low abundance taxon taxa genus species strain level level(s) read reads sequencing
+shot shotgun well best known new old first second within between inter intra sub super co
+non pre post self zero one single double blind sectional parametric sided tailed tailed
+in out up down over under era seq v3 v4 v5 v6 r1 r2 r3 forward reverse read1 read2
+""".split())
+#: compound suffixes that turn a data word into a qualifier ("ASV-level")
+_QUALIFIER_SUFFIXES = frozenset("""
+level levels based specific only wise sized scaled normalized normalised corrected
+adjusted filtered matched controlled balanced like rich poor depleted enriched
+negative positive associated related independent dependent free genome genomes
+metagenome metagenomes metagenomic assembled annotated binned MAGs contigs scaffolds
+""".split())
+#: all-caps tokens that name data, upstream tools or readouts, not analyses
+_DATA_ACRONYMS = frozenset("""
+ASV ASVS OTU OTUS ITS DNA RNA CDNA PCR QPCR RTQC HMP EMP IBD CRC BMI T2D UC CD GI KO EC GO
+COG NMR UPLC HPLC MS MSMS LC FMT TMA TMAO SCFA LPS EPS CV SD SE CI AUC ROC SILVA GTDB SGB
+MAG QIIME DADA GREENGENES UNITE MOTHUR HUMANN KRAKEN KRACKEN MEGAHIT SPADES BOWTIE TRINITY
+PROKKA IDBA FASTA FASTQ BIOM TSV CSV PDF DOCX HTML PNG SVG JSON ID IDS DOI PMID RDP
+V3 V4 V5 V6 R1 R2 R3 D1 D2 GG NPRS WGS WXS RAD SEM TEM
+""".split())
+
+_HYPHEN_COMPOUND = re.compile(
+    r"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]*)-([A-Za-z][A-Za-z0-9]*)"
+    r"(?:-([A-Za-z][A-Za-z0-9]*))?(?![A-Za-z0-9])")
+_CAMEL_WORD = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]*[a-z][A-Z][A-Za-z0-9]*(?![A-Za-z0-9])")
+_ACRONYM = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?![A-Za-z0-9])")
+#: analysis nouns that no registered keyword covers once they appear bare
+_ANALYSIS_NOUN = re.compile(
+    r"(?<![A-Za-z])(?:regressions?|clusterings?|embeddings?|autoencoders?|encoders?|"
+    r"decoders?|boosting|bootstraps?|decomposition|forests?|neural networks?|deep learning|"
+    r"meta-?analys[ei]s|random.effects|structural equation|survival analys[ei]s|"
+    r"hierarchical|permutation|manova|ancova|anova|attribution|capacity|gradient)"
+    r"(?![A-Za-z])", re.IGNORECASE)
+#: an all-caps token directly followed by one of these is a data source
+_DATA_SOURCE_NEXT = re.compile(r"\s+(?:data|table|tables|file|files|output|outputs|"
+                               r"profile|profiles|format|seq|sequencing|reads)\b", re.IGNORECASE)
+
+
+def _known_spans(q_lower: str) -> List[Tuple[int, int]]:
+    """Character spans matched by ANY registered vocabulary pattern."""
+    spans: List[Tuple[int, int]] = []
+    for pat in _KNOWN_PATTERNS:
+        try:
+            spans.extend((m.start(), m.end())
+                         for m in re.finditer(pat, q_lower, re.IGNORECASE))
+        except re.error:
+            continue
+    return spans
+
+
+def _unmatched_named_analyses(query: str, strong_only: bool = False) -> List[str]:
+    """Method-like tokens of ``query`` that no registered vocabulary covers.
+
+    ``strong_only`` restricts the result to names (hyphen compounds, camel-case
+    words, long acronyms) and drops bare analysis nouns; used for the
+    disclosure note added when at least one module WAS recognised.
+    """
+    q_lower = query.lower()
+    spans = _known_spans(q_lower)
+
+    def covered(a: int, b: int, overlap_ok: bool = False) -> bool:
+        # default: the whole token lies inside a known match ("meta-analysis"
+        # must NOT count as covered merely because "analysis" is open-intent
+        # vocabulary). For proper names (camel case, acronyms) a known match
+        # anywhere inside the token is enough: "MaAsLin3" is recognised by the
+        # "maaslin" pattern.
+        if overlap_ok:
+            return any(s0 < b and a < e0 for s0, e0 in spans)
+        return any(s0 <= a and b <= e0 for s0, e0 in spans)
+
+    found: List[str] = []
+    seen = set()
+
+    def add(tok: str) -> None:
+        low = tok.lower()
+        if low not in seen:
+            seen.add(low)
+            found.append(tok)
+
+    for m in _HYPHEN_COMPOUND.finditer(query):
+        parts = [g.lower() for g in m.groups() if g]
+        data_like = all(p in _GENERIC_PARTS or p.upper() in _DATA_ACRONYMS for p in parts)
+        qualifier = (parts[-1] in _QUALIFIER_SUFFIXES
+                     and not re.search(r"[a-z][A-Z]", m.group(1))
+                     and not re.fullmatch(r"[A-Z0-9]+", m.group(1)))
+        if data_like or qualifier or covered(m.start(), m.end()):
+            continue
+        add(m.group(0))
+    for m in _CAMEL_WORD.finditer(query):
+        if not covered(m.start(), m.end(), overlap_ok=True):
+            add(m.group(0))
+    for m in _ACRONYM.finditer(query):
+        tok = m.group(0)
+        letters = re.sub(r"[^A-Z]", "", tok)
+        if (tok.upper() in _DATA_ACRONYMS or len(letters) < 3
+                or _DATA_SOURCE_NEXT.match(query, m.end())
+                or covered(m.start(), m.end(), overlap_ok=True)):
+            continue
+        add(tok)
+    if not strong_only:
+        for m in _ANALYSIS_NOUN.finditer(query):
+            if not covered(m.start(), m.end()):
+                add(m.group(0))
+    return found
+
+
 def _match_template(query: str) -> Optional[Dict[str, Any]]:
     """Match query against predefined templates using regex patterns.
 
@@ -734,6 +882,12 @@ def unregistered_keyword_modules() -> List[str]:
 
 # Log the drift once at import instead of on every planning call.
 _PENDING_KEYWORD_MODULES = unregistered_keyword_modules()
+
+#: every registered vocabulary pattern, for the named-analysis guard
+_KNOWN_PATTERNS: List[str] = [p for pats in MODULE_KEYWORDS.values() for p in pats]
+_KNOWN_PATTERNS += [p for spec in UNAVAILABLE_METHODS.values() for p in spec["patterns"]]
+_KNOWN_PATTERNS += [p for t in ANALYSIS_TEMPLATES for p in t["patterns"]]
+_KNOWN_PATTERNS.append(_OPEN_INTENT.pattern)
 if _PENDING_KEYWORD_MODULES:
     logger.warning(
         "%d keyword rule(s) route to modules with no MODULE_REGISTRY entry and "
@@ -796,6 +950,29 @@ _SPECIFIC_OVERRIDES: Dict[str, tuple] = {
     # "纵向随访做ICC稳定性" names the stability analysis, not longitudinal
     # association testing
     "icc_stability": ("maaslin3",),
+    # The table is completed per family so the rule does not depend on which
+    # specific methods happened to be tuned first: a named network method
+    # (mmvec, WGCNA, cross-site) is not a SparCC network; a named ordination
+    # method is not PCoA; a named integration method is not a cross-correlation
+    # heatmap; a named stratified/cross-site PERMANOVA is not plain PERMANOVA.
+    "mmvec": ("network_sparcc",),
+    "wgcna": ("network_sparcc",),
+    "cross_site_network": ("network_sparcc",),
+    "tsne": ("microbiome_pcoa",),
+    "umap": ("microbiome_pcoa",),
+    "procrustes": ("cross_correlation",),
+    "mantel_test": ("cross_correlation",),
+    "sparse_cca": ("cross_correlation",),
+    "rda": ("cross_correlation",),
+    "o2pls": ("cross_correlation",),
+    "rgcca": ("cross_correlation",),
+    "mofa": ("cross_correlation",),
+    "mefisto": ("cross_correlation",),
+    "diablo": ("cross_correlation",),
+    "metabolic_contribution": ("cross_correlation",),
+    "cross_site_permanova": ("permanova",),
+    "songbird": ("microbiome_marker",),
+    "differential_prevalence": ("microbiome_marker",),
 }
 
 #: modules whose keyword hit expresses a GENERIC intent ("find differential
@@ -813,6 +990,19 @@ _GENERIC_INTENT_MODULES = {
 }
 
 
+#: omics vocabulary of a request. "microbe-metabolite co-occurrence" and
+#: "predict metabolites from the microbiome" used to read as metabolome-only
+#: (neither "microbe" nor "菌属" was known), which dropped the named
+#: integration module. "metabolic"/"代谢" alone are deliberately NOT metabolome
+#: vocabulary: "代谢通路富集" and "metabolic function" are microbiome requests.
+_MB_WORDS = re.compile(
+    r"microb[a-z]*|bacteri|archae|16s|18s|taxa|taxon|genus|genera|species|strain|"
+    r"metagenom|mycobi|virom|菌|微生物|物种|菌株|宏基因组", re.IGNORECASE)
+_MET_WORDS = re.compile(
+    r"metabolom|metabolit|metabonom|lc-?ms|gc-?ms|代谢组|代谢物|血清代谢|粪便代谢|尿代谢|血浆代谢",
+    re.IGNORECASE)
+
+
 def _infer_data_type(query: str) -> Dict[str, bool]:
     """Infer which omics data types the query explicitly mentions.
 
@@ -822,9 +1012,8 @@ def _infer_data_type(query: str) -> Dict[str, bool]:
     validator-only plan; what is actually available is decided later from the
     session context (see ``_available_omics_from_context``).
     """
-    q = query.lower()
-    has_mb = any(k in q for k in ["microbiome", "microbial", "16s", "bacteria", "taxa", "genus", "genera", "微生物组", "菌群", "细菌", "微生物"])
-    has_met = any(k in q for k in ["metabolome", "metabolite", "metabolic", "lc-ms", "代谢组", "代谢物"])
+    has_mb = bool(_MB_WORDS.search(query))
+    has_met = bool(_MET_WORDS.search(query))
     if not has_mb and not has_met:
         return {"microbiome": True, "metabolome": True, "explicit": False}
     return {"microbiome": has_mb, "metabolome": has_met, "explicit": True}
@@ -1420,10 +1609,18 @@ def _keyword_steps(
         # no omics layer at all, _infer_data_type reports both as available so
         # that ordinary phrasings still get a real plan.
         reqs = spec.input_requirements
-        if reqs.get("microbiome") == "required" and not data_types["microbiome"]:
+        needs_mb = reqs.get("microbiome") == "required"
+        needs_met = reqs.get("metabolome") == "required"
+        # An integration module needs both layers by definition: naming one of
+        # them ("predict metabolites", "microbe-metabolite") does not rule the
+        # other out, so the session - not the query text - decides whether it
+        # can run.
+        if needs_mb and needs_met:
+            pass
+        elif needs_mb and not data_types["microbiome"]:
             skipped.append(module_name)
             continue
-        if reqs.get("metabolome") == "required" and not data_types["metabolome"]:
+        elif needs_met and not data_types["metabolome"]:
             skipped.append(module_name)
             continue
 
@@ -1756,6 +1953,14 @@ class AnalysisPlanner:
             if not any(_explicit(m) for m, _ in detected):
                 return self._unavailable_method_plan(query, named_unavailable)
 
+        # Named-analysis guard: nothing was recognised, yet the request names
+        # an analysis. The default pipeline below would answer it with analyses
+        # that were not asked for - refuse instead, and make the refusal final.
+        if not detected and not unavailable and not named_unavailable:
+            unmatched = _unmatched_named_analyses(query)
+            if unmatched:
+                return self._unrecognised_analysis_plan(query, unmatched)
+
         # Fall back to file-driven recommendations only when the query expresses
         # an open request ("analyze my data"). A query with no analytical content
         # ("make it look nice") gets a clarification instead of a default pipeline.
@@ -1794,6 +1999,22 @@ class AnalysisPlanner:
         if named_unavailable:
             plan.unavailable_methods = list(named_unavailable)
             plan.notes.append(self._unavailable_note(named_unavailable) + " It was not substituted.")
+        if detected:
+            unrecognised = _unmatched_named_analyses(query, strong_only=True)
+            if unrecognised:
+                plan.notes.append(
+                    "Named in the request but not recognised, and therefore not "
+                    "planned: " + ", ".join(unrecognised[:8])
+                )
+
+        if plan.clarification_needed and not plan.steps:
+            # _build_plan could not map the request onto any analysis. That is
+            # a comprehension clarification, NOT a data-availability refusal:
+            # the session-pruning branch below used to re-label it "needs data
+            # the session does not have" and set data_blocker, which (a) told
+            # the user a wrong reason and (b) blocked the LLM fallback in every
+            # single-omics session, contrary to the planner's own design.
+            return plan
 
         # Drop steps whose data the session does not actually hold.
         available = _available_omics_from_context(context)
@@ -1859,6 +2080,23 @@ class AnalysisPlanner:
                         suggestions.append({"label": f"Use {label} instead of {m}", "query": q})
         plan.suggestions = suggestions or plan.suggestions
         plan.unavailable_methods = list(methods)
+        return plan
+
+    @staticmethod
+    def _unrecognised_analysis_plan(query: str, tokens: List[str]) -> ExecutionPlan:
+        """Clarification for a request that names an analysis no registered
+        vocabulary covers. ``unavailable_methods`` is set so the context-blind
+        LLM fallback cannot override the refusal with a substitute plan."""
+        plan = _clarification_plan(
+            query,
+            reason=(
+                "the request names an analysis the planner could not map to any "
+                "registered module (" + ", ".join(tokens[:6]) + "), so nothing was "
+                "planned in its place: a default pipeline would run analyses "
+                "that were not asked for. Name a registered analysis or rephrase."
+            ),
+        )
+        plan.unavailable_methods = list(tokens)
         return plan
 
     async def _llm_plan(self, query: str, context: Optional[Dict[str, Any]] = None) -> Optional[ExecutionPlan]:
