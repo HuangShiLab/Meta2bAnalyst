@@ -490,11 +490,19 @@ MODULE_KEYWORDS = {
     "metabolome_alpha": ["metabolome.*alpha", "metabolite.*richness"],
     
     # Differential Analysis
-    "microbiome_marker": ["microbiome.{0,30}marker", "microbiome.{0,30}differential", "clr.*wilcoxon", "微生物组.*标记", "微生物组.{0,8}差异", "菌群.{0,10}差异", "差异.{0,10}菌群", "differential.{0,20}abundance", "biomarker", "biomarker.{0,20}discovery", "marker.{0,20}discovery", "significant.*taxa", "significant.*feature", "differential.{0,30}marker", "diff.{0,12}taxa", "差异.*标记", "标记.*发现",
+    "microbiome_marker": ["microbiome.{0,30}marker", "microbiome.{0,30}differential", "clr.*wilcoxon",
+    # the module's test named for taxa: "Wilcoxon rank sum test ... to identify
+    # individual taxa differently represented across groups"
+    # boundaries are written out: the import-time normaliser turns "\b(" into a
+    # look-BEHIND, the wrong side for the boundary that closes the group
+    r"(?=.*(?<![A-Za-z0-9])(taxa|taxon|otus?|asvs?|genus|genera|species|features?)(?![A-Za-z0-9])(?!\s+(richness|diversity)))(?=.*\b(wilcoxon|mann-?whitney|rank[- ]sum)\b)",
+    r"(?=.*(?:菌|物种|OTU|ASV|特征))(?=.*秩和)", "微生物组.*标记", "微生物组.{0,8}差异", "菌群.{0,10}差异", "差异.{0,10}菌群", "differential.{0,20}abundance", "biomarker", "biomarker.{0,20}discovery", "marker.{0,20}discovery", "significant.*taxa", "significant.*feature", "differential.{0,30}marker", "diff.{0,12}taxa", "差异.*标记", "标记.*发现",
                           # "which taxa are enriched/depleted" is a differential-abundance question
                           "差异菌", "菌.{0,6}富集", "富集.{0,8}菌", "哪些.{0,6}菌", "菌.{0,10}(增加|减少|升高|降低|变化)",
                           r"enriched\b.{0,60}\b(taxa|bacteri\w*|genera|genus|species|microb\w*)", r"(taxa|bacteri\w*|genera|genus|species|microb\w*)\b.{0,60}\b(enriched|depleted)"],
-    "metabolome_marker": ["metabolome.{0,30}marker", "metabolome.{0,30}differential", "代谢组.*标记", "代谢物.*差异", "差异.*代谢物", "differential.{0,30}metabolite"],
+    "metabolome_marker": ["metabolome.{0,30}marker", "metabolome.{0,30}differential", "代谢组.*标记", "代谢物.*差异", "差异.*代谢物", "differential.{0,30}metabolite",
+    # the module's test named for metabolites
+    r"(?=.*\b(metabolites?|compounds?)\b)(?=.*\b(wilcoxon|mann-?whitney|rank[- ]sum|welch|t-?tests?)\b)"],
     "maaslin3": ["maaslin", "multivariate.*association", "mixed.*effects?", "longitudinal.*analysis", "纵向.*分析", "重复.*测量",
                  "协变量", "covariat", r"adjust\w*.{0,24}\bfor\b",
                  r"adjust\w*.{0,24}(confound|covariat)", r"混杂.{0,6}(因素|变量).{0,16}(调整|校正|控制|纳入)",
@@ -583,7 +591,18 @@ MODULE_KEYWORDS = {
     "outlier_detection": ["outlier", "异常值", "离群", "outlier.*detect", "异常样本", "异常检测"],
     "normalization": ["normalize", "normalization", "standardize", "标准化", "归一化", r"\braref(y|ying|ied)\b",
                       # resampling to an even depth is the rarefaction method
-                      "singleton", "resampl", r"even(ing)?\s+depth", "subsamp"],
+                      "singleton", "resampl", r"even(ing)?\s+depth", "subsamp",
+                      # the registry's own method names, and the conversions users ask for
+                      r"(?<![A-Za-z0-9])clr(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])ilr(?![A-Za-z0-9])",
+                      r"(?<![A-Za-z0-9])tss(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])css(?![A-Za-z0-9])",
+                      r"(?<![A-Za-z0-9])tmm(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])log1p(?![A-Za-z0-9])",
+                      r"(?<![A-Za-z0-9])log10(?![A-Za-z0-9])", "pareto", r"z-?score", "分位数",
+                      "中心对数比", "对数比", "摩尔比例", r"molar\s+(proportion|percentage|ratio)", "抽平", "抽稀",
+                      r"pseudo.?count", "伪计数", "平方根转换", r"(?<![A-Za-z0-9])sqrt(?![A-Za-z0-9])",
+                      r"log-?transform", "对数转换",
+                      # a bare "relative abundance" may just name the table; the
+                      # request is a conversion only when it says so
+                      r"(计算|转换|换算|comput|convert|calculat)\w*.{0,30}(相对丰度|relative abundance)"],
 
     # Registered modules that previously had no keywords and so could not be
     # reached from natural language at all.
@@ -597,7 +616,9 @@ MODULE_KEYWORDS = {
     "mefisto": ["mefisto"],
     "mmvec": ["mmvec", "microbe.?metabolite.*(embedding|co.?occurrence)", "共现概率", "conditional.*probability.*metabolite"],
     "spatial_gradient": ["spatial.*gradient", "distance.?decay", "correlogram", "空间.*梯度", "decay", "距离衰减"],
-    "dmi": [r"\bdmi\b", "individuality", "个体.*特异"],
+    # "DMI" is also dry-matter intake: the acronym binds only next to a
+    # microbiome or individuality word
+    "dmi": [r"(?=.*(?:microb|individuality|菌|个体))(?<![A-Za-z0-9])dmi(?![A-Za-z0-9])", "individuality", "个体.*特异"],
     "icc_stability": [r"\bicc\b", "intraclass", r"\bstability\b", "between.?subject", "within.?subject",
                      "方差分解", "个体内", "个体间", "(时间|纵向|个体|菌群|分类单元|taxa).{0,8}稳定性",
                      "稳定性.{0,6}(icc|系数|分析|评估)"],
@@ -644,7 +665,8 @@ MODULE_KEYWORDS = {
                r"(principal coordinates?|ordination|pcoa|nmds).{0,40}correlat\w*",
                r"(fit|relate|project)\w*.{0,30}(metadata|environmental|clinical|numeric)\s+(variables?|factors?).{0,30}(ordination|pcoa|nmds|axes)"],
     "power_analysis": ["样本量", "功效分析", "检验效能", "sample size",
-                       "power analysis", "statistical power", "需要多少样本", "sample.?size", "样本含量"],
+                       "power analysis", "statistical power", "需要多少样本", "sample.?size", "样本含量",
+                       r"(?<![A-Za-z0-9])power(?![A-Za-z0-9])"],
 }
 
 # CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize
@@ -694,12 +716,13 @@ _EXPLICIT_MODULE_TERMS: Dict[str, str] = {
     "random_forest": r"random.?forest|随机森林", "microbiome_marker": r"marker|标志物|标记物",
     # "TMM normalization with edgeR": the named tool is unavailable, the named
     # analysis is not - the runnable part is planned and the tool disclosed
-    "normalization": r"\btmm\b|\bcss\b|\bclr\b|\bilr\b|raref|normali[sz]|归一化|标准化|稀疏化|稀释",
+    "normalization": r"\btmm\b|\bcss\b|\bclr\b|\bilr\b|raref|normali[sz]|归一化|标准化|稀疏化|稀释|抽平|抽稀",
     "imputation": r"imput|缺失值",
     "batch_correction": r"combat|mmuphin|批次",
     "permanova": r"permanova|adonis|置换.{0,4}方差",
     "unifrac": r"unifrac", "opls_da": r"opls|pls.?da",
 }
+_EXPLICIT_MODULE_TERMS = {k: _ascii_b(v) if v else v for k, v in _EXPLICIT_MODULE_TERMS.items()}
 
 # Ready-made requests that route to each alternative (used as clickable suggestions).
 _ALTERNATIVE_QUERIES: Dict[str, Tuple[str, str]] = {
@@ -824,7 +847,40 @@ def _unmatched_procedure_nouns(query: str) -> List[str]:
             out.append(m.group(0))
     return out
 
-#: an all-caps token directly followed by one of these is a data source
+#: inferential procedures the modules run ON FEATURE TABLES. Asked for variables
+#: that are neither omics features nor omics-derived quantities, they are
+#: ordinary statistics the platform does not implement.
+_INFERENTIAL_PROCEDURE = re.compile(
+    r"\bt-?tests?\b|t\s*检验|wilcoxon|mann-?whitney|秩和|anova|manova|ancova|方差分析|"
+    r"mixed[- ]effects?|proc mixed|linear (mixed|model|regression)|线性(回归|混合|模型)|"
+    r"回归模型|回归分析|regression|回归|spearman|pearson|kruskal|chi-?squared?|卡方|"
+    r"correlation analysis|相关分析|logistic regression|生存分析|cox regression|dfbeta|"
+    r"sensitivity analysis|敏感性分析|descriptive statistics|描述性统计|group means|均值比较",
+    re.IGNORECASE)
+_OMICS_QUANTITY = re.compile(
+    r"taxa|taxon|genus|genera|species|strain|(?<![A-Za-z0-9])otus?(?![A-Za-z0-9])|(?<![A-Za-z0-9])asvs?(?![A-Za-z0-9])|"
+    r"features?|metabolite|compound|microb|bacteri|fung|mycobiom|virom|菌|微生物|物种|菌株|代谢物|真菌|"
+    r"分类单元|宏基因组|functional|gene|(?<![A-Za-z0-9])ko(?![A-Za-z0-9])|pathway|通路|功能|"
+    r"diversity|多样性|richness|丰富度|abundance|丰度|community|群落|"
+    r"(?<![A-Za-z0-9])(alpha|beta)(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def _ordinary_statistics_request(query: str) -> Optional[str]:
+    """The inferential procedure of a request about non-omics variables, if any."""
+    m = _INFERENTIAL_PROCEDURE.search(query)
+    if not m or _names_a_method(query) or _OMICS_QUANTITY.search(query):
+        return None
+    return m.group(0)
+
+
+#: operations on the table itself that no module implements: the platform
+#: starts from an abundance table that is already filtered
+_UNSUPPORTED_TABLE_OPERATION = re.compile(
+    r"(filter|exclude|remove|discard|retain|keep|use only)\w*\s+(the\s+)?(all\s+)?"
+    r"(otus?|asvs?|features?|taxa|species|genera)\b.{0,60}"
+    r"(fewer than|less than|below|greater than|more than|above|minimum|threshold|prevalence|abundance)|"
+    r"(剔除|过滤|去除|排除|保留|仅保留|只保留|只使用)\s*(丰度|计数|序列数|检出率).{0,20}(的)?\s*(otu|asv|特征|物种|分类单元|菌)|"
+    r"(otu|asv|特征|物种|分类单元).{0,20}(少于|低于|小于|不足)", re.IGNORECASE)
 _DATA_SOURCE_NEXT = re.compile(r"\s+(?:data|table|tables|file|files|output|outputs|"
                                r"profile|profiles|format|seq|sequencing|reads)\b", re.IGNORECASE)
 
@@ -903,7 +959,7 @@ def _unmatched_named_analyses(query: str, strong_only: bool = False,
     for m in ([] if names_only else _ACRONYM.finditer(query)):
         tok = m.group(0)
         letters = re.sub(r"[^A-Z]", "", tok)
-        if (tok.upper() in _DATA_ACRONYMS or len(letters) < 3
+        if (tok.upper() in _DATA_ACRONYMS or letters in _DATA_ACRONYMS or len(letters) < 3
                 or _DATA_SOURCE_NEXT.match(query, m.end())
                 or covered(m.start(), m.end(), overlap_ok=True)):
             continue
@@ -949,7 +1005,9 @@ _UPSTREAM_PATTERNS = [
     r"annotat\w*\s+(the\s+)?(pathways?|functional\s+(profile|profiling)|kegg|metacyc|humann)",
     r"(pathways?|functional\s+profiles?)\s+(was\s+|were\s+)?annotated",
     r"(regroup|humann_regroup)",
-    r"原始\s*(reads|数据|测序|质谱|下机|fastq)", r"测序\s*(数据|reads|原始)", r"去噪", r"嵌合", r"接头",
+    # "原始测序计数" / "测序 reads" are quantities of an abundance table; only
+    # the reads themselves are out of contract
+    r"原始\s*(reads|数据|质谱|下机|fastq)", r"原始\s*测序\s*数据", r"测序\s*(数据|原始)", r"去噪", r"嵌合", r"接头",
     r"质控.{0,6}(reads|序列)", r"比对到参考", r"参考基因组", r"参考序列数据库", r"基因组\s*组装",
     r"峰\s*(对齐|提取|检测|识别)", r"(?<!网络\s)去卷积", r"代谢物\s*鉴定", r"鉴定\s*代谢物", r"保留时间",
     r"质谱图", r"加合物", r"代谢物\s*(进行)?\s*鉴定",
@@ -966,6 +1024,16 @@ _UPSTREAM_PATTERNS = [
     r"(reads|sequences|tags)\s+(were\s+|are\s+)?clustered", r"cluster\w*\s+(into|to)\s+(otus|asvs)",
     r"双端", r"拼接", r"质量过滤", r"质控\s*(流程|过滤|筛选|步骤)", r"(原始|干净|有效|优化)\s*tags?",
     r"操作分类单元", r"(otu|asv)\s*(聚类|簇)", r"聚类\s*(为|成|到)", r"归(为|入)\s*(同一|一个)?\s*(otu|asv)",
+    # read-level quality control and pooling, decided before an abundance table
+    r"(remove|exclude|discard|filter)\w*\s+.{0,30}\b(samples?|subjects?|participants?)\b.{0,60}\b(reads?|sequence output|sequencing depth)",
+    r"合并\s*reads?", r"pool\w*\s+(all\s+)?(the\s+)?(merged\s+)?reads",
+    r"reads?\s*(的)?\s*(进行)?\s*(预处理|质控|过滤|去噪|拼接|比对|拆分|合并|去除|切除|清洗)", r"引物标签", r"低质量序列",
+    r"(样本).{0,16}(reads?|读数|序列数).{0,10}(低|少于|不足|低于)",
+    r"(测序)?reads?\s*(数|深度|量).{0,8}(低|少于|不足|低于)",
+    r"(剔除|去除|排除|删除)\s*(低|测序)?\s*(reads?|序列数|读数).{0,10}(的)?\s*(样本)",
+    r"(separat|split|divid|sort)\w*\s+(the\s+)?reads\b.{0,40}(variable\s+regions?|regions?)",
+    r"reads\s+into\s+(the\s+)?different\s+(variable\s+)?regions",
+    r"mapping\s+hits", r"from\s+the\s+(mapping|alignment|reads)\b",
 ]
 _UPSTREAM = [re.compile(p, re.IGNORECASE) for p in _UPSTREAM_PATTERNS]
 
@@ -1150,10 +1218,19 @@ _MODULE_NAME_TERMS.update({
     "microbiome_nmds": r"\bnmds\b|non-?metric multidimensional",
     "tsne": r"\bt-?sne\b", "umap": r"\bumap\b", "envfit": r"envfit", "anosim": r"\banosim\b",
     "cross_omics_gbdt": r"gbdt|lightgbm|xgboost|catboost|梯度提升",
-    "mantel_test": r"mantel", "procrustes": r"procrustes", "sparse_cca": r"sparse\s*cca|\bscca\b",
+    "mantel_test": r"mantel", "procrustes": r"procrustes",
     "o2pls": r"o2pls", "rgcca": r"rgcca", "mofa": r"\bmofa\b", "mefisto": r"mefisto",
     "diablo": r"diablo", "mmvec": r"mmvec", "wgcna": r"wgcna", "gbdt_interaction": r"gbdt",
     "cross_correlation": r"cross.{0,3}correlation|交叉相关",
+    "sparse_cca": r"sparse\s*cca|\bscca\b|稀疏.{0,4}(典型)?相关",
+    "rda": r"(?<![A-Za-z])rda(?![A-Za-z])|冗余分析",
+    "bidirectional_mediation": r"mediation|中介",
+    "causal_effect": r"causal\s+effect|因果|iptw|倾向",
+    "icc_stability": r"(?<![A-Za-z])icc(?![A-Za-z0-9])|intraclass|组内相关|稳定性",
+    "maaslin3": r"maaslin|多变量.{0,4}(线性|模型|关联)",
+    "paired_differential_test": r"paired|配对",
+    "permanova_strata": r"strata|分层",
+    "microbiome_alpha": r"alpha\s+diversity|alpha\s*多样性",
 })
 #: class words through which a module can be reached without being named
 _GENERIC_PHRASES: Dict[str, tuple] = {
@@ -1185,6 +1262,7 @@ def _reached_generically(query: str, module: str) -> bool:
     return True
 
 
+_MODULE_NAME_TERMS = {k: _ascii_b(v) if v else v for k, v in _MODULE_NAME_TERMS.items()}
 #: a request containing any of these has named a method
 _METHOD_NAME_TERMS: List[str] = list(_MODULE_NAME_TERMS.values()) + [
     r"raref|稀释|稀疏化",
@@ -1201,6 +1279,30 @@ def _names_a_method(query: str) -> bool:
     return any(re.search(pat, query, re.IGNORECASE) for pat in _METHOD_NAME_TERMS if pat)
 
 
+#: text in which an otherwise incidental phrase is the analysis asked for
+#: ("进行 Bray-Curtis 相似性分析"), not a parameter of a named test
+_INCIDENTAL_EXCEPTIONS: Dict[str, tuple] = {
+    "microbiome_pcoa": (r"(bray.?curtis|bray|jaccard)\s*(相似性|距离)?\s*(分析|analysis|指数|index|coefficient)",),
+}
+#: visualization modules that are incidental when named only inside a purpose
+#: clause ("为了在热图中展示 …", "to display … in a heatmap")
+_PURPOSE_ONLY: Dict[str, tuple] = {
+    "heatmap": (r"为了.{0,24}(热图|heatmap)",
+                r"(in order to|so as to|to)\s+(show|display|visuali[sz]e|plot).{0,40}(heatmap|热图)"),
+}
+
+
+def _hit_spans(query: str, hits: List[str]) -> List[Tuple[int, int]]:
+    return [(m.start(), m.end()) for kw in hits for m in re.finditer(kw, query, re.IGNORECASE)]
+
+
+def _spans_inside(inner: List[Tuple[int, int]], outer: List[Tuple[int, int]], every: bool) -> bool:
+    if not inner or not outer:
+        return False
+    test = all if every else any
+    return test(any(a <= s and e <= b for a, b in outer) for s, e in inner)
+
+
 def _incidental_modules(query: str, detected: List[Tuple[str, float]]) -> set:
     """Modules reached only through purpose phrases in a method-naming request."""
     if not _names_a_method(query):
@@ -1213,7 +1315,23 @@ def _incidental_modules(query: str, detected: List[Tuple[str, float]]) -> set:
             continue
         hits = [kw for kw in MODULE_KEYWORDS.get(module, [])
                 if re.search(kw, q_lower, re.IGNORECASE)]
-        if hits and all(kw in incidental for kw in hits):
+        if not hits or not all(kw in incidental for kw in hits):
+            continue
+        exceptions = _INCIDENTAL_EXCEPTIONS.get(module, ())
+        outer = [(m.start(), m.end()) for pat in exceptions
+                 for m in re.finditer(pat, query, re.IGNORECASE)]
+        if _spans_inside(_hit_spans(query, hits), outer, every=False):
+            continue
+        out.add(module)
+    for module, _score in detected:
+        purpose = _PURPOSE_ONLY.get(module)
+        if not purpose:
+            continue
+        hits = [kw for kw in MODULE_KEYWORDS.get(module, [])
+                if re.search(kw, q_lower, re.IGNORECASE)]
+        outer = [(m.start(), m.end()) for pat in purpose
+                 for m in re.finditer(pat, query, re.IGNORECASE)]
+        if _spans_inside(_hit_spans(query, hits), outer, every=True):
             out.add(module)
     return out
 
@@ -1297,7 +1415,8 @@ _GENERIC_INTENT_MODULES = {
 #: vocabulary: "代谢通路富集" and "metabolic function" are microbiome requests.
 _MB_WORDS = re.compile(
     r"microb[a-z]*|bacteri|archae|16s|18s|taxa|taxon|genus|genera|species|strain|"
-    r"metagenom|mycobi|virom|菌|微生物|物种|菌株|宏基因组", re.IGNORECASE)
+    r"metagenom|mycobi|virom|菌|微生物|物种|菌株|宏基因组|(?<![A-Za-z0-9])otus?(?![A-Za-z0-9])|"
+    r"(?<![A-Za-z0-9])asvs?(?![A-Za-z0-9])|amplicon|扩增子", re.IGNORECASE)
 _MET_WORDS = re.compile(
     r"metabolom|metabolit|metabonom|lc-?ms|gc-?ms|代谢组|代谢物|血清代谢|粪便代谢|尿代谢|血浆代谢|"
     r"分子特征|molecular\s+(features?|ions?)|质荷比",
@@ -2301,6 +2420,28 @@ class AnalysisPlanner:
         # Input-contract guard: the request is about raw reads, raw spectra,
         # tree building, metabolite identification or annotation - none of
         # which this platform does, whatever incidental words it contains.
+        unsupported = _UNSUPPORTED_TABLE_OPERATION.search(query)
+        if unsupported:
+            plan = _clarification_plan(
+                query, unavailable,
+                reason="feature filtering is not an analysis module (Meta2bAnalyst starts from "
+                       "an abundance table that is already filtered), so nothing was planned "
+                       "in its place",
+            )
+            plan.unavailable_methods = ["feature filtering"]
+            return plan
+        ordinary = _ordinary_statistics_request(query)
+        if ordinary:
+            plan = _clarification_plan(
+                query, unavailable,
+                reason="ordinary statistics on variables that are not omics features are not "
+                       "implemented (the modules analyse feature tables: taxa, metabolites, "
+                       "functions and quantities derived from them), so nothing was planned "
+                       "in its place",
+            )
+            plan.unavailable_methods = [ordinary]
+            return plan
+
         upstream = _upstream_processing_request(query)
         if upstream:
             return self._out_of_contract_plan(query, upstream)

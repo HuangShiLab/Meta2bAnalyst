@@ -210,3 +210,60 @@ def test_differential_features_as_correlation_input_are_not_marker_discovery():
     # a discovery verb makes the differential features a request of their own
     planned("筛选差异代谢物并与肠道菌群做 Spearman 相关分析",
             {"cross_correlation", "microbiome_marker", "metabolome_marker"}, DUAL)
+
+
+# ── third blind set: what the second round still missed ────────────────────
+@pytest.mark.parametrize("query,ctx", [
+    ("将剩余样本的测序 reads 抽平至每个样本 5,000 条，并转换为相对丰度", MB),
+    ("首先对细菌的相对丰度进行中心对数比（CLR）转换", MB),
+    ("用原始测序计数计算 OTU 表的相对丰度", MB),
+    ("将每个样本的 VFA 绝对浓度转换为摩尔比例", MET),
+])
+def test_table_level_normalization_is_not_read_processing(query, ctx):
+    planned(query, set(), ctx)
+
+
+@pytest.mark.parametrize("query", [
+    "Remove the four samples with low sequence output from the analysis",
+    "将所有样本的合并 reads 汇集为单一数据集",
+    "对序列 reads 进行预处理，去除引物标签和低质量序列",
+])
+def test_read_level_quality_control_is_refused(query):
+    refused(query)
+
+
+def test_feature_filtering_is_refused_as_not_implemented():
+    p = refused("Exclude OTUs with fewer than 100 sequences across all samples")
+    assert any("feature filtering" in n for n in p.notes), p.notes[:1]
+    refused("Use only taxa with a mean relative abundance greater than 0.1% for downstream analysis")
+
+
+def test_ordinary_statistics_on_non_omics_variables_is_refused():
+    refused("Compute expected dry matter intake using a multiple regression model that "
+            "regresses DMI on metabolic body weight")
+    refused("Compare the percentage change in insulin sensitivity between the groups "
+            "using a Wilcoxon rank sum test")
+    # the same words on omics features, or naming a module, are served
+    planned("做PCoA并用PERMANOVA检验分组显著性", {"microbiome_pcoa", "permanova"})
+    planned("稀疏典型相关分析", {"sparse_cca"}, DUAL)
+    planned("Use a Wilcoxon rank sum test to identify individual taxa differently "
+            "represented across treatment groups", {"microbiome_marker"})
+
+
+def test_an_acronym_is_not_a_module_name():
+    # DMI (dry-matter intake) is not the degree-of-microbial-individuality module
+    p = plan("Calculate group means for daily DMI within treatment groups")
+    assert "dmi" not in modules(p), sorted(modules(p))
+    planned("微生物个体特异性DMI", {"dmi"})
+
+
+def test_power_and_otu_vocabulary():
+    planned("Calculate the power of this pilot trial (n = 12 per group) to detect a "
+            "40% difference between groups", {"power_analysis"})
+    planned("计算每个样本的 Alpha 多样性（观测 OTU 数、Shannon 和 Simpson 指数）",
+            {"microbiome_alpha"}, DUAL)
+
+
+def test_a_distance_asked_for_as_an_analysis_is_not_a_parameter():
+    planned("对相对丰度数据进行平方根转换并进行 Bray-Curtis 相似性分析", {"microbiome_pcoa"})
+    planned("基于 Bray-Curtis 距离做 ANOSIM 分析", {"anosim"})
