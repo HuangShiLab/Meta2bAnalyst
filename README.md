@@ -15,6 +15,8 @@ Meta2bAnalyst 是面向 2bRAD 工具群的一站式下游统计分析平台，�
 - 支持 **Mothur** 共享文件与分类注释
 - 支持通用 **TSV/CSV** 丰度矩阵
 
+> **2bRAD 工具族现状（2026-12）**：上游输入来自 [2bRAD-M](https://github.com/shihuang047/2bRAD-M)（已发表：Sun, Huang et al., *Genome Biology* 2022;23:36）及其 Rust 实现 [Fast2bRAD-M](https://github.com/HuangShiLab/Fast2bRAD-M)（种水平结果）、[Strain2bScan](https://github.com/HuangShiLab/Strain2bScan)（株水平结果）。**Tag2bMap 已更名为 [Meta2bMap](https://github.com/HuangShiLab/Meta2bMap)**，不单独发表、随 Fast2bRAD-M 分发；平台内解析器格式标签仍沿用 `tag2bmap` 以保持向后兼容（表格式不变）。
+
 ### 2. 物种水平分析
 - **Alpha 多样性**: Shannon, Simpson, Chao1, ACE, Observed, Pielou
 - **Beta 多样性**: Bray-Curtis, Jaccard, Euclidean, Manhattan + PCoA/NMDS
