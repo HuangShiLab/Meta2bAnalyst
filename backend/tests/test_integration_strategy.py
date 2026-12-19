@@ -103,6 +103,22 @@ class TestIntegrationStrategy:
         out2 = run_integration_strategy(X, Y, meta, group_column="disease", n_repeats=1)
         assert out2["statistics"]["group_safe_folds"] is False
 
+    def test_repeats_really_differ_for_repeated_subjects(self):
+        """Each repeat must be a new group-safe partition; identical repeats gave a
+        zero-width interval and a floor p-value for the paired difference."""
+        from app.services.integration_strategy import _build_folds
+
+        groups = np.repeat(np.arange(20), 3)
+        y = np.tile([0, 1], 30)
+        folds, k = _build_folds(y, groups, 5, 4, 42)
+        partitions = set()
+        for r in range(4):
+            test_sets = frozenset(frozenset(te.tolist()) for (rr, _fi, _tr, te) in folds if rr == r)
+            assert len(test_sets) == k == 5
+            partitions.add(test_sets)
+        assert len(partitions) == 4
+        assert all(not (set(groups[tr].tolist()) & set(groups[te].tolist())) for (_r, _fi, tr, te) in folds)
+
     def test_pairs_by_design_key_when_ids_differ(self):
         X, Y, meta = _omics(n=60, signal_layer="microbiome", seed=7)
         Y.columns = [f"MBX_{i}" for i in range(60)]

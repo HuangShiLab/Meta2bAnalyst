@@ -73,6 +73,7 @@ FIDELITY_NOTE = ("platform QC check: heuristic thresholds (prevalence, missingne
 
 _SCALAR_CHECKS = [
     "n_samples", "n_features", "library_size_min", "library_size_median", "library_size_max",
+    "constant_total",
     "zero_fraction", "n_low_prevalence_features", "dominance", "nan_fraction",
     "n_features_high_missing", "heteroscedasticity", "batch_R2", "batch_p",
 ]
@@ -152,6 +153,13 @@ def _base_checks(X: pd.DataFrame, layer: str, prevalence_threshold: float,
                      + (f" - {n_zero_lib} sample(s) with zero total (likely failed libraries)" if n_zero_lib else "")))
     rows.append(_row("library_size_median", layer, _num(float(np.median(lib)), 2), "info", "median sample total"))
     rows.append(_row("library_size_max", layer, _num(lib.max(), 2), "info", "largest sample total"))
+    # 0.1 % relative spread: closed tables differ only by rounding of their
+    # values, while count tables vary by far more than that between samples
+    if n > 1 and lib.max() > 0 and bool(np.isclose(lib.max(), lib.min(), rtol=1e-3, atol=1e-6)):
+        rows.append(_row("constant_total", layer, _num(lib.max(), 2), "info",
+                         "every sample has the same total: the table is already closed (relative "
+                         "abundance) or lists several taxonomic ranks that each sum to the same value; "
+                         "'library size' is then not a sequencing depth"))
 
     n_zeros = int((V == 0).sum())
     rows.append(_row("zero_fraction", layer, _num(n_zeros / V.size if V.size else 0.0), "info",
@@ -498,6 +506,12 @@ def run_omics_qc(
     else:
         t3 = ("Batch was not tested: supply metadata with a batch column holding at least 2 samples in each "
               "of at least 2 batches to quantify batch effects (and include batch as a covariate if known).")
+
+    closed = [str(l) for l, c in zip(table["layer"], table["check"]) if c == "constant_total"]
+    if closed:
+        t2 += (f" The {' and '.join(closed)} table has the same total in every sample: the values are "
+               "already relative abundances, and a total that is a multiple of 100 means several "
+               "taxonomic ranks are listed side by side (use the species-level rows only).")
 
     tips: List[str] = []
     warn_pairs = {(r["layer"], r["check"]) for _, r in warn_rows.iterrows()}

@@ -29,8 +29,10 @@ a finding (``signal_detected`` = False).
 Repeated subjects: when ``subject_column`` is supplied and subjects repeat,
 the differential counts and the classifier use only the FIRST sample per
 subject (samples sorted by ID) to avoid pseudo-replication, while PERMANOVA
-uses all shared samples with free permutation and the report carries the
-repeated-measures caveat.  No mixed model is fitted.
+uses all shared samples with permutations that respect the subject (a factor
+constant within subjects is tested by permuting whole subjects, a factor that
+varies within subjects by permuting within each subject), so its p-value does
+not treat repeated samples as independent.  No mixed model is fitted.
 
 Covariates, when supplied, are residualised out of the transformed features
 before the differential tests and the classifier (numeric design matrix from
@@ -81,6 +83,7 @@ from app.services.multiomics_common import (
     sanitize_json,
     top_table,
 )
+from app.services.study_design import factor_level
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +180,44 @@ def _prepare_metabolome(Y: pd.DataFrame) -> Tuple[pd.DataFrame, np.ndarray, int]
 # The three per-layer read-outs
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _permanova_repeated(
+    dm: np.ndarray, labels: Sequence[str], subjects: Sequence[str], n_permutations: int, seed: int,
+) -> Dict[str, Any]:
+    """PERMANOVA whose permutations respect the subjects.
+
+    ``AnalysisEngine.permanova`` with ``subject_var``: a factor constant
+    within subjects (case/control) is tested by permuting whole subjects, a
+    factor that varies within subjects (visit) by permuting within each
+    subject.  Free permutation of repeated samples treats them as independent
+    and can overstate significance.
+    """
+    import pandas as pd
+
+    from app.services.analysis_engine import AnalysisEngine
+
+    dm = np.asarray(dm, dtype=float)
+    if not np.isfinite(dm).all():
+        raise ValueError("the distance matrix holds NaN/inf; PERMANOVA cannot run")
+    ids = [str(i) for i in range(dm.shape[0])]
+    frame = pd.DataFrame(dm, index=ids, columns=ids)
+    meta = pd.DataFrame({"__group__": [str(v) for v in labels],
+                         "__subject__": [str(v) for v in subjects]}, index=ids)
+    try:
+        res = AnalysisEngine().permanova(
+            frame, meta, "__group__", n_permutations=int(n_permutations), random_seed=int(seed),
+            subject_var="__subject__")
+    except Exception as e:
+        raise ValueError(f"PERMANOVA failed: {e}") from e
+    r2, p = float(res["r_squared"]), float(res["pvalue"])
+    if not (np.isfinite(r2) and np.isfinite(p)):
+        raise ValueError(
+            "PERMANOVA produced a non-finite result: the layer's distance matrix is "
+            "degenerate (e.g. all samples identical, so all distances are zero) and the "
+            "test is undefined")
+    return {"r2": r2, "p": p, "scheme": str(res.get("permutation_scheme") or "unknown"),
+            "warnings": [str(w) for w in (res.get("warnings") or [])]}
+
+
 def _permanova(dm: np.ndarray, labels: Sequence[str], n_permutations: int, seed: int) -> Tuple[float, float]:
     """PERMANOVA R² and p via scikit-bio (free permutation of sample labels)."""
     from skbio import DistanceMatrix
@@ -253,9 +294,13 @@ def _cv_layer(
     n_splits: int,
     n_repeats: int,
     seed: int,
+    groups: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """Repeated stratified K-fold CV of a single-omics classifier; all learning
-    (variance filter, feature selection, scaling, the model) happens in-fold."""
+    (variance filter, feature selection, scaling, the model) happens in-fold.
+
+    With ``groups`` (subject IDs) whole subjects move between folds, so the
+    model is scored on subjects it has never seen."""
     counts = np.bincount(y)
     min_class = int(counts[counts > 0].min())
     if min_class < 2:
@@ -263,6 +308,13 @@ def _cv_layer(
             "at least one group has fewer than 2 usable samples; the predictive "
             "model cannot be cross-validated")
     k_fold = int(max(2, min(n_splits, min_class)))
+    if groups is not None:
+        n_groups = int(len(np.unique(groups)))
+        if n_groups < 4:
+            raise ValueError(
+                f"only {n_groups} subject(s) are available; holding out whole subjects in a "
+                "cross-validation needs at least 4")
+        k_fold = min(k_fold, n_groups // 2)
 
     def fit_predict(tr: np.ndarray, te: np.ndarray) -> np.ndarray:
         Xtr, Xte = F[tr], F[te]
@@ -297,6 +349,7 @@ def _cv_layer(
 
     return repeated_cv_scores(
         F, y, fit_predict, n_splits=k_fold, n_repeats=n_repeats, seed=seed, score=score,
+        groups=groups,
     )
 
 
@@ -486,23 +539,37 @@ def run_layer_association(
     label_of = dict(zip(sample_ids, labels))
     y_all = np.array([code_of[s] for s in sample_ids], dtype=int)
 
-    # ── repeated subjects: first sample per subject (sorted by ID) for the model
+    # ── repeated subjects ──────────────────────────────────────────────────────
+    # PERMANOVA keeps every sample but permutes by subject (below).  The classifier
+    # must not see a subject in both training and test: a between-subject factor
+    # (case/control) is modelled on the first sample per subject (sorted by ID); a
+    # factor that changes within subjects (visit) keeps all samples and holds out
+    # whole subjects in every fold.
     subjects_repeated = False
     n_subjects: Optional[int] = None
+    factor_scope: Optional[str] = None
     model_ids = list(sample_ids)
+    model_groups: Optional[np.ndarray] = None
+    subject_of: Dict[str, str] = {}
     if scol is not None:
         subj = np.asarray(meta[scol].astype(str), dtype=object)
+        subject_of = dict(zip(sample_ids, subj.tolist()))
         n_subjects = int(len(set(subj.tolist())))
         subjects_repeated = n_subjects < n
         if subjects_repeated:
-            order = sorted(range(n), key=lambda i: sample_ids[i])
-            seen: set = set()
-            first: List[int] = []
-            for i in order:
-                if subj[i] not in seen:
-                    seen.add(subj[i])
-                    first.append(i)
-            model_ids = [sample_ids[i] for i in sorted(first)]
+            factor_scope = factor_level(pd.DataFrame({"s": subj, "g": labels}), "g", "s")
+            if factor_scope == "between_subject":
+                order = sorted(range(n), key=lambda i: sample_ids[i])
+                seen: set = set()
+                first: List[int] = []
+                for i in order:
+                    if subj[i] not in seen:
+                        seen.add(subj[i])
+                        first.append(i)
+                model_ids = [sample_ids[i] for i in sorted(first)]
+            else:
+                model_ids = list(sample_ids)
+                model_groups = np.asarray([subject_of[s] for s in model_ids], dtype=object)
 
     # ── covariates (differential tests + classifier only; see module docstring)
     cov_cols = resolve_covariates(covariates, meta)
@@ -564,14 +631,28 @@ def run_layer_association(
         else:
             Fv = Fm.to_numpy(dtype=float)
         n_diff = _differential_count(Fv, ym)
-        cv = _cv_layer(Fv, ym, n_classes, model, top_n_features, n_splits, n_repeats, random_state)
+        cv_groups = (np.asarray([subject_of[s1] for s1 in present_l1], dtype=object)
+                     if model_groups is not None else None)
+        cv = _cv_layer(Fv, ym, n_classes, model, top_n_features, n_splits, n_repeats, random_state,
+                       groups=cv_groups)
         labels_layer = [label_of[(back[sid] if back else sid)] for sid in lay["sample_ids"]]
-        r2, p = _permanova(lay["dm"], labels_layer, n_permutations, random_state)
+        scheme, p_warnings = "free", []
+        if subjects_repeated:
+            # keep the design: permutations respect the subject (between- or
+            # within-subject scheme chosen from the data)
+            subjects_layer = [subject_of[(back[sid] if back else sid)] for sid in lay["sample_ids"]]
+            rep = _permanova_repeated(lay["dm"], labels_layer, subjects_layer, n_permutations,
+                                      random_state)
+            r2, p, scheme, p_warnings = rep["r2"], rep["p"], rep["scheme"], rep["warnings"]
+        else:
+            r2, p = _permanova(lay["dm"], labels_layer, n_permutations, random_state)
         rows.append({
             "layer": name,
             "n_features": lay["n_features"],
             "permanova_r2": float(r2),
             "permanova_p": float(p),
+            "permanova_scheme": scheme,
+            "permanova_warnings": list(p_warnings),
             "n_differential_features": int(n_diff),
             "cv_score_mean": float(cv["mean"]),
             "cv_score_ci_low": float(cv["ci_low"]),
@@ -610,6 +691,10 @@ def run_layer_association(
         "n_significant_layers": int(n_sig_layers),
         "n_subjects": n_subjects,
         "subjects_repeated": bool(subjects_repeated),
+        "permanova_permutation": "subject-restricted" if subjects_repeated else "free",
+        "factor_scope": factor_scope,
+        "model_cv": ("subjects held out" if model_groups is not None
+                     else "first sample per subject" if subjects_repeated else "all samples"),
         "microbiome_permanova_r2": float(by_layer["microbiome"]["permanova_r2"]) if "microbiome" in by_layer else None,
         "microbiome_permanova_p": float(by_layer["microbiome"]["permanova_p"]) if "microbiome" in by_layer else None,
         "microbiome_cv_score_mean": float(by_layer["microbiome"]["cv_score_mean"]) if "microbiome" in by_layer else None,
@@ -663,13 +748,21 @@ def run_layer_association(
             "counts and the cross-validated score together with PERMANOVA before trusting the ranking."
         )
     if subjects_repeated:
+        schemes = sorted({str(r.get("permanova_scheme")) for r in rows})
+        if model_groups is None:
+            how = ("the differential counts and the classifier use only the first sample per "
+                   "subject (samples sorted by ID), because the grouping is fixed per subject")
+        else:
+            how = ("the grouping changes within subjects, so the differential counts and the "
+                   "classifier use all samples with whole subjects held out in every fold")
         lines.append(
             f"Repeated measures: {n_subjects} subjects contribute {n} samples. PERMANOVA used all "
-            "samples with free permutation, which can overstate significance when subjects repeat; "
-            "the differential counts and the classifier use only the first sample per subject "
-            "(samples sorted by ID). No mixed model was fitted, so the PERMANOVA p-values carry a "
-            "repeated-measures caveat."
+            f"samples with permutations restricted by subject ({', '.join(schemes)} scheme), so "
+            f"repeated samples are not treated as independent; {how}. No mixed model was fitted."
         )
+        engine_warnings = sorted({w for r in rows for w in (r.get("permanova_warnings") or [])})
+        for w in engine_warnings:
+            lines.append(f"PERMANOVA note: {w}")
     lines.append(
         f"Small-sample caveat: with fewer than ~20 samples per group both the PERMANOVA p-values "
         f"and the cross-validated scores are unstable, and the layer ranking can flip; the CV "

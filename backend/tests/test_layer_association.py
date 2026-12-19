@@ -109,6 +109,87 @@ class TestSubjectsAndPairing:
         # the planted metabolome signal survives the de-duplication
         assert out["most_informative_layer"] == "metabolome"
 
+    @staticmethod
+    def _repeated_table(n_subj, r, seed, visit_effect=None, n_feat=20):
+        """n_subj subjects x r repeats; every subject gets its own composition."""
+        rng = np.random.default_rng(seed)
+        effect = np.repeat(rng.normal(0, 1.0, (n_subj, n_feat)), r, axis=0)
+        if visit_effect is not None:                  # samples alternate V1, V2, V1, V2
+            effect = effect + np.tile(np.vstack([visit_effect, np.zeros(n_feat)]), (n_subj * r // 2, 1))
+        micro = rng.poisson(np.exp(6.0 + effect)).astype(float)
+        n = n_subj * r
+        ids = [f"S{i:02d}" for i in range(n)]
+        return (pd.DataFrame(micro.T, index=[f"bug{i}" for i in range(n_feat)], columns=ids),
+                [f"P{i // r}" for i in range(n)], ids)
+
+    def test_repeated_subjects_permanova_permutes_by_subject(self):
+        """Every subject carries its own composition and the grouping is fixed per
+        subject with no real difference between the groups.  Free permutation of the
+        40 samples reads the 4 repeats of a subject as independent evidence; whole-subject
+        permutation keeps the nominal error rate."""
+        from app.services.layer_association import _permanova, _permanova_repeated, _prepare_microbiome
+
+        n_subj, r, n_draws = 10, 4, 16
+        sig_free, sig_restricted = 0, 0
+        for draw in range(n_draws):
+            X, subjects, ids = self._repeated_table(n_subj, r, 100 + draw)
+            labels = [str(v) for v in np.repeat(np.array(["Case" if s % 2 == 0 else "Control"
+                                                           for s in range(n_subj)]), r)]
+            meta = pd.DataFrame({"disease": labels, "subject": subjects}, index=ids)
+            _F_prep, dm, _ = _prepare_microbiome(X.T)          # the service hands it samples x features
+            _r2_free, p_free = _permanova(dm, labels, 999, 42)
+            rep = _permanova_repeated(dm, labels, subjects, 999, 42)
+            sig_free += int(p_free < 0.05)
+            sig_restricted += int(rep["p"] < 0.05)
+            if draw == 0:
+                out = run_layer_association(X, None, meta, group_column="disease",
+                                            subject_column="subject", n_permutations=999)
+                rows = {r_["layer"]: r_ for r_ in out["layer_table"]}
+                assert out["statistics"]["permanova_permutation"] == "subject-restricted"
+                assert out["statistics"]["factor_scope"] == "between_subject"
+                assert out["statistics"]["model_cv"] == "first sample per subject"
+                assert out["statistics"]["n_samples_used_model"] == n_subj
+                assert rows["microbiome"]["permanova_scheme"] == "between_subject"
+                assert rows["microbiome"]["permanova_p"] == rep["p"]
+                assert rows["microbiome"]["n_samples_permanova"] == n_subj * r
+                assert p_free < 0.05                                  # the free test is fooled
+                assert rows["microbiome"]["permanova_p"] > p_free     # the design-aware test is not
+                text = " ".join(out["report_text"])
+                assert "restricted by subject (between_subject scheme)" in text
+                assert "first sample per subject" in text
+        # free permutation rejects (nearly) every null draw; whole-subject permutation
+        # stays at the nominal 5 % (at most 2 of 16 by chance, P = 0.04)
+        assert sig_free >= 14, sig_free
+        assert sig_restricted <= 2, sig_restricted
+
+    def test_within_subject_factor_keeps_all_samples_and_holds_out_subjects(self):
+        """Visit changes inside every subject: all samples enter the model, the CV folds
+        hold out whole subjects, and the PERMANOVA labels are shuffled inside each subject."""
+        visit_effect = np.array([1.5] * 6 + [-1.5] * 6 + [0.0] * 8)     # the same shift in everyone
+        X, subjects, ids = self._repeated_table(10, 4, 7, visit_effect=visit_effect)
+        meta = pd.DataFrame({"visit": ["V1", "V2"] * 2 * 10, "subject": subjects}, index=ids)
+        out = run_layer_association(X, None, meta, group_column="visit", subject_column="subject",
+                                    n_permutations=999)
+        stats = out["statistics"]
+        row = {r["layer"]: r for r in out["layer_table"]}["microbiome"]
+        assert stats["subjects_repeated"] is True
+        assert stats["factor_scope"] == "within_subject"
+        assert stats["model_cv"] == "subjects held out"
+        assert stats["n_samples_used_model"] == stats["n_samples"] == 40
+        assert row["permanova_scheme"] == "within_subject"
+        assert row["permanova_p"] < 0.05 and row["cv_score_mean"] > 0.75
+        text = " ".join(out["report_text"])
+        assert "within_subject scheme" in text and "whole subjects held out" in text
+
+    def test_within_subject_factor_without_an_effect_is_not_significant(self):
+        X, subjects, ids = self._repeated_table(10, 4, 7)
+        meta = pd.DataFrame({"visit": ["V1", "V2"] * 20, "subject": subjects}, index=ids)
+        out = run_layer_association(X, None, meta, group_column="visit", subject_column="subject",
+                                    n_permutations=999)
+        row = {r["layer"]: r for r in out["layer_table"]}["microbiome"]
+        assert row["permanova_p"] > 0.05
+        assert 0.25 < row["cv_score_mean"] < 0.75
+
     def test_unique_subjects_do_not_trigger_dedup(self):
         X, Y, meta = _make()
         meta = meta.copy()

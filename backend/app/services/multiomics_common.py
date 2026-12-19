@@ -595,6 +595,59 @@ def permutation_pvalue(observed: float, null: np.ndarray, alternative: str = "tw
 # Prediction
 # ──────────────────────────────────────────────────────────────────────────────
 
+def group_safe_folds(
+    y: np.ndarray,
+    groups: np.ndarray,
+    n_splits: int,
+    n_repeats: int,
+    seed: int,
+    stratify: bool = True,
+) -> List[Tuple[np.ndarray, np.ndarray]]:
+    """Repeated K-fold splits in which no group lands in two folds.
+
+    The repeats must really differ.  ``GroupKFold`` assigns groups to folds by
+    group SIZE alone, so permuting rows (the earlier "rotation") left every
+    repeat identical and the interval over repeats degenerate.  Labels are
+    stratified with ``StratifiedGroupKFold`` (scikit-learn >= 1.0); for
+    regression targets a seeded balanced assignment is used (largest groups
+    first, ties broken by the shuffle, folds chosen among the smallest).
+
+    Returns ``(train_idx, test_idx)`` pairs in the original row order,
+    ``n_splits`` per repeat.
+    """
+    y = np.asarray(y)
+    groups = np.asarray(groups)
+    n = len(groups)
+    splits: List[Tuple[np.ndarray, np.ndarray]] = []
+    if stratify:
+        from sklearn.model_selection import StratifiedGroupKFold
+
+        for r in range(int(n_repeats)):
+            cv = StratifiedGroupKFold(n_splits=int(n_splits), shuffle=True, random_state=int(seed) + r)
+            splits.extend([(np.asarray(tr), np.asarray(te))
+                           for tr, te in cv.split(np.zeros((n, 1)), y, groups)])
+        return splits
+    uniq, counts = np.unique(groups, return_counts=True)
+    size_of = dict(zip(uniq.tolist(), counts.tolist()))
+    for r in range(int(n_repeats)):
+        rng = np.random.default_rng(int(seed) + r)
+        order = uniq[np.argsort(-(counts + rng.random(counts.shape)), kind="stable")]
+        fold_of: Dict[Any, int] = {}
+        fold_n = np.zeros(int(n_splits), dtype=int)
+        for g in order.tolist():
+            lightest = np.flatnonzero(fold_n == fold_n.min())
+            f = int(rng.choice(lightest))
+            fold_of[g] = f
+            fold_n[f] += size_of[g]
+        assignment = np.array([fold_of[g] for g in groups.tolist()])
+        for f in range(int(n_splits)):
+            te = np.flatnonzero(assignment == f)
+            tr = np.flatnonzero(assignment != f)
+            if len(te) and len(tr):
+                splits.append((tr, te))
+    return splits
+
+
 def repeated_cv_scores(
     X: np.ndarray,
     y: np.ndarray,
@@ -612,9 +665,9 @@ def repeated_cv_scores(
     test fold; everything that learns from data (scaling, feature selection,
     the model itself) must happen inside it.  Returns the per-repeat scores,
     their mean and percentile interval.  With ``groups`` no group is split
-    across folds (GroupKFold, repeats rotate group order).
+    across folds (``group_safe_folds``; the repeats differ).
     """
-    from sklearn.model_selection import GroupKFold, RepeatedStratifiedKFold, RepeatedKFold
+    from sklearn.model_selection import RepeatedStratifiedKFold, RepeatedKFold
 
     X = np.asarray(X)
     y = np.asarray(y)
@@ -622,13 +675,7 @@ def repeated_cv_scores(
     n_splits = int(max(2, min(n_splits, (len(np.unique(groups)) if groups is not None else n) // 2)))
     splits: List[Tuple[np.ndarray, np.ndarray]] = []
     if groups is not None:
-        groups = np.asarray(groups)
-        gkf = GroupKFold(n_splits=n_splits)
-        for r in range(n_repeats):
-            # rotate the row order so repeats differ; folds are still group-safe
-            perm = np.random.default_rng(seed + r).permutation(n)
-            for tr, te in gkf.split(X[perm], y[perm] if stratify else None, groups[perm]):
-                splits.append((perm[tr], perm[te]))
+        splits = group_safe_folds(y, np.asarray(groups), n_splits, n_repeats, seed, stratify)
     else:
         cv = (RepeatedStratifiedKFold if stratify else RepeatedKFold)(n_splits=n_splits, n_repeats=n_repeats, random_state=seed)
         splits.extend(list(cv.split(X, y if stratify else None)))

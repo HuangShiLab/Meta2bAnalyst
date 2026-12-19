@@ -97,6 +97,21 @@ class TestOmicsQc:
             assert rows[(lyr, "batch_R2")]["status"] == "not_tested"
             assert rows[(lyr, "sample_type_check")]["status"] == "not_tested"
 
+    def test_a_closed_table_is_recognised(self):
+        """A MetaPhlAn-style table (every rank listed, each summing to 100) has the
+        same 'library size' in every sample: that is a property of the table, not
+        a sequencing depth, and the report must say so."""
+        X, _Y, meta = _planted(n=12)
+        closed = (X / X.sum(axis=0) * 100.0).round(5)         # values rounded as in a real profile
+        out = run_omics_qc(closed, None, meta, batch_column="batch")
+        row = _by_check(out)[("microbiome", "constant_total")]
+        assert row["status"] == "info" and row["value"] == 100.0
+        assert "not a sequencing depth" in row["detail"]
+        assert "several taxonomic ranks" in " ".join(out["report_text"])
+        # counts do not trigger it
+        out2 = run_omics_qc(X, None, meta, batch_column="batch")
+        assert ("microbiome", "constant_total") not in _by_check(out2)
+
     def test_single_layer_path(self):
         X, _, meta = _planted(shift=0.0, seed=25)
         out = run_omics_qc(X, None, meta, batch_column="batch")

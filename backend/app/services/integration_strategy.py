@@ -76,23 +76,23 @@ def _build_folds(
 ) -> Tuple[List[Tuple[int, int, np.ndarray, np.ndarray]], int]:
     """Repeated folds as (repeat, fold_index, train_idx, test_idx).
 
-    With ``groups`` a GroupKFold over the rotated group order (repeats differ,
-    folds stay group-safe); otherwise a stratified repeated K-fold so the
-    class balance survives in every fold.
+    With ``groups`` the group-safe splits of ``group_safe_folds`` (repeats
+    really differ, no group in two folds); otherwise a stratified repeated
+    K-fold so the class balance survives in every fold.
     """
-    from sklearn.model_selection import GroupKFold, RepeatedStratifiedKFold
+    from sklearn.model_selection import RepeatedStratifiedKFold
+
+    from app.services.multiomics_common import group_safe_folds
 
     n = len(y)
     n_repeats = int(max(1, n_repeats))
     folds: List[Tuple[int, int, np.ndarray, np.ndarray]] = []
     if groups is not None:
-        n_groups = int(len(set(groups.tolist())))
+        n_groups = int(len(set(np.asarray(groups).tolist())))
         k = int(max(2, min(int(n_splits), n_groups // 2)))
-        gkf = GroupKFold(n_splits=k)
-        for r in range(n_repeats):
-            perm = np.random.default_rng(seed + r).permutation(n)
-            for fi, (tr, te) in enumerate(gkf.split(np.zeros((n, 1)), None, groups[perm])):
-                folds.append((r, fi, perm[tr], perm[te]))
+        splits = group_safe_folds(y, np.asarray(groups), k, n_repeats, seed, stratify=True)
+        for i, (tr, te) in enumerate(splits):
+            folds.append((i // k, i % k, tr, te))
         return folds, k
     k = int(max(2, min(int(n_splits), n // 2)))
     cv = RepeatedStratifiedKFold(n_splits=k, n_repeats=n_repeats, random_state=seed)

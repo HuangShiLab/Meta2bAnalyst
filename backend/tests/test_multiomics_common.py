@@ -184,6 +184,23 @@ class TestPredictionAndStability:
         repeated_cv_scores(RNG.normal(size=(n, 3)), np.array([0, 1] * 30), fit_predict, 5, 2, groups=groups)
         assert seen and all(not (a & b) for a, b in seen)
 
+    def test_group_safe_repeats_really_differ(self):
+        """GroupKFold assigns groups to folds by group SIZE alone, so the earlier
+        row permutation produced identical repeats and a degenerate interval."""
+        from app.services.multiomics_common import group_safe_folds
+
+        groups = np.repeat(np.arange(20), 3)             # 20 subjects x 3 samples, same size
+        y = np.tile([0, 1], 30)
+        for stratify in (True, False):
+            splits = group_safe_folds(y, groups, 5, 4, seed=3, stratify=stratify)
+            assert len(splits) == 20
+            partitions = {frozenset(frozenset(te.tolist()) for _tr, te in splits[r * 5:(r + 1) * 5])
+                          for r in range(4)}
+            assert len(partitions) == 4                  # every repeat is a new partition
+            for tr, te in splits:
+                assert not (set(groups[tr].tolist()) & set(groups[te].tolist()))
+                assert len(te) == 12 and not (set(te.tolist()) & set(tr.tolist()))
+
     def test_cluster_stability_separates_real_from_chance(self):
         # two well-separated blobs: stable; uniform noise: not
         def blobs(k):
