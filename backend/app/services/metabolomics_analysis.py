@@ -254,7 +254,10 @@ def run_metabolomics_marker_discovery(df: pd.DataFrame,
     test_method : 'welch', 'mannwhitney', or 'ttest'
     pvalue_threshold : significance threshold
     fc_threshold : fold-change threshold (absolute)
-    transformation : 'log1p', 'log', 'none'
+    transformation : 'log1p', 'log', 'zscore', 'clr' or 'none'; 'clr' is the
+        centred log-ratio with zeros replaced multiplicatively at half the
+        smallest non-zero share (the value used is reported as
+        ``clr_zero_handling``)
 
     Returns
     -------
@@ -278,6 +281,8 @@ def run_metabolomics_marker_discovery(df: pd.DataFrame,
     groups = metadata_df.loc[common, group_column]
 
     X = df.values.astype(float)
+    clr_delta = None
+    n_no_signal = 0
     if transformation == 'log1p':
         X = np.log1p(X)
     elif transformation == 'log':
@@ -285,8 +290,20 @@ def run_metabolomics_marker_discovery(df: pd.DataFrame,
     elif transformation == 'zscore':
         X = StandardScaler().fit_transform(X)
     elif transformation == 'clr':
-        X = _center_log_ratio(df).values
-        X = np.log1p(X)
+        # A log-ratio is the analysis scale: it is used as is. It used to be
+        # pushed through log1p, which is undefined below -1, so every feature
+        # with a zero (CLR far below -1) came back with a NaN p-value and
+        # could never be a marker. Zeros are handled by multiplicative
+        # replacement at half the smallest non-zero value instead of a
+        # fixed 1e-6, which for count tables sat 14 log-units below 1.
+        from app.services.multiomics_common import clr_transform
+        # a sample with no non-zero feature has a uniform (all-replaced)
+        # composition, whose CLR is 0 for every feature - not NaN
+        no_signal = df.sum(axis=1) <= 0
+        clr_df = clr_transform(df.mask(no_signal, 1.0, axis=0))
+        X = clr_df.values
+        clr_delta = clr_df.attrs.get("pseudocount")
+        n_no_signal = int(no_signal.sum())
 
     if reference_group not in groups.values:
         raise ValueError(f"Reference group '{reference_group}' not found in {group_column}. "
@@ -422,6 +439,11 @@ def run_metabolomics_marker_discovery(df: pd.DataFrame,
         'transformation': transformation,
         'pvalue_threshold': pvalue_threshold,
         'fc_threshold': fc_threshold,
+        'clr_zero_handling': (
+            None if clr_delta is None else
+            f"multiplicative replacement, delta = {clr_delta:.6g} (half the smallest "
+            f"non-zero share; Martin-Fernandez et al. 2003)"),
+        'n_samples_without_signal': n_no_signal,
         'comparisons': group_results,
         'volcano_plot': volcano_plot,
         'summary': {grp: {

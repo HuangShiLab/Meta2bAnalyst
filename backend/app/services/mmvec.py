@@ -34,12 +34,9 @@ this image.
 
 References
 ----------
-- Morton J T, Sanders J, Eren A M, et al. Learning representations of
+- Morton J T, Aksenov A A, Nothias L F, et al. Learning representations of
   microbe-metabolite interactions. Nat. Methods 16, 1306-1314 (2019).
-  doi:10.1038/s41592-019-0616-3
-- Morton J T, Aksenov A A, Nothias L F, et al. Learning models of microbial
-  metabolism ratios from microbiome data via latent variable models.
-  Genome Biol. 20, 138 (2019). doi:10.1186/s13059-019-1709-6
+  doi:10.1038/s41592-019-0616-3  (verified against Crossref)
 - source: https://github.com/biocore/mmvec (mmvec/multimodal.py, q2/_method.py, util.py)
 """
 from __future__ import annotations
@@ -65,8 +62,9 @@ FIDELITY_NOTE = (
     "Python reimplementation of the biocore/mmvec model (count-weighted microbe contexts, "
     "multinomial likelihood, bias-augmented embeddings); not the TensorFlow package."
 )
-REFERENCE = "Morton et al. 2019, Nat. Methods 16:1306 (doi:10.1038/s41592-019-0616-3); " \
-            "Morton et al. 2019, Genome Biol. 20:138 (doi:10.1186/s13059-019-1709-6)"
+REFERENCE = "Morton JT, Aksenov AA, Nothias LF, et al. Learning representations of " \
+            "microbe-metabolite interactions. Nat. Methods 16:1306-1314 (2019); " \
+            "doi:10.1038/s41592-019-0616-3"
 
 
 def _softmax(z: np.ndarray) -> np.ndarray:
@@ -193,8 +191,10 @@ def run_mmvec(
     """mmvec: microbe-metabolite conditional co-occurrence (see module docstring).
 
     Args:
-        microbiome_df, metabolome_df: samples x features, non-negative (counts,
-            relative abundances or intensities).
+        microbiome_df, metabolome_df: features x samples (the session
+            orientation, as every protocol module takes them; aligned and
+            transposed internally), non-negative values (counts, relative
+            abundances or intensities).
         latent_dim, epochs, batch_size, learning_rate, min_feature_count, n_test,
         training_column, input_prior, output_prior: the official parameters.
         training_column: metadata column labelling samples "Train" (others are

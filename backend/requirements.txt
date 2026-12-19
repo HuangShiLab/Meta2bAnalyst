@@ -30,6 +30,10 @@ statsmodels>=0.14.0
 # Imported at module level and reachable from app.main -- omitting it made the
 # Docker image fail to start.
 networkx>=3.0
+# Real MOFA+ for the mofa module (app/services/mofa.py): the reference
+# implementation, about 1 MB and NumPy-only (no torch). Without it the module
+# falls back to a disclosed joint-PCA approximation.
+mofapy2>=0.7.5
 
 # ── Data formats ─────────────────────────────────────────────────────────────
 biom-format>=2.1.0

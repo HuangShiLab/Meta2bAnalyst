@@ -25,8 +25,12 @@ try:
     R_AVAILABLE = True
     logger.info("rpy2 is available for R integration")
 
-    # Check which R packages are installed
-    for pkg in ['DESeq2', 'edgeR', 'vegan', 'phyloseq', 'ggplot2', 'pheatmap', 'sva']:
+    # Check which R packages are installed.  Not in an R child process started
+    # by r_isolated.py: it needs one package, imported on demand, and loading
+    # the seven below would cost seconds at every start.
+    probe = [] if os.environ.get("M2B_R_CHILD") == "1" else [
+        'DESeq2', 'edgeR', 'vegan', 'phyloseq', 'ggplot2', 'pheatmap', 'sva']
+    for pkg in probe:
         try:
             importr(pkg)
             R_PACKAGES[pkg] = True

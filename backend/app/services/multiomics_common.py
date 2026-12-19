@@ -1,8 +1,11 @@
 """
 Meta2bAnalyst - shared helpers for the multi-omics modules.
 
-The modules built after Muller, Bamberger & Borenstein (Nat. Microbiol. 2026,
-11:1153-1167) share one contract, kept here so they cannot drift apart:
+The modules built for the multi-omics eight-step protocol (the analysis
+order a reading guide to Muller, Bamberger & Borenstein, Nat. Microbiol.
+2026, 11:1153-1167, proposes for metagenome + metabolome data; the review
+itself organises methods by four research questions) share one contract,
+kept here so they cannot drift apart:
 
 * session tables arrive **features x samples** (how sessions store them) and
   every helper below works on **samples x features**; the executor binding
@@ -112,9 +115,16 @@ def to_samples_x_features(df: pd.DataFrame, name: str = "layer") -> pd.DataFrame
 
 
 def resolve_link_columns(link_by: Optional[Sequence[str]], metadata_df: Optional[pd.DataFrame]) -> List[str]:
-    """Keep only the link columns that exist in the metadata; None -> no design key."""
+    """Keep only the link columns that exist in the metadata; None -> no design key.
+
+    A single comma-separated string (``"subject,week"`` -- how an LLM agent tends
+    to pass the parameter) is split into column names instead of being iterated
+    character by character.
+    """
     if not link_by or metadata_df is None:
         return []
+    if isinstance(link_by, str):
+        link_by = [p.strip() for p in link_by.split(",") if p.strip()]
     cols = {str(c).lower(): c for c in metadata_df.columns}
     out = []
     for c in link_by:
@@ -122,6 +132,38 @@ def resolve_link_columns(link_by: Optional[Sequence[str]], metadata_df: Optional
         if got is not None:
             out.append(got)
     return out
+
+
+def check_orientation(df: Optional[pd.DataFrame], metadata_df: Optional[pd.DataFrame],
+                      name: str = "layer") -> None:
+    """Reject a session table that looks transposed.
+
+    Session tables arrive FEATURES x SAMPLES (rows = features, columns = sample
+    IDs).  When metadata is supplied there is a reliable way to detect the
+    wrong orientation: the columns then hold the sample IDs and should meet the
+    metadata index.  If NO column matches the metadata but most row labels do,
+    the table was almost certainly passed samples x features -- which every
+    downstream helper would silently transpose into feature-named "samples"
+    and report misleading numbers.  Raises ValueError in that case; without
+    metadata (or without any such signal) the check stays silent, because a
+    table whose sample IDs simply differ from the metadata is legitimate.
+    """
+    if df is None or metadata_df is None or len(metadata_df) == 0 or len(df) == 0 or df.shape[1] == 0:
+        return
+    meta_idx = {str(s) for s in metadata_df.index}
+    if len(meta_idx) < 2:
+        return
+    cols = {str(c) for c in df.columns}
+    rows = {str(r) for r in df.index}
+    if cols & meta_idx:
+        return
+    n_rows_in_meta = len(rows & meta_idx)
+    if rows and n_rows_in_meta >= max(3, 0.5 * len(rows)):
+        raise ValueError(
+            f"the {name} table looks transposed: none of its columns match the metadata "
+            f"sample IDs, but {n_rows_in_meta}/{len(rows)} of its row labels do.  Session "
+            "tables are features x samples (rows = features, columns = sample IDs) - "
+            "transpose the table before calling this module")
 
 
 def _keys(index: Sequence[str], meta: Optional[pd.DataFrame], link_by: Sequence[str]) -> pd.Series:
@@ -156,13 +198,29 @@ def align_layers(
     """
     X = to_samples_x_features(df, "microbiome")
     Y = to_samples_x_features(df2, "metabolome") if df2 is not None else None
+    # duplicate sample IDs would be expanded silently by the label-based .loc
+    # alignment below (and zero distances between the twins would enter every
+    # distance statistic): keep the first occurrence and count the drop
+    dup1 = pd.Index(X.index).duplicated(keep="first")
+    n_dup1 = int(dup1.sum())
+    if n_dup1:
+        logger.info("microbiome: dropped %d duplicate sample ID(s)", n_dup1)
+        X = X.loc[~dup1]
+    n_dup2 = 0
+    if Y is not None:
+        dup2 = pd.Index(Y.index).duplicated(keep="first")
+        n_dup2 = int(dup2.sum())
+        if n_dup2:
+            logger.info("metabolome: dropped %d duplicate sample ID(s)", n_dup2)
+            Y = Y.loc[~dup2]
     meta = metadata_df if metadata_df is not None else None
     if meta is not None:
         meta = meta.copy()
         meta.index = [str(s) for s in meta.index]
         meta = meta[~meta.index.duplicated(keep="first")]
     link = resolve_link_columns(link_by, meta)
-    out: Dict[str, Any] = {"link_by": link}
+    out: Dict[str, Any] = {"link_by": link, "n_duplicate_layer1": n_dup1,
+                           "n_duplicate_layer2": n_dup2}
 
     if link:
         # the design key needs every layer's sample to be in the metadata
@@ -173,11 +231,11 @@ def align_layers(
             keys = keys[~keys.duplicated(keep=False)]
             return frame.loc[keys.index], pd.Series(list(keys.values), index=list(keys.index), dtype=object), ambiguous, n_no_meta
 
-        X, kx, amb1, nometa1 = _layer(X, len(df.columns))
+        X, kx, amb1, nometa1 = _layer(X, X.shape[0])
         n1 = int(X.shape[0])
         s1, s2, k2, amb2, nometa2, n2 = list(X.index), [], None, 0, 0, 0
         if Y is not None:
-            Y, ky, amb2, nometa2 = _layer(Y, len(df2.columns))
+            Y, ky, amb2, nometa2 = _layer(Y, Y.shape[0])
             n2 = int(Y.shape[0])
             common = set(kx.values) & set(ky.values)
             s1 = [s for s, k in kx.items() if k in common]
@@ -191,20 +249,24 @@ def align_layers(
                    n_unmatched_layer1=int(n1 - len(s1)), n_unmatched_layer2=int(n2 - len(s2)))
     else:
         if Y is not None:
+            n1_all, n2_all = int(X.shape[0]), int(Y.shape[0])
             common = [s for s in X.index if s in set(Y.index)]
             X, Y = X.loc[common], Y.loc[common]
             out["samples_layer2"] = list(common)
-            out["n_unmatched_layer1"] = int(len(df.columns) - len(common)) if df is not None else 0
-            out["n_unmatched_layer2"] = int(len(df2.columns) - len(common)) if df2 is not None else 0
+            out["n_unmatched_layer1"] = int(n1_all - len(common))
+            out["n_unmatched_layer2"] = int(n2_all - len(common))
         if meta is not None and (with_metadata or Y is None):
             # metadata is only ever *joined* here, never used to drop samples,
             # unless the caller asked for it explicitly
             keep = [s for s in X.index if s in set(meta.index)]
             if with_metadata:
+                n_before = int(X.shape[0]) + (int(Y.shape[0]) if Y is not None else 0)
                 X = X.loc[keep]
                 if Y is not None:
                     Y = Y.loc[keep]
                 meta = meta.loc[keep]
+                out["n_without_metadata"] = int(n_before - int(X.shape[0])
+                                                - (int(Y.shape[0]) if Y is not None else 0))
         out.update(n_exact=int(X.shape[0]), n_by_design=0, n_ambiguous=0)
 
     if Y is not None and not link:
@@ -215,9 +277,27 @@ def align_layers(
     n = int(X.shape[0])
     out["n_samples"] = n
     if n < min_samples:
+        # name the actual cause: an ambiguous design key, samples without a
+        # metadata row, or simply no shared ID
+        if link:
+            if out.get("n_ambiguous"):
+                detail = (f" (design key {link}: {out['n_ambiguous']} sample(s) share their key "
+                          f"with another sample of the same layer and were left unpaired; add the "
+                          f"timepoint / visit column that tells the samples apart)")
+            elif out.get("n_without_metadata"):
+                detail = (f" (design key {link}: {out['n_without_metadata']} sample(s) have no "
+                          f"metadata row or lack a key value; the metadata must list the design "
+                          f"columns for the sample IDs of both layers)")
+            else:
+                detail = f" (design key {link}: the two layers share no key value)"
+        elif Y is not None:
+            detail = (" (the layers share no sample ID; when the two assays name the same sample "
+                      "differently, pair them with link_by = [subject, timepoint])")
+        else:
+            detail = ""
         raise ValueError(
             f"only {n} sample(s) shared between the layers after alignment"
-            + (f" (design key {link})" if link else "")
+            + detail
             + f"; at least {min_samples} are needed")
     return out
 
@@ -255,7 +335,10 @@ def clr_transform(X: pd.DataFrame, pseudocount: Any = "halfmin") -> pd.DataFrame
     rep = np.where(np.isnan(vals), np.nan, rep)
     lg = np.log(rep)
     out = lg - np.nanmean(lg, axis=1, keepdims=True)
-    return pd.DataFrame(out, index=X.index, columns=X.columns)
+    frame = pd.DataFrame(out, index=X.index, columns=X.columns)
+    #: the replacement actually used, so callers can disclose it
+    frame.attrs["pseudocount"] = delta
+    return frame
 
 
 def prepare_metabolome(Y: pd.DataFrame, transform: str = "log", offset: float = 1.0) -> pd.DataFrame:

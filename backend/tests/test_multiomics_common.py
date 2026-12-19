@@ -1,4 +1,4 @@
-"""Shared helpers for the multi-omics modules (Muller et al. 2026 protocol)."""
+"""Shared helpers for the multi-omics modules."""
 import numpy as np
 import pandas as pd
 import pytest
