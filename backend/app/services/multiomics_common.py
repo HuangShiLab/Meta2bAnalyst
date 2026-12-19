@@ -1,0 +1,672 @@
+"""
+Meta2bAnalyst - shared helpers for the multi-omics modules.
+
+The modules built after Muller, Bamberger & Borenstein (Nat. Microbiol. 2026,
+11:1153-1167) share one contract, kept here so they cannot drift apart:
+
+* session tables arrive **features x samples** (how sessions store them) and
+  every helper below works on **samples x features**; the executor binding
+  transposes;
+* two layers are aligned on sample IDs, or -- when the layers name the same
+  sample differently -- on a *design key* built from metadata columns
+  (subject, timepoint, site), never by guessing;
+* confounders are handled by residualising on a numeric design matrix, so
+  "adjusted for age, sex, batch" means the same thing in every module;
+* every result carries an ``engine`` record saying what actually computed it.
+
+Nothing here calls R, torch or the network.
+"""
+from __future__ import annotations
+
+import logging
+import math
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+#: fewer paired samples than this and no cross-omics statistic is worth reporting
+MIN_PAIRED_SAMPLES = 3
+
+#: the vocabulary every module uses to say how close it is to the published method
+FIDELITY_PUBLISHED = "published software"
+FIDELITY_REIMPLEMENTATION = "reimplementation"
+FIDELITY_STYLE = "in the style of"
+FIDELITY_APPROXIMATION = "approximation"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# JSON safety and disclosure
+# ──────────────────────────────────────────────────────────────────────────────
+
+def sanitize_json(obj: Any) -> Any:
+    """Recursively convert numpy / pandas objects to JSON-native types."""
+    if isinstance(obj, (np.bool_, np.bool)):
+        return bool(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.floating):
+        v = float(obj)
+        return v if math.isfinite(v) else None
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, np.ndarray):
+        return sanitize_json(obj.tolist())
+    if isinstance(obj, dict):
+        return {str(k): sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [sanitize_json(v) for v in obj]
+    if isinstance(obj, pd.DataFrame):
+        return sanitize_json(obj.to_dict(orient="records"))
+    if isinstance(obj, pd.Series):
+        return sanitize_json(obj.to_dict())
+    if isinstance(obj, (pd.Timestamp,)):
+        return obj.isoformat()
+    return obj
+
+
+def engine_record(engine: str, fidelity: str, reference: str, note: str = "") -> Dict[str, str]:
+    """What computed a result and how far it is from the published method."""
+    return {"engine": engine, "fidelity": fidelity, "reference": reference, "note": note}
+
+
+def top_table(df: pd.DataFrame, n: int = 10, columns: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
+    """First ``n`` rows of a result table as records (what the PDF report renders).
+
+    Rounds floats to 4 significant decimals so the report table stays readable.
+    """
+    if df is None or len(df) == 0:
+        return []
+    out = df.head(n)
+    if columns:
+        out = out[[c for c in columns if c in out.columns]]
+    rows = sanitize_json(out.reset_index().to_dict(orient="records"))
+    for row in rows:
+        for k, v in row.items():
+            if isinstance(v, float):
+                row[k] = float(f"{v:.4g}")
+    return rows
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Orientation and alignment
+# ──────────────────────────────────────────────────────────────────────────────
+
+def to_samples_x_features(df: pd.DataFrame, name: str = "layer") -> pd.DataFrame:
+    """Session table (features x samples) -> samples x features, numeric, finite."""
+    if df is None or df.size == 0:
+        raise ValueError(f"{name} table is empty")
+    x = df.T.apply(pd.to_numeric, errors="coerce").astype(float)
+    x = x.replace([np.inf, -np.inf], np.nan)
+    dead = [c for c in x.columns if c not in x.dropna(axis=1, how="all").columns]
+    if dead:
+        x = x.drop(columns=dead)
+        logger.info("%s: dropped %d all-NaN features", name, len(dead))
+    if x.shape[1] == 0:
+        raise ValueError(f"{name} table has no numeric features")
+    x.index = [str(s) for s in x.index]
+    x.columns = [str(c) for c in x.columns]
+    return x
+
+
+def resolve_link_columns(link_by: Optional[Sequence[str]], metadata_df: Optional[pd.DataFrame]) -> List[str]:
+    """Keep only the link columns that exist in the metadata; None -> no design key."""
+    if not link_by or metadata_df is None:
+        return []
+    cols = {str(c).lower(): c for c in metadata_df.columns}
+    out = []
+    for c in link_by:
+        got = cols.get(str(c).lower())
+        if got is not None:
+            out.append(got)
+    return out
+
+
+def _keys(index: Sequence[str], meta: Optional[pd.DataFrame], link_by: Sequence[str]) -> pd.Series:
+    """Design key per sample ID (tuple of the link columns' values); samples
+    without metadata or with a missing key value are left out."""
+    sub = meta.reindex(list(index))[list(link_by)]
+    ok = sub.notna().all(axis=1).values
+    keys = [tuple(str(v) for v in row) for row in sub.values[ok]]
+    return pd.Series(keys, index=[s for s, o in zip(index, ok) if o], dtype=object)
+
+
+def align_layers(
+    df: Optional[pd.DataFrame],
+    df2: Optional[pd.DataFrame] = None,
+    metadata_df: Optional[pd.DataFrame] = None,
+    link_by: Optional[Sequence[str]] = None,
+    min_samples: int = MIN_PAIRED_SAMPLES,
+    with_metadata: bool = False,
+) -> Dict[str, Any]:
+    """Restrict the layers to the samples they share, and return them samples x features.
+
+    Sample identity is the sample ID, or -- when ``link_by`` names metadata
+    columns (e.g. subject and timepoint) -- the design key built from them.
+    A design key that occurs twice inside one layer is ambiguous and is
+    dropped rather than paired arbitrarily; the counts are returned so the
+    caller can report what was lost.
+
+    Returns ``X`` (first layer), ``Y`` (second layer or None), ``meta``
+    (metadata rows of the kept samples), ``samples`` (their IDs in layer 1)
+    and the bookkeeping ``n_*`` keys.  Raises ValueError when fewer than
+    ``min_samples`` samples are shared.
+    """
+    X = to_samples_x_features(df, "microbiome")
+    Y = to_samples_x_features(df2, "metabolome") if df2 is not None else None
+    meta = metadata_df if metadata_df is not None else None
+    if meta is not None:
+        meta = meta.copy()
+        meta.index = [str(s) for s in meta.index]
+        meta = meta[~meta.index.duplicated(keep="first")]
+    link = resolve_link_columns(link_by, meta)
+    out: Dict[str, Any] = {"link_by": link}
+
+    if link:
+        # the design key needs every layer's sample to be in the metadata
+        def _layer(frame, total):
+            keys = _keys(frame.index, meta, link)
+            n_no_meta = int(total - len(keys))
+            ambiguous = int(keys.duplicated(keep=False).sum())
+            keys = keys[~keys.duplicated(keep=False)]
+            return frame.loc[keys.index], pd.Series(list(keys.values), index=list(keys.index), dtype=object), ambiguous, n_no_meta
+
+        X, kx, amb1, nometa1 = _layer(X, len(df.columns))
+        n1 = int(X.shape[0])
+        s1, s2, k2, amb2, nometa2, n2 = list(X.index), [], None, 0, 0, 0
+        if Y is not None:
+            Y, ky, amb2, nometa2 = _layer(Y, len(df2.columns))
+            n2 = int(Y.shape[0])
+            common = set(kx.values) & set(ky.values)
+            s1 = [s for s, k in kx.items() if k in common]
+            s2 = [s for s, k in ky.items() if k in common]
+            X, Y = X.loc[s1], Y.loc[s2]
+            out["samples_layer2"] = s2
+        if meta is not None:
+            meta = meta.loc[s1]
+        out.update(n_exact=0, n_by_design=int(len(s1)), n_ambiguous=int(amb1 + amb2),
+                   n_without_metadata=int(nometa1 + nometa2),
+                   n_unmatched_layer1=int(n1 - len(s1)), n_unmatched_layer2=int(n2 - len(s2)))
+    else:
+        if Y is not None:
+            common = [s for s in X.index if s in set(Y.index)]
+            X, Y = X.loc[common], Y.loc[common]
+            out["samples_layer2"] = list(common)
+            out["n_unmatched_layer1"] = int(len(df.columns) - len(common)) if df is not None else 0
+            out["n_unmatched_layer2"] = int(len(df2.columns) - len(common)) if df2 is not None else 0
+        if meta is not None and (with_metadata or Y is None):
+            # metadata is only ever *joined* here, never used to drop samples,
+            # unless the caller asked for it explicitly
+            keep = [s for s in X.index if s in set(meta.index)]
+            if with_metadata:
+                X = X.loc[keep]
+                if Y is not None:
+                    Y = Y.loc[keep]
+                meta = meta.loc[keep]
+        out.update(n_exact=int(X.shape[0]), n_by_design=0, n_ambiguous=0)
+
+    if Y is not None and not link:
+        # reorder the second layer to the first layer's sample order
+        Y = Y.loc[X.index]
+    out["samples"] = [str(s) for s in X.index]
+    out["X"], out["Y"], out["meta"] = X, Y, meta
+    n = int(X.shape[0])
+    out["n_samples"] = n
+    if n < min_samples:
+        raise ValueError(
+            f"only {n} sample(s) shared between the layers after alignment"
+            + (f" (design key {link})" if link else "")
+            + f"; at least {min_samples} are needed")
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Transformations
+# ──────────────────────────────────────────────────────────────────────────────
+
+def close_rows(X: pd.DataFrame) -> pd.DataFrame:
+    """Row-normalise to proportions (a no-op for tables that already are)."""
+    tot = X.sum(axis=1)
+    return X.div(tot.where(tot > 0), axis=0)
+
+
+def clr_transform(X: pd.DataFrame, pseudocount: Any = "halfmin") -> pd.DataFrame:
+    """Centred log-ratio of a compositional table, zeros handled by multiplicative replacement.
+
+    ``pseudocount='halfmin'`` uses half the smallest non-zero value in the
+    table as the replacement delta (capped so the zeros of a row never take
+    more than half its mass); a float is taken as the delta itself.  Non-zero
+    parts are scaled by (1 - z * delta), z being the row's zero count
+    (Martin-Fernandez et al. 2003).  Samples with no non-zero feature come
+    out as NaN.
+    """
+    P = close_rows(X.astype(float))
+    vals = P.values
+    nz = vals[~np.isnan(vals) & (vals > 0)]
+    if nz.size == 0:
+        raise ValueError("no non-zero values to transform")
+    delta = 0.5 * nz.min() if pseudocount == "halfmin" else float(pseudocount)
+    z = (vals == 0).sum(axis=1, keepdims=True)
+    cap = np.where(z[:, 0] > 0, 0.5 / np.maximum(z[:, 0], 1), np.inf)
+    delta = float(min(delta, cap.min()))
+    rep = np.where(vals == 0, delta, vals * (1.0 - z * delta))
+    rep = np.where(np.isnan(vals), np.nan, rep)
+    lg = np.log(rep)
+    out = lg - np.nanmean(lg, axis=1, keepdims=True)
+    return pd.DataFrame(out, index=X.index, columns=X.columns)
+
+
+def prepare_metabolome(Y: pd.DataFrame, transform: str = "log", offset: float = 1.0) -> pd.DataFrame:
+    """Metabolome intensities -> analysis scale.
+
+    ``log``: log(x + offset), which needs non-negative values (the common
+    case for raw or sum-normalised intensities); ``zscore``: per-feature
+    standardisation, which accepts negative values; ``none``.
+    """
+    Y = Y.astype(float)
+    if transform == "none":
+        return Y
+    if transform == "log":
+        if (Y < 0).any().any():
+            raise ValueError(
+                "metabolome table holds negative values; use transform='zscore' "
+                "(already-scaled data) or supply non-negative intensities")
+        return np.log(Y + offset)
+    if transform == "zscore":
+        mu = Y.mean(axis=0)
+        sd = Y.std(axis=0, ddof=0).replace(0, np.nan)
+        return ((Y - mu) / sd).fillna(0.0)
+    raise ValueError(f"unknown metabolome transform {transform!r}")
+
+
+def fill_feature_mean(M: pd.DataFrame) -> pd.DataFrame:
+    """Replace missing values by the feature mean (zeros for all-missing features)."""
+    return M.fillna(M.mean(axis=0)).fillna(0.0)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Covariates
+# ──────────────────────────────────────────────────────────────────────────────
+
+def resolve_covariates(covariates: Optional[Sequence[str]], meta: Optional[pd.DataFrame]) -> List[str]:
+    """Covariate columns that exist in the metadata (case-insensitive), in the given order."""
+    if not covariates or meta is None:
+        return []
+    lookup = {str(c).lower(): c for c in meta.columns}
+    out: List[str] = []
+    for c in covariates:
+        got = lookup.get(str(c).strip().lower())
+        if got is not None and got not in out:
+            out.append(got)
+    return out
+
+
+def design_matrix(meta: pd.DataFrame, covariates: Sequence[str]) -> Tuple[np.ndarray, List[str]]:
+    """Numeric design for a covariate set, with an intercept first.
+
+    Numeric columns enter as they are (missing -> column median, plus a
+    missing indicator when anything was missing); everything else is one-hot
+    encoded with the first level dropped.  A covariate that is constant after
+    encoding contributes nothing and is dropped, so the design stays
+    full rank whatever the metadata holds.
+    """
+    n = len(meta)
+    cols: List[np.ndarray] = [np.ones(n)]
+    labels: List[str] = ["intercept"]
+    for c in covariates:
+        s = meta[c]
+        num = pd.to_numeric(s, errors="coerce")
+        if num.notna().mean() >= 0.95 and (meta[c].dtype.kind in "if" or num.nunique(dropna=True) > 12):
+            v = num.astype(float)
+            med = v.median()
+            if v.isna().any():
+                cols.append(v.isna().astype(float).values)
+                labels.append(f"{c}:missing")
+            v = v.fillna(med if pd.notna(med) else 0.0)
+            if v.std(ddof=0) > 0 or v.nunique() > 1:
+                cols.append(v.values)
+                labels.append(c)
+            continue
+        levels = sorted(str(v) for v in s.dropna().unique())
+        if len(levels) < 2:
+            continue
+        for lev in levels[1:]:
+            ind = (s.astype(str) == lev).astype(float).values
+            if ind.std(ddof=0) > 0:
+                cols.append(ind)
+                labels.append(f"{c}={lev}")
+    D = np.column_stack(cols)
+    # drop columns that are collinear with earlier ones (QR with rank detection)
+    q, r = np.linalg.qr(D)
+    keep = [0]
+    for j in range(1, D.shape[1]):
+        trial = D[:, keep + [j]]
+        if np.linalg.matrix_rank(trial, tol=1e-8) == trial.shape[1]:
+            keep.append(j)
+    D = D[:, keep]
+    return D, [labels[j] for j in keep]
+
+
+def residualise(M: np.ndarray, D: np.ndarray) -> np.ndarray:
+    """Residuals of each column of ``M`` after least-squares regression on ``D``."""
+    if D.shape[1] <= 1:
+        return M - D @ np.linalg.lstsq(D, M, rcond=None)[0]
+    beta, *_ = np.linalg.lstsq(D, M, rcond=None)
+    return M - D @ beta
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Association statistics
+# ──────────────────────────────────────────────────────────────────────────────
+
+def _rank2d(M: np.ndarray) -> np.ndarray:
+    """Column-wise average ranks with NaN propagated (rank of NaN = NaN)."""
+    out = np.full_like(M, np.nan, dtype=float)
+    for j in range(M.shape[1]):
+        col = M[:, j]
+        ok = ~np.isnan(col)
+        if ok.sum() == 0:
+            continue
+        out[ok, j] = pd.Series(col[ok]).rank().values
+    return out
+
+
+def corr_matrix(A: np.ndarray, B: np.ndarray, method: str = "spearman") -> np.ndarray:
+    """Correlation of every column of ``A`` with every column of ``B`` (p x q).
+
+    Columns are standardised pair-wise on their common non-missing rows, so
+    missing values are handled without imputation.  ``pearson`` or
+    ``spearman`` (Spearman = Pearson of the ranks).  Constant columns give 0.
+    """
+    A = _rank2d(A) if method == "spearman" else np.asarray(A, float)
+    B = _rank2d(B) if method == "spearman" else np.asarray(B, float)
+    p, q = A.shape[1], B.shape[1]
+    out = np.zeros((p, q))
+    if p * q <= 4 * A.shape[0]:
+        for i in range(p):
+            for j in range(q):
+                ok = ~(np.isnan(A[:, i]) | np.isnan(B[:, j]))
+                if ok.sum() > 2:
+                    out[i, j] = _safe_corr(A[ok, i], B[ok, j])
+        return out
+    # dense case: impute ranks by the column mean, then one matrix product
+    Ai = np.where(np.isnan(A), np.nanmean(A, axis=0, keepdims=True), A)
+    Bi = np.where(np.isnan(B), np.nanmean(B, axis=0, keepdims=True), B)
+    Ac = Ai - Ai.mean(axis=0, keepdims=True)
+    Bc = Bi - Bi.mean(axis=0, keepdims=True)
+    an = np.sqrt((Ac ** 2).sum(axis=0))
+    bn = np.sqrt((Bc ** 2).sum(axis=0))
+    denom = np.outer(an, bn)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        R = (Ac.T @ Bc) / denom
+    R[~np.isfinite(R)] = 0.0
+    return R
+
+
+def _safe_corr(a: np.ndarray, b: np.ndarray) -> float:
+    a = a - a.mean()
+    b = b - b.mean()
+    d = math.sqrt(float(a @ a) * float(b @ b))
+    return float(a @ b) / d if d > 0 else 0.0
+
+
+def correlation_pvalues(R: np.ndarray, n: int, n_covariates: int = 0) -> np.ndarray:
+    """Two-sided t-approximation p-values for a correlation matrix."""
+    from scipy.stats import t as tdist
+    df = max(n - 2 - n_covariates, 1)
+    r = np.clip(np.abs(R), 0.0, 1 - 1e-12)
+    stat = r * np.sqrt(df / (1 - r ** 2))
+    P = 2 * tdist.sf(stat, df)
+    P[~np.isfinite(P)] = 1.0
+    return P
+
+
+def bh_fdr(p: np.ndarray) -> np.ndarray:
+    """Benjamini-Hochberg q-values (same values as statsmodels' ``fdr_bh``)."""
+    p = np.asarray(p, float)
+    flat = p.ravel()
+    q = np.ones_like(flat)
+    ok = np.isfinite(flat)
+    idx = np.where(ok)[0]
+    if idx.size:
+        order = idx[np.argsort(flat[idx], kind="mergesort")]
+        ranked = flat[order] * len(order) / (np.arange(len(order)) + 1)
+        q[order] = np.minimum.accumulate(ranked[::-1])[::-1]
+    return np.clip(q, 0, 1).reshape(p.shape)
+
+
+def variance_partition(y: np.ndarray, x: np.ndarray, D: np.ndarray) -> Dict[str, float]:
+    """How much of ``y`` the covariates explain, and how much ``x`` adds on top."""
+    r_y = residualise(y.reshape(-1, 1), D).ravel()
+    r_x = residualise(x.reshape(-1, 1), D).ravel()
+    sst = float(np.var(y)) or float("nan")
+    r2_cov = 1 - float(np.var(r_y)) / sst if sst else float("nan")
+    r = _safe_corr(r_x, r_y)
+    return {"r2_covariates": r2_cov, "partial_r": r, "partial_r2": r * r}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Distances
+# ──────────────────────────────────────────────────────────────────────────────
+
+def gower_distance(meta: pd.DataFrame) -> np.ndarray:
+    """Gower dissimilarity between samples over every usable metadata column.
+
+    Numeric columns contribute |difference| / range; categorical columns
+    contribute 0 or 1.  Columns that are constant, all-missing or the sample
+    ID itself are skipped.  With nothing usable the result is all zeros.
+    """
+    cols = []
+    for c in meta.columns:
+        s = meta[c]
+        if s.astype(str).nunique(dropna=True) < 2:
+            continue
+        num = pd.to_numeric(s, errors="coerce")
+        if num.notna().mean() >= 0.95:
+            v = num.astype(float)
+            rng = v.max() - v.min()
+            cols.append(("num", v.fillna(v.median()).to_numpy(dtype=float) / (rng if rng > 0 else 1.0)))
+        else:
+            # pandas 3 str columns are Arrow-backed: .values is not an ndarray
+            cols.append(("cat", np.asarray(s.astype(str), dtype=object)))
+    n = len(meta)
+    if not cols:
+        return np.zeros((n, n))
+    acc = np.zeros((n, n))
+    for kind, v in cols:
+        if kind == "num":
+            acc += np.abs(v[:, None] - v[None, :])
+        else:
+            acc += (v[:, None] != v[None, :]).astype(float)
+    return acc / len(cols)
+
+
+def mantel_r(dx: np.ndarray, dy: np.ndarray, method: str = "spearman") -> float:
+    """Correlation of the lower triangles of two distance matrices."""
+    iu = np.tril_indices(dx.shape[0], -1)
+    a, b = dx[iu], dy[iu]
+    if method == "spearman":
+        a = pd.Series(a).rank().values
+        b = pd.Series(b).rank().values
+    return _safe_corr(a, b)
+
+
+def permutation_pvalue(observed: float, null: np.ndarray, alternative: str = "two-sided") -> float:
+    """Permutation p-value with the +1 correction (the observed is one permutation)."""
+    null = np.asarray(null, float)
+    null = null[np.isfinite(null)]
+    if null.size == 0:
+        return float("nan")
+    if alternative == "greater":
+        hits = (null >= observed).sum()
+    elif alternative == "less":
+        hits = (null <= observed).sum()
+    else:
+        hits = (np.abs(null) >= abs(observed)).sum()
+    return float((hits + 1) / (null.size + 1))
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Prediction
+# ──────────────────────────────────────────────────────────────────────────────
+
+def repeated_cv_scores(
+    X: np.ndarray,
+    y: np.ndarray,
+    fit_predict: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray],
+    n_splits: int = 5,
+    n_repeats: int = 5,
+    seed: int = 42,
+    score: Callable[[np.ndarray, np.ndarray], float] = None,
+    groups: Optional[np.ndarray] = None,
+    stratify: bool = True,
+) -> Dict[str, Any]:
+    """Repeated K-fold out-of-fold predictions with one scorer.
+
+    ``fit_predict(train_idx, test_idx) -> predictions`` is called for every
+    test fold; everything that learns from data (scaling, feature selection,
+    the model itself) must happen inside it.  Returns the per-repeat scores,
+    their mean and percentile interval.  With ``groups`` no group is split
+    across folds (GroupKFold, repeats rotate group order).
+    """
+    from sklearn.model_selection import GroupKFold, RepeatedStratifiedKFold, RepeatedKFold
+
+    X = np.asarray(X)
+    y = np.asarray(y)
+    n = len(y)
+    n_splits = int(max(2, min(n_splits, (len(np.unique(groups)) if groups is not None else n) // 2)))
+    splits: List[Tuple[np.ndarray, np.ndarray]] = []
+    if groups is not None:
+        groups = np.asarray(groups)
+        gkf = GroupKFold(n_splits=n_splits)
+        for r in range(n_repeats):
+            # rotate the row order so repeats differ; folds are still group-safe
+            perm = np.random.default_rng(seed + r).permutation(n)
+            for tr, te in gkf.split(X[perm], y[perm] if stratify else None, groups[perm]):
+                splits.append((perm[tr], perm[te]))
+    else:
+        cv = (RepeatedStratifiedKFold if stratify else RepeatedKFold)(n_splits=n_splits, n_repeats=n_repeats, random_state=seed)
+        splits.extend(list(cv.split(X, y if stratify else None)))
+    scores, per_repeat = [], []
+    n_per_repeat = max(1, len(splits) // max(n_repeats, 1))
+    preds = np.full((len(splits), n), np.nan)
+    for k, (tr, te) in enumerate(splits):
+        p = np.asarray(fit_predict(tr, te), float).ravel()
+        preds[k, te] = p
+        s = score(y[te], preds[k, te]) if score is not None else float("nan")
+        scores.append(s)
+        if (k + 1) % n_per_repeat == 0:
+            per_repeat.append(float(np.nanmean(scores[-n_per_repeat:])))
+    arr = np.asarray([s for s in per_repeat if np.isfinite(s)], float)
+    return {
+        "scores": per_repeat,
+        "mean": float(arr.mean()) if arr.size else float("nan"),
+        "ci_low": float(np.percentile(arr, 2.5)) if arr.size else float("nan"),
+        "ci_high": float(np.percentile(arr, 97.5)) if arr.size else float("nan"),
+        "n_splits": n_splits,
+        "n_repeats": n_repeats,
+    }
+
+
+def paired_difference(a: np.ndarray, b: np.ndarray, n_boot: int = 2000, seed: int = 42) -> Dict[str, float]:
+    """Mean paired difference ``a - b`` with a percentile bootstrap interval and a two-sided p.
+
+    The p-value comes from the bootstrap distribution re-centred under the
+    null (each resample mean minus the observed mean), so an effect that is
+    positive in every pair is not reported as insignificant merely because
+    ordinary resamples cannot cross zero.
+    """
+    d = np.asarray(a, float) - np.asarray(b, float)
+    d = d[np.isfinite(d)]
+    if d.size == 0:
+        return {"mean": float("nan"), "ci_low": float("nan"), "ci_high": float("nan"), "pvalue": float("nan"), "n": 0}
+    rng = np.random.default_rng(seed)
+    boots = np.array([rng.choice(d, size=d.size, replace=True).mean() for _ in range(n_boot)])
+    centred = boots - d.mean()
+    p = float((np.sum(np.abs(centred) >= abs(d.mean())) + 1) / (n_boot + 1))
+    return {"mean": float(d.mean()), "ci_low": float(np.percentile(boots, 2.5)),
+            "ci_high": float(np.percentile(boots, 97.5)), "pvalue": p, "n": int(d.size)}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cluster stability
+# ──────────────────────────────────────────────────────────────────────────────
+
+def cluster_stability(
+    cluster_fn: Callable[[np.ndarray, int], np.ndarray],
+    n_samples: int,
+    k_range: Sequence[int],
+    n_bootstrap: int = 50,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Bootstrap stability of a clustering for every k in ``k_range``.
+
+    ``cluster_fn(idx, k)`` returns labels for the samples ``idx`` at k
+    clusters.  Each bootstrap resamples the samples with replacement, the
+    clustering is recomputed, and every base cluster's Jaccard agreement with
+    its best match is recorded.  A cluster that is chance will not re-form
+    and scores near 0; one that is real scores near 1.
+    """
+    rng = np.random.default_rng(seed)
+    all_idx = np.arange(n_samples)
+    out: Dict[str, Any] = {"per_k": {}, "k_range": [int(k) for k in k_range]}
+    for k in k_range:
+        k = int(k)
+        base = np.asarray(cluster_fn(all_idx, k))
+        sizes = {int(c): int((base == c).sum()) for c in np.unique(base)}
+        jacc = {int(c): [] for c in sizes}
+        ari = []
+        for _ in range(n_bootstrap):
+            # resample WITH replacement: a sample drawn twice counts twice, in
+            # both the base labels and the bootstrap labels
+            boot = rng.choice(all_idx, size=n_samples, replace=True)
+            lab = np.asarray(cluster_fn(boot, k))
+            for c in sizes:
+                in_base = base[boot] == c
+                if in_base.sum() < 2:
+                    continue
+                # best Jaccard between the base cluster and any bootstrap cluster
+                best = 0.0
+                for b in np.unique(lab):
+                    in_boot = lab == b
+                    inter = float((in_base & in_boot).sum())
+                    union = float((in_base | in_boot).sum())
+                    if union:
+                        best = max(best, inter / union)
+                jacc[c].append(best)
+            ari.append(_ari(base[boot], lab))
+        per_cluster = {c: (float(np.mean(v)) if v else 0.0) for c, v in jacc.items()}
+        out["per_k"][k] = {
+            "sizes": sizes,
+            "jaccard_per_cluster": per_cluster,
+            "jaccard_mean": float(np.mean(list(per_cluster.values()))) if per_cluster else 0.0,
+            "jaccard_min": float(np.min(list(per_cluster.values()))) if per_cluster else 0.0,
+            "ari_mean": float(np.nanmean(ari)) if ari else 0.0,
+        }
+    return out
+
+
+def _ari(a: np.ndarray, b: np.ndarray) -> float:
+    from sklearn.metrics import adjusted_rand_score
+    return float(adjusted_rand_score(a, b))
+
+
+def consensus_matrix(cluster_fn: Callable[[np.ndarray, int], np.ndarray], n_samples: int, k: int,
+                     n_bootstrap: int = 50, seed: int = 42) -> np.ndarray:
+    """Fraction of bootstrap resamples in which two samples share a cluster."""
+    rng = np.random.default_rng(seed)
+    idx = np.arange(n_samples)
+    co = np.zeros((n_samples, n_samples))
+    cnt = np.zeros(n_samples)
+    for _ in range(n_bootstrap):
+        boot = rng.choice(idx, size=n_samples, replace=True)
+        lab = np.asarray(cluster_fn(boot, int(k)))
+        same = (lab[:, None] == lab[None, :]).astype(float)
+        np.add.at(co, (np.repeat(boot, n_samples), np.tile(boot, n_samples)), same.ravel())
+        cnt += np.bincount(boot, minlength=n_samples)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        c = co / np.maximum(np.minimum(cnt[:, None], cnt[None, :]), 1)
+    np.fill_diagonal(c, 1.0)
+    return np.clip(c, 0, 1)

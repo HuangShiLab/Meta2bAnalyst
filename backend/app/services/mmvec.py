@@ -1,527 +1,413 @@
 """
-Meta2bAnalyst - mmvec Backend Service
-======================================
-Neural network microbe-metabolite conditional co-occurrence modelling.
+Meta2bAnalyst - mmvec (microbe-metabolite vectors)
+===================================================
+A Python reimplementation of the model in the official package
+(``biocore/mmvec``), written in NumPy so it runs in the shipped image.
 
-mmvec (Morton & Marotz et al. 2019) learns low-dimensional embeddings
-U (microbes) and V (metabolites) such that the conditional probability
-of observing a metabolite given a microbe sample is modelled via a
-bilinear form followed by softmax.
+The published model (Morton et al. 2019) learns embeddings ``u`` (microbes)
+and ``v`` (metabolites) and ranks the co-occurrence of a microbe with every
+metabolite by
 
-This module provides:
-1. A lightweight PyTorch implementation (preferred).
-2. A fast NumPy SVD fallback when PyTorch is unavailable.
+    logit(metabolite j | microbe i) = <u_i, v_j> + v_bias_j + u_bias_i
+                                      (+ 0 for a reference metabolite)
+
+so that P(metabolite | microbe) = softmax(logits).  Training pairs are drawn
+from the non-zero entries of the microbe table in proportion to the counts
+(each pair is "microbe i seen in sample s"), and the loss is the multinomial
+negative log-likelihood of sample s's metabolite composition under
+P(. | microbe i), plus Gaussian priors on the parameters (Adam, betas
+0.8/0.9, global-norm gradient clipping).  Default hyper-parameters are those
+of the official ``paired-omics`` action: latent_dim 3, epochs 100,
+batch_size 50, learning_rate 1e-3, min_feature_count 10, 5 held-out samples.
+
+What this reproduces: the model, the pair sampling, the defaults, the
+outputs (ranks = row-centred logits, conditional probabilities, embeddings
+with their bias terms, a held-out prediction check on metabolite counts).
+What it adds: early stopping on the held-out error (the official action runs
+a fixed number of iterations) and a time budget.  What it does not copy: the
+exact normalisation constant between likelihood and prior in the TensorFlow
+code (here the prior is scaled by 1/n_train).
+
+The official package itself needs TensorFlow <= 1.14 on Python 3.7 (x86
+builds only) and about a day on 16 CPU cores to converge; it cannot run in
+this image.
 
 References
 ----------
-- Morton & Marotz et al. 2019, mSystems 4:e00020-19.
-- https://github.com/biocore/mmvec
-
-Author: Meta2b Analyst Team
+- Morton J T, Sanders J, Eren A M, et al. Learning representations of
+  microbe-metabolite interactions. Nat. Methods 16, 1306-1314 (2019).
+  doi:10.1038/s41592-019-0616-3
+- Morton J T, Aksenov A A, Nothias L F, et al. Learning models of microbial
+  metabolism ratios from microbiome data via latent variable models.
+  Genome Biol. 20, 138 (2019). doi:10.1186/s13059-019-1709-6
+- source: https://github.com/biocore/mmvec (mmvec/multimodal.py, q2/_method.py, util.py)
 """
+from __future__ import annotations
 
-import json
 import logging
-from typing import Any, Dict, Optional
+import math
+import time
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from sklearn.preprocessing import StandardScaler
+from scipy.stats import spearmanr
+
+from app.services.multiomics_common import (
+    FIDELITY_REIMPLEMENTATION, align_layers, engine_record, sanitize_json, top_table,
+)
 
 logger = logging.getLogger(__name__)
 
-# ─────────────────────────────── PyTorch availability probe
-TORCH_AVAILABLE = False
-try:
-    import torch
-    import torch.nn as nn
-    import torch.nn.functional as F
-    from torch.optim import Adam
-
-    TORCH_AVAILABLE = True
-    logger.info("PyTorch available in mmvec module")
-except ImportError:
-    logger.warning(
-        "PyTorch not installed; mmvec will fall back to NumPy SVD approximation."
-    )
+ENGINE = "mmvec-numpy"
+FIDELITY_NOTE = (
+    "Python reimplementation of the biocore/mmvec model (count-weighted microbe contexts, "
+    "multinomial likelihood, bias-augmented embeddings); not the TensorFlow package."
+)
+REFERENCE = "Morton et al. 2019, Nat. Methods 16:1306 (doi:10.1038/s41592-019-0616-3); " \
+            "Morton et al. 2019, Genome Biol. 20:138 (doi:10.1186/s13059-019-1709-6)"
 
 
-# ─────────────────────────────── Helpers
-
-def _clr_transform(df: pd.DataFrame, pseudo_count: float = 1e-6) -> pd.DataFrame:
-    """Centered Log-Ratio transformation for compositional microbiome data."""
-    vals = df.values.astype(float)
-    vals = np.where(vals < 0, 0, vals)
-    vals = vals + pseudo_count
-    log_vals = np.log(vals)
-    gm = log_vals.mean(axis=1, keepdims=True)
-    clr = log_vals - gm
-    return pd.DataFrame(clr, index=df.index, columns=df.columns)
+def _softmax(z: np.ndarray) -> np.ndarray:
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
 
 
-def _log_transform(df: pd.DataFrame, offset: float = 1e-6) -> pd.DataFrame:
-    """Log-transform metabolome data (handles zeros with offset)."""
-    vals = df.values.astype(float)
-    vals = np.where(vals < 0, 0, vals)
-    vals = vals + offset
-    return pd.DataFrame(np.log(vals), index=df.index, columns=df.columns)
+def _free_logits(Um: np.ndarray, Ub: np.ndarray, Vm: np.ndarray, Vb: np.ndarray, rows: np.ndarray) -> np.ndarray:
+    """Logits of the d2-1 non-reference metabolites for microbes ``rows``."""
+    return Um[rows] @ Vm + Vb[None, :] + Ub[rows][:, None]
 
 
-def _softmax_rows(x: np.ndarray) -> np.ndarray:
-    """Row-wise softmax for a 2-D NumPy array."""
-    e_x = np.exp(x - np.max(x, axis=1, keepdims=True))
-    return e_x / (e_x.sum(axis=1, keepdims=True) + 1e-12)
+def _ranks_matrix(Um: np.ndarray, Ub: np.ndarray, Vm: np.ndarray, Vb: np.ndarray) -> np.ndarray:
+    """microbes x metabolites, reference column 0, each row centred (official ``ranks()``)."""
+    free = _free_logits(Um, Ub, Vm, Vb, np.arange(Um.shape[0]))
+    res = np.hstack([np.zeros((Um.shape[0], 1)), free])
+    return res - res.mean(axis=1, keepdims=True)
 
 
-# ─────────────────────────────── PyTorch Model (only defined when torch available)
-if TORCH_AVAILABLE:
-    class _MMvecModel(nn.Module):
-        """
-        Simplified mmvec: bilinear interaction + bias terms.
-
-        Given a microbiome sample vector x ( microbes ), we compute logits::
-
-            logits = x @ U @ V.T + b_v
-
-        where U (n_microbes × latent_dim) and V (n_metabolites × latent_dim)
-        are learnable embeddings, and b_v is a metabolite bias.
-
-        The conditional probability P(metabolite | sample) is softmax(logits).
-        """
-
-        def __init__(
-            self,
-            n_microbes: int,
-            n_metabolites: int,
-            latent_dim: int = 50,
-        ):
-            super().__init__()
-            self.n_microbes = n_microbes
-            self.n_metabolites = n_metabolites
-            self.latent_dim = latent_dim
-
-            # Microbe embeddings U
-            self.U = nn.Parameter(torch.randn(n_microbes, latent_dim) * 0.01)
-            # Metabolite embeddings V
-            self.V = nn.Parameter(torch.randn(n_metabolites, latent_dim) * 0.01)
-            # Bias per metabolite
-            self.b_v = nn.Parameter(torch.zeros(n_metabolites))
-
-        def forward(self, x: torch.Tensor) -> torch.Tensor:
-            """
-            Parameters
-            ----------
-            x : torch.Tensor, shape (batch, n_microbes)
-                Microbiome composition (CLR or relative abundance).
-
-            Returns
-            -------
-            logits : torch.Tensor, shape (batch, n_metabolites)
-            """
-            # x @ U  →  (batch, latent_dim)
-            h = torch.matmul(x, self.U)
-            # h @ V.T + b_v  →  (batch, n_metabolites)
-            logits = torch.matmul(h, self.V.t()) + self.b_v
-            return logits
-
-        def conditional_prob(self, x: torch.Tensor) -> torch.Tensor:
-            """Return P(metabolite | sample) as softmax probabilities."""
-            logits = self.forward(x)
-            return F.softmax(logits, dim=1)
+def _cond_prob(Um, Ub, Vm, Vb) -> np.ndarray:
+    """P(metabolite | microbe): softmax over metabolites of the un-centred logits."""
+    free = _free_logits(Um, Ub, Vm, Vb, np.arange(Um.shape[0]))
+    return _softmax(np.hstack([np.zeros((Um.shape[0], 1)), free]))
 
 
-    # ─────────────────────────────── PyTorch Training
+def _heldout_mae(Um, Ub, Vm, Vb, X_te, Y_te, train_mean_prop) -> Dict[str, float]:
+    """Mean absolute error of predicted metabolite counts on held-out samples.
 
-    def _train_mmvec_torch(
-        X_mb: np.ndarray,
-        Y_mt: np.ndarray,
-        latent_dim: int = 50,
-        epochs: int = 1000,
-        learning_rate: float = 0.001,
-        batch_size: Optional[int] = None,
-        early_stop_patience: int = 50,
-        random_state: int = 42,
-    ) -> Dict[str, Any]:
-        """
-        Train mmvec with PyTorch.
-
-        Parameters
-        ----------
-        X_mb : np.ndarray, shape (n_samples, n_microbes)
-        Y_mt : np.ndarray, shape (n_samples, n_metabolites)
-        latent_dim : int
-        epochs : int
-        learning_rate : float
-        batch_size : int or None
-            If None, full-batch training.
-        early_stop_patience : int
-            Stop if validation loss does not improve for N epochs.
-        random_state : int
-
-        Returns
-        -------
-        dict with trained weights and loss history.
-        """
-        torch.manual_seed(random_state)
-        n_samples, n_microbes = X_mb.shape
-        _, n_metabolites = Y_mt.shape
-
-        # Convert to torch tensors
-        X_tensor = torch.from_numpy(X_mb).float()
-        Y_tensor = torch.from_numpy(Y_mt).float()
-
-        # Train / validation split (80 / 20)
-        n_train = int(0.8 * n_samples)
-        perm = torch.randperm(n_samples)
-        train_idx = perm[:n_train]
-        val_idx = perm[n_train:]
-
-        X_train, Y_train = X_tensor[train_idx], Y_tensor[train_idx]
-        X_val, Y_val = X_tensor[val_idx], Y_tensor[val_idx]
-
-        model = _MMvecModel(n_microbes, n_metabolites, latent_dim)
-        optimizer = Adam(model.parameters(), lr=learning_rate)
-
-        # Normalise Y to probabilities per sample (for cross-entropy target)
-        Y_train_prob = Y_train / (Y_train.sum(dim=1, keepdim=True) + 1e-12)
-        Y_val_prob = Y_val / (Y_val.sum(dim=1, keepdim=True) + 1e-12)
-
-        loss_history = []
-        val_loss_history = []
-        best_val_loss = float("inf")
-        patience_counter = 0
-
-        batch_size = batch_size or n_train
-        n_batches = max(1, n_train // batch_size)
-
-        for epoch in range(epochs):
-            model.train()
-            epoch_losses = []
-            for b in range(n_batches):
-                start = b * batch_size
-                end = min(start + batch_size, n_train)
-                xb = X_train[start:end]
-                yb = Y_train_prob[start:end]
-
-                logits = model(xb)
-                # Negative log-likelihood ≈ cross-entropy against target distribution
-                log_probs = F.log_softmax(logits, dim=1)
-                loss = -(yb * log_probs).sum() / yb.size(0)
-
-                optimizer.zero_grad()
-                loss.backward()
-                optimizer.step()
-                epoch_losses.append(loss.item())
-
-            avg_loss = float(np.mean(epoch_losses))
-            loss_history.append(avg_loss)
-
-            # Validation
-            model.eval()
-            with torch.no_grad():
-                val_logits = model(X_val)
-                val_log_probs = F.log_softmax(val_logits, dim=1)
-                val_loss = -(Y_val_prob * val_log_probs).sum() / Y_val_prob.size(0)
-                val_loss_f = val_loss.item()
-            val_loss_history.append(val_loss_f)
-
-            if val_loss_f < best_val_loss:
-                best_val_loss = val_loss_f
-                patience_counter = 0
-                # Save best state dict
-                best_state = {
-                    "U": model.U.detach().cpu().numpy().copy(),
-                    "V": model.V.detach().cpu().numpy().copy(),
-                    "b_v": model.b_v.detach().cpu().numpy().copy(),
-                }
-            else:
-                patience_counter += 1
-
-            if patience_counter >= early_stop_patience:
-                logger.info(f"mmvec early stopping at epoch {epoch + 1}")
-                break
-
-            if (epoch + 1) % 200 == 0:
-                logger.info(
-                    f"mmvec epoch {epoch + 1}/{epochs}  "
-                    f"train_loss={avg_loss:.4f}  val_loss={val_loss_f:.4f}"
-                )
-
-        # Restore best weights
-        U = best_state["U"]
-        V = best_state["V"]
-        b_v = best_state["b_v"]
-
-        # Conditional probability on full data
-        model.eval()
-        with torch.no_grad():
-            full_logits = model(X_tensor)
-            cond_prob = F.softmax(full_logits, dim=1).cpu().numpy()
-
-        return {
-            "U": U,
-            "V": V,
-            "b_v": b_v,
-            "conditional_prob": cond_prob,
-            "loss_history": loss_history,
-            "val_loss_history": val_loss_history,
-        }
-
-
-# ─────────────────────────────── NumPy SVD Fallback
-
-def _mmvec_numpy_fallback(
-    X_mb: np.ndarray,
-    Y_mt: np.ndarray,
-    latent_dim: int = 50,
-) -> Dict[str, Any]:
+    Every non-zero (microbe, sample) pair of the held-out microbe table is a
+    prediction: the sample's total metabolite count times P(metabolite |
+    microbe).  As in the official check (which draws its evaluation pairs in
+    proportion to the counts) pairs are weighted by the microbe's count in the
+    sample.  The baseline predicts the training-set mean composition.
     """
-    Fast non-probabilistic approximation using SVD on the co-occurrence matrix.
-
-    We form the (normalised) co-occurrence matrix C = X.T @ Y,
-    then perform truncated SVD: C ≈ U_diag @ S @ V_diag.T.
-    The latent embeddings are scaled singular vectors.
-
-    Returns the same keys as the PyTorch path for downstream compatibility.
-    """
-    n_samples, n_microbes = X_mb.shape
-    _, n_metabolites = Y_mt.shape
-
-    # Row-normalise inputs
-    X_norm = X_mb / (X_mb.sum(axis=1, keepdims=True) + 1e-12)
-    Y_norm = Y_mt / (Y_mt.sum(axis=1, keepdims=True) + 1e-12)
-
-    # Co-occurrence
-    C = (X_norm.T @ Y_norm) / n_samples  # (n_microbes, n_metabolites)
-
-    # Truncated SVD
-    k = min(latent_dim, n_microbes, n_metabolites)
-    U_svd, s, Vh = np.linalg.svd(C, full_matrices=False)
-    U_emb = U_svd[:, :k] * np.sqrt(s[:k])  # (n_microbes, k)
-    V_emb = Vh.T[:, :k] * np.sqrt(s[:k])   # (n_metabolites, k)
-
-    # Reconstruct conditional logits via bilinear form
-    logits = X_norm @ U_emb @ V_emb.T  # (n_samples, n_metabolites)
-    cond_prob = _softmax_rows(logits)
-
-    return {
-        "U": U_emb,
-        "V": V_emb,
-        "b_v": np.zeros(n_metabolites),
-        "conditional_prob": cond_prob,
-        "loss_history": [],
-        "val_loss_history": [],
-        "note": "NumPy SVD fallback — non-probabilistic approximation",
-    }
+    s_idx, m_idx = np.nonzero(X_te.values)
+    if s_idx.size == 0:
+        return {"cv_mae": float("nan"), "baseline_mae": float("nan"), "q2": float("nan")}
+    w = X_te.values[s_idx, m_idx].astype(float)
+    w = w / w.sum()
+    total = Y_te.values.sum(axis=1)
+    observed = Y_te.values[s_idx]
+    pred = total[s_idx][:, None] * _softmax(np.hstack([np.zeros((s_idx.size, 1)), _free_logits(Um, Ub, Vm, Vb, m_idx)]))
+    base = total[s_idx][:, None] * train_mean_prop[None, :]
+    mae_model = float((w[:, None] * np.abs(pred - observed)).sum())
+    mae_base = float((w[:, None] * np.abs(base - observed)).sum())
+    return {"cv_mae": mae_model, "baseline_mae": mae_base,
+            "q2": float(1.0 - mae_model / mae_base) if mae_base > 0 else float("nan"),
+            "n_heldout_pairs": int(s_idx.size)}
 
 
-# ─────────────────────────────── Biplot
+def _empirical_agreement(ranks: np.ndarray, X_tr: pd.DataFrame, Y_tr: pd.DataFrame) -> Dict[str, Any]:
+    """Spearman agreement between model ranks and the empirical composition seen with each microbe."""
+    mass = X_tr.values.sum(axis=0)
+    ok = mass > 0
+    emp = (X_tr.values.T @ Y_tr.values) / np.where(mass[:, None] > 0, mass[:, None], 1.0)
+    emp_log = np.log(emp + 1e-9)
+    per_microbe = {}
+    for i in np.where(ok)[0]:
+        per_microbe[str(X_tr.columns[i])] = float(spearmanr(ranks[i], emp_log[i]).statistic)
+    vals = np.array(list(per_microbe.values()), float)
+    vals = vals[np.isfinite(vals)]
+    return {"mean_spearman_vs_empirical": float(vals.mean()) if vals.size else float("nan"),
+            "per_microbe": per_microbe}
 
-def _build_biplot(
-    U: np.ndarray,
-    V: np.ndarray,
-    microbe_names: pd.Index,
-    metabolite_names: pd.Index,
-    top_n: int = 30,
-) -> Dict[str, Any]:
-    """
-    Build an interactive biplot of U and V in the first two latent dimensions.
 
-    Parameters
-    ----------
-    U, V : np.ndarray
-        Embeddings arrays (n_microbes × latent_dim, n_metabolites × latent_dim).
-    microbe_names, metabolite_names : pd.Index
-    top_n : int
-        Show only the top N features by L2 norm in latent space.
-
-    Returns
-    -------
-    plotly figure dict.
-    """
-    # Select top features by magnitude in latent space
-    u_norms = np.linalg.norm(U, axis=1)
-    v_norms = np.linalg.norm(V, axis=1)
-
-    u_top_idx = np.argsort(-u_norms)[: min(top_n, len(u_norms))]
-    v_top_idx = np.argsort(-v_norms)[: min(top_n, len(v_norms))]
-
+def _biplot(ranks: pd.DataFrame, top: int = 25) -> Dict[str, Any]:
+    M = ranks.values
+    Mc = M - M.mean(axis=0, keepdims=True)
+    u, s, vt = np.linalg.svd(Mc, full_matrices=False)
+    k = min(2, len(s))
+    micro = u[:, :k] * np.sqrt(s[:k])
+    metab = vt[:k].T * np.sqrt(s[:k])
+    var = (s ** 2 / (s ** 2).sum() * 100)[:k] if (s ** 2).sum() else np.zeros(k)
+    # label the most extreme points, not all of them
+    mi = np.argsort(-np.linalg.norm(micro, axis=1))[:top]
+    ti = np.argsort(-np.linalg.norm(metab, axis=1))[:top]
     fig = go.Figure()
-
-    # Microbes
-    fig.add_trace(
-        go.Scatter(
-            x=U[u_top_idx, 0],
-            y=U[u_top_idx, 1],
-            mode="markers+text",
-            name="Microbes",
-            text=[str(microbe_names[i]) for i in u_top_idx],
-            textposition="top center",
-            marker=dict(size=10, color="#2E86AB", opacity=0.8, symbol="circle"),
-            hovertemplate="<b>%{text}</b><br>Dim1: %{x:.3f}<br>Dim2: %{y:.3f}<extra></extra>",
-        )
-    )
-
-    # Metabolites
-    fig.add_trace(
-        go.Scatter(
-            x=V[v_top_idx, 0],
-            y=V[v_top_idx, 1],
-            mode="markers+text",
-            name="Metabolites",
-            text=[str(metabolite_names[i]) for i in v_top_idx],
-            textposition="bottom center",
-            marker=dict(size=10, color="#A23B72", opacity=0.8, symbol="diamond"),
-            hovertemplate="<b>%{text}</b><br>Dim1: %{x:.3f}<br>Dim2: %{y:.3f}<extra></extra>",
-        )
-    )
-
-    fig.update_layout(
-        title="mmvec Biplot — Latent Dim 1 vs Dim 2",
-        xaxis_title="Latent Dimension 1",
-        yaxis_title="Latent Dimension 2",
-        template="plotly_white",
-        width=750,
-        height=650,
-        legend=dict(
-            orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5
-        ),
-    )
+    fig.add_trace(go.Scatter(x=micro[mi, 0], y=micro[mi, 1] if k > 1 else np.zeros(len(mi)), mode="markers+text",
+                             text=[str(ranks.index[i]) for i in mi], textposition="top center", name="Microbes",
+                             marker=dict(size=8, color="#2E86AB", opacity=0.85),
+                             hovertemplate="<b>%{text}</b><br>axis 1 %{x:.3f}<br>axis 2 %{y:.3f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=metab[ti, 0], y=metab[ti, 1] if k > 1 else np.zeros(len(ti)), mode="markers+text",
+                             text=[str(ranks.columns[i]) for i in ti], textposition="bottom center", name="Metabolites",
+                             marker=dict(size=8, color="#A23B72", symbol="diamond", opacity=0.85),
+                             hovertemplate="<b>%{text}</b><br>axis 1 %{x:.3f}<br>axis 2 %{y:.3f}<extra></extra>"))
+    fig.update_layout(title="mmvec ordination of microbe-metabolite ranks (SVD of the rank matrix)",
+                      xaxis_title=f"axis 1 ({var[0]:.0f}% of squared ranks)" if len(var) else "axis 1",
+                      yaxis_title=f"axis 2 ({var[1]:.0f}%)" if len(var) > 1 else "axis 2",
+                      template="plotly_white", width=760, height=620,
+                      legend=dict(orientation="h", y=-0.15, x=0.5, xanchor="center"))
     return fig.to_dict()
 
 
-# ─────────────────────────────── Public API
+def _heatmap(ranks: pd.DataFrame, n_micro: int = 20, n_metab: int = 30) -> Dict[str, Any]:
+    M = ranks.values
+    rm = np.argsort(-np.nanstd(M, axis=1))[:n_micro]
+    tm = np.argsort(-np.nanstd(M, axis=0))[:n_metab]
+    z = M[np.ix_(rm, tm)]
+    fig = go.Figure(go.Heatmap(z=z, x=[str(c) for c in ranks.columns[tm]], y=[str(i) for i in ranks.index[rm]],
+                               colorscale="RdBu", zmid=0, colorbar=dict(title="rank (centred logit)")))
+    fig.update_layout(title="mmvec ranks: most variable microbes x metabolites", template="plotly_white",
+                      width=900, height=max(420, 16 * len(rm)), xaxis=dict(tickfont=dict(size=9)), yaxis=dict(tickfont=dict(size=9)))
+    return fig.to_dict()
+
 
 def run_mmvec(
     microbiome_df: pd.DataFrame,
     metabolome_df: pd.DataFrame,
-    epochs: int = 1000,
-    latent_dim: int = 50,
-    learning_rate: float = 0.001,
+    metadata_df: Optional[pd.DataFrame] = None,
+    latent_dim: int = 3,
+    epochs: int = 100,
+    batch_size: int = 50,
+    learning_rate: float = 1e-3,
+    min_feature_count: int = 10,
+    n_test: int = 5,
+    training_column: Optional[str] = None,
+    input_prior: float = 1.0,
+    output_prior: float = 1.0,
+    random_state: int = 42,
+    max_minutes: float = 10.0,
+    link_by: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
+    """mmvec: microbe-metabolite conditional co-occurrence (see module docstring).
+
+    Args:
+        microbiome_df, metabolome_df: samples x features, non-negative (counts,
+            relative abundances or intensities).
+        latent_dim, epochs, batch_size, learning_rate, min_feature_count, n_test,
+        training_column, input_prior, output_prior: the official parameters.
+        training_column: metadata column labelling samples "Train" (others are
+            held out); when absent ``n_test`` samples are held out at random.
+        max_minutes: wall-clock budget for training; when it binds the run is
+            reported as not converged.
+        link_by: metadata columns forming the design key when the layers name
+            the same sample differently (see multiomics_common.align_layers).
+
+    Returns:
+        dict with ``ranks`` (microbes x metabolites), ``conditional_prob``,
+        ``embeddings_u`` / ``embeddings_v`` (bias terms included), the
+        held-out check, the agreement with empirical co-occurrence and two
+        Plotly figures.
     """
-    mmvec: Neural network microbe-metabolite conditional co-occurrence.
+    al = align_layers(microbiome_df, metabolome_df, metadata_df, link_by=link_by, with_metadata=bool(training_column))
+    X, Y, meta = al["X"], al["Y"], al["meta"]
+    if (X.values < 0).any() or (Y.values < 0).any():
+        raise ValueError("mmvec needs non-negative abundances / intensities in both layers")
+    Y = Y.fillna(0.0)
+    X = X.fillna(0.0)
 
-    Parameters
-    ----------
-    microbiome_df : pd.DataFrame
-        Sample × microbe matrix (counts or relative abundance).
-    metabolome_df : pd.DataFrame
-        Sample × metabolite matrix (will be log-transformed internally).
-    epochs : int, default 1000
-        Number of training epochs (PyTorch path).
-    latent_dim : int, default 50
-        Dimensionality of the latent embedding space.
-    learning_rate : float, default 0.001
-        Adam learning rate.
-
-    Returns
-    -------
-    dict
-        {
-            "conditional_prob_matrix": pd.DataFrame,
-            "embeddings_u": pd.DataFrame,          # microbe × latent_dim
-            "embeddings_v": pd.DataFrame,          # metabolite × latent_dim
-            "biplot": plotly JSON,
-            "training_stats": {
-                "engine": str,
-                "final_train_loss": float,
-                "final_val_loss": float,
-                "epochs_trained": int,
-            },
-        }
-    """
-    if microbiome_df.empty or metabolome_df.empty:
-        raise ValueError("microbiome_df and metabolome_df must be non-empty.")
-
-    common_samples = microbiome_df.index.intersection(metabolome_df.index)
-    if len(common_samples) == 0:
+    # official preprocessing: drop microbes seen in fewer than min_feature_count samples
+    present = (X.values > 0).sum(axis=0)
+    keep_m = present >= min_feature_count
+    n_dropped = int((~keep_m).sum())
+    X = X.loc[:, keep_m]
+    if X.shape[1] < 2:
         raise ValueError(
-            "No common samples between microbiome and metabolome data."
-        )
+            f"only {X.shape[1]} microbe(s) occur in at least {min_feature_count} samples; "
+            f"lower min_feature_count or supply more samples")
+    keep_t = (Y.values > 0).sum(axis=0) > 0
+    Y = Y.loc[:, keep_t]
+    if Y.shape[1] < 3:
+        raise ValueError("the metabolome table needs at least three measured metabolites")
 
-    mb = microbiome_df.loc[common_samples].copy()
-    mt = metabolome_df.loc[common_samples].copy()
+    n, d1, d2 = X.shape[0], X.shape[1], Y.shape[1]
+    latent_dim = int(max(1, min(latent_dim, 10 * n)))       # README rule of thumb: 10x samples per latent dim
+    rng = np.random.default_rng(random_state)
 
-    n_samples = len(common_samples)
-    n_microbes = mb.shape[1]
-    n_metabolites = mt.shape[1]
-
-    logger.info(
-        f"mmvec start: n_samples={n_samples}, n_microbes={n_microbes}, "
-        f"n_metabolites={n_metabolites}, latent_dim={latent_dim}"
-    )
-
-    # Pre-processing
-    mb_clr = _clr_transform(mb)
-    mt_log = _log_transform(mt)
-
-    X_mb = mb_clr.values.astype(np.float32)
-    Y_mt = mt_log.values.astype(np.float32)
-
-    # Clamp latent_dim
-    latent_dim = min(latent_dim, n_microbes, n_metabolites, n_samples)
-    if latent_dim < 1:
-        latent_dim = 1
-
-    # ── Engine selection ────────────────────────────────────────────────
-    if TORCH_AVAILABLE:
-        logger.info("Running mmvec with PyTorch engine.")
-        result = _train_mmvec_torch(
-            X_mb, Y_mt, latent_dim=latent_dim, epochs=epochs, learning_rate=learning_rate
-        )
-        engine = "PyTorch"
-        final_train_loss = float(result["loss_history"][-1]) if result["loss_history"] else np.nan
-        final_val_loss = float(result["val_loss_history"][-1]) if result["val_loss_history"] else np.nan
-        epochs_trained = len(result["loss_history"])
+    # ── train / test split (official: training_column, else n_test random samples) ──
+    if training_column and meta is not None and training_column in meta.columns:
+        is_train = meta[training_column].astype(str).str.lower().eq("train").values
+        if is_train.sum() < 5 or (~is_train).sum() < 1:
+            raise ValueError(f"training_column {training_column!r} must label at least 5 'Train' samples and at least 1 other")
     else:
-        logger.info("Running mmvec with NumPy SVD fallback.")
-        result = _mmvec_numpy_fallback(X_mb, Y_mt, latent_dim=latent_dim)
-        engine = "NumPy::SVD"
-        final_train_loss = np.nan
-        final_val_loss = np.nan
-        epochs_trained = 0
+        n_test = int(max(1, min(n_test, n // 5)))
+        is_train = np.ones(n, dtype=bool)
+        is_train[rng.choice(n, size=n_test, replace=False)] = False
+    X_tr, Y_tr, X_te, Y_te = X.values[is_train], Y.values[is_train], X.values[~is_train], Y.values[~is_train]
+    n_train = int(is_train.sum())
+    if n_train < 5:
+        raise ValueError("mmvec needs at least 5 training samples")
 
-    U = result["U"]
-    V = result["V"]
-    cond_prob = result["conditional_prob"]
+    # ── training pairs: non-zero (sample, microbe) entries, weighted by the count ──
+    s_all, m_all = np.nonzero(X_tr)
+    w = X_tr[s_all, m_all].astype(float)
+    w = w / w.sum()
+    n_pairs = int(s_all.size)
+    y_prop = Y_tr / np.maximum(Y_tr.sum(axis=1, keepdims=True), 1e-12)
 
-    # DataFrames
-    embeddings_u = pd.DataFrame(
-        U,
-        index=mb.columns,
-        columns=[f"Dim{i + 1}" for i in range(U.shape[1])],
-    )
-    embeddings_v = pd.DataFrame(
-        V,
-        index=mt.columns,
-        columns=[f"Dim{i + 1}" for i in range(V.shape[1])],
-    )
-    cond_prob_df = pd.DataFrame(
-        cond_prob,
-        index=common_samples,
-        columns=mt.columns,
-    )
+    # ── parameters: official init is tf.random_normal, i.e. unit-variance normal ──
+    # (a small init makes the bilinear product u.v start at ~0 and the model
+    # spends the whole schedule in a slow start)
+    Um = rng.normal(0, 1.0, (d1, latent_dim))
+    Ub = np.zeros(d1)
+    Vm = rng.normal(0, 1.0, (latent_dim, d2 - 1))
+    Vb = np.zeros(d2 - 1)
+    params = [Um, Ub, Vm, Vb]
+    m_state = [np.zeros_like(p) for p in params]
+    v_state = [np.zeros_like(p) for p in params]
+    beta1, beta2, eps, clipnorm = 0.8, 0.9, 1e-8, 10.0
+    prior_w = 1.0 / n_train
 
-    # Biplot
-    biplot = _build_biplot(U, V, mb.columns, mt.columns)
+    iterations = max(1, int(epochs * n_pairs // max(batch_size, 1)))
+    eval_every = max(1, iterations // 50)
+    deadline = time.time() + 60.0 * max_minutes
+    train_mean_prop = (Y_tr.sum(axis=0) / Y_tr.sum())
+    loss_history, cv_history = [], []
+    stopped, converged = "iterations", True
+    steps_done = 0
+    prev_loss, flat_streak = None, 0
 
-    logger.info("mmvec complete.")
+    for t in range(iterations):
+        pick = rng.choice(n_pairs, size=batch_size, p=w)
+        s_idx, m_idx = s_all[pick], m_all[pick]
+        free = Um[m_idx] @ Vm + Vb[None, :] + Ub[m_idx][:, None]
+        logits = np.hstack([np.zeros((batch_size, 1)), free])
+        P = _softmax(logits)
+        Yb = y_prop[s_idx]
+        loss_history.append(float(-(Yb * np.log(P + 1e-12)).sum(axis=1).mean()))
+        G = (P - Yb) / batch_size
+        Gf = G[:, 1:]
+        g_U = Gf @ Vm.T                               # (b x p)
+        g_V = Um[m_idx].T @ Gf                        # (p x d2-1)
+        g_Ub = Gf.sum(axis=1)
+        g_Vb = Gf.sum(axis=0)
+        dUm = np.column_stack([np.bincount(m_idx, weights=g_U[:, k], minlength=d1) for k in range(latent_dim)])
+        dUb = np.bincount(m_idx, weights=g_Ub, minlength=d1)
+        grads = [
+            dUm + Um * prior_w / input_prior ** 2,
+            dUb + Ub * prior_w / input_prior ** 2,
+            g_V + Vm * prior_w / output_prior ** 2,
+            g_Vb + Vb * prior_w / output_prior ** 2,
+        ]
+        gnorm = math.sqrt(sum(float((g * g).sum()) for g in grads))
+        scale = 1.0 if gnorm <= clipnorm else clipnorm / (gnorm + 1e-12)
+        for i, (p, g) in enumerate(zip(params, grads)):
+            g = g * scale
+            m_state[i] = beta1 * m_state[i] + (1 - beta1) * g
+            v_state[i] = beta2 * v_state[i] + (1 - beta2) * g * g
+            mhat = m_state[i] / (1 - beta1 ** (t + 1))
+            vhat = v_state[i] / (1 - beta2 ** (t + 1))
+            p -= learning_rate * mhat / (np.sqrt(vhat) + eps)
+        steps_done = t + 1
 
+        if (t + 1) % eval_every == 0 or t == iterations - 1:
+            cur_loss = float(np.mean(loss_history[-eval_every:]))
+            cv = _heldout_mae(Um, Ub, Vm, Vb, pd.DataFrame(X_te), pd.DataFrame(Y_te), train_mean_prop)
+            cv_history.append({"iteration": int(t + 1), **cv, "train_loss": cur_loss})
+            if time.time() > deadline:
+                stopped, converged = "time_budget", False
+                break
+            # Stop when the training objective has flattened (five consecutive
+            # evaluation windows changing by < 0.01%, never before 60% of the
+            # schedule).  The official action has no such stop and simply runs
+            # its schedule; the held-out error is reported along the run but
+            # never selects the parameters.
+            if prev_loss is not None and steps_done >= 0.6 * iterations \
+                    and abs(cur_loss - prev_loss) < 1e-4 * max(prev_loss, 1e-12):
+                flat_streak += 1
+                if flat_streak >= 5:
+                    stopped, converged = "converged", True
+                    break
+            else:
+                flat_streak = 0
+            prev_loss = cur_loss
+
+    ranks = _ranks_matrix(Um, Ub, Vm, Vb)
+    prob = _cond_prob(Um, Ub, Vm, Vb)
+    emp = _empirical_agreement(ranks, pd.DataFrame(X_tr), pd.DataFrame(Y_tr))
+
+    ranks_df = pd.DataFrame(ranks, index=X.columns, columns=Y.columns)
+    prob_df = pd.DataFrame(prob, index=X.columns, columns=Y.columns)
+    # embeddings for every metabolite: the reference metabolite (column 0) has no
+    # free parameters and sits at the origin
+    emb_u = pd.DataFrame(np.hstack([Um, Ub[:, None]]), index=X.columns,
+                         columns=[f"latent_{k + 1}" for k in range(latent_dim)] + ["bias"])
+    emb_v = pd.DataFrame(np.hstack([np.vstack([np.zeros((1, latent_dim)), Vm.T]), np.hstack([[0.0], Vb])[:, None]]),
+                         index=Y.columns,
+                         columns=[f"latent_{k + 1}" for k in range(latent_dim)] + ["bias"])
+
+    # top pairs: the highest centred rank of each microbe's best metabolites
+    flat = [(float(ranks[i, j]), str(X.columns[i]), str(Y.columns[j]), float(prob[i, j]))
+            for i in range(d1) for j in range(d2)]
+    flat.sort(key=lambda r: -r[0])
+    top_pairs = pd.DataFrame(flat[:50], columns=["rank", "microbe", "metabolite", "conditional_prob"])
+    top_pairs["rank_in_microbe"] = [
+        int((ranks[X.columns.get_loc(m)] > ranks[X.columns.get_loc(m), Y.columns.get_loc(t)]).sum()) + 1
+        for m, t in zip(top_pairs["microbe"], top_pairs["metabolite"])]
+
+    final_cv = cv_history[-1] if cv_history else {"cv_mae": float("nan"), "baseline_mae": float("nan"), "q2": float("nan")}
+    best_cv = min((c["cv_mae"] for c in cv_history), default=float("nan"))
+    stats = {
+        "cv_mae": float(final_cv["cv_mae"]), "baseline_mae": float(final_cv["baseline_mae"]),
+        "q2": float(final_cv["q2"]),
+        "best_cv_mae_along_run": float(best_cv),          # optimistic: the minimum over the run
+        "iterations_run": int(steps_done), "iterations_planned": int(iterations),
+        "stopped_by": stopped, "converged": bool(converged),
+        "final_train_loss": float(np.mean(loss_history[-eval_every:])) if loss_history else float("nan"),
+        "mean_spearman_vs_empirical": float(emp["mean_spearman_vs_empirical"]),
+        "n_training_pairs": n_pairs,
+    }
+    report_text = [
+        f"mmvec: P(metabolite | microbe) learned from {n_train} training samples ({n_pairs} microbe-sample pairs); "
+        f"{int((~is_train).sum())} sample(s) held out.",
+        f"Held-out check: mean absolute error of predicted metabolite counts {stats['cv_mae']:.4g} against a baseline of "
+        f"{stats['baseline_mae']:.4g} (Q^2 = {stats['q2']:.3f}). "
+        + ("The model predicts held-out samples better than the training-mean composition."
+           if stats["q2"] > 0.05 else
+           "It does not beat the training-mean composition on held-out samples: treat the ranks as exploratory."),
+        f"Model ranks agree with the empirical composition seen with each microbe at mean Spearman "
+        f"{stats['mean_spearman_vs_empirical']:.3f}. Ranks are co-occurrence, not production or consumption: "
+        "a high rank is a hypothesis for experiment, not a mechanism.",
+        f"Engine: {ENGINE} -- {FIDELITY_NOTE} Training stopped by {stopped} at iteration {steps_done} of {iterations} "
+        "(the held-out error is reported, not used to pick the parameters).",
+    ]
+    if al.get("link_by"):
+        report_text.append(f"Samples paired across layers by design key {al['link_by']} "
+                           f"({al['n_by_design']} pairs; {al['n_ambiguous']} ambiguous, dropped).")
+
+    biplot = _biplot(ranks_df)
     return {
-        "conditional_prob_matrix": cond_prob_df,
-        "embeddings_u": embeddings_u,
-        "embeddings_v": embeddings_v,
-        "biplot": biplot,
-        "training_stats": {
-            "engine": engine,
-            "final_train_loss": final_train_loss,
-            "final_val_loss": final_val_loss,
-            "epochs_trained": epochs_trained,
-            "latent_dim": int(latent_dim),
-            "n_samples": int(n_samples),
-            "n_microbes": int(n_microbes),
-            "n_metabolites": int(n_metabolites),
-        },
+        "method": "mmvec",
+        "module": "mmvec",
+        "engine": ENGINE,
+        "provenance": engine_record(ENGINE, FIDELITY_REIMPLEMENTATION, REFERENCE, FIDELITY_NOTE),
+        "parameters": {"latent_dim": latent_dim, "epochs": epochs, "batch_size": batch_size, "learning_rate": learning_rate,
+                       "min_feature_count": min_feature_count, "n_test": n_test, "training_column": training_column,
+                       "input_prior": input_prior, "output_prior": output_prior, "random_state": random_state,
+                       "link_by": list(al.get("link_by") or [])},
+        "n_samples": int(n), "n_train": int(n_train), "n_test": int((~is_train).sum()),
+        "n_microbes": int(d1), "n_metabolites": int(d2),
+        "n_microbes_dropped_low_prevalence": n_dropped,
+        "ranks": ranks_df, "conditional_prob": prob_df,
+        "embeddings_u": emb_u, "embeddings_v": emb_v,
+        "top_pairs": top_pairs,
+        "statistics": stats,
+        "loss_history": loss_history, "cv_history": cv_history,
+        "plot_data": biplot,
+        "plots": {"biplot": biplot, "rank_heatmap": _heatmap(ranks_df)},
+        "significant_features": top_table(top_pairs.head(10), columns=["microbe", "metabolite", "rank", "conditional_prob", "rank_in_microbe"]),
+        "n_significant": int(len(top_pairs)),
+        "report_text": report_text,
+        "alignment": {k: v for k, v in al.items() if k.startswith("n_") or k == "link_by"},
     }

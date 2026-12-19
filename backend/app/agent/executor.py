@@ -523,6 +523,16 @@ def _get_module_function(module_name: str) -> Callable:
             params.setdefault("n_permutations", kw.get("permutations", 999))
             return run_cross_omics_analysis(df, df2, metadata_df, parameters=params)
 
+        def _run_pathway_kegg(df, upstream_results=None, **kw):
+            """KEGG over-representation analysis.
+
+            The foreground KO set comes from a differential step of the same
+            plan (``upstream_results``, wired in ``_execute_step``), from the
+            ``significant_features`` parameter, or from nothing -- in which
+            case the service refuses instead of inventing one.
+            """
+            return run_pathway_analysis(df, parameters=kw, upstream_results=upstream_results)
+
         def _run_cross_correlation(df, df2=None, metadata_df=None, **kw):
             """Genus x metabolite Spearman/Pearson correlation with BH FDR.
 
@@ -957,7 +967,7 @@ def _get_module_function(module_name: str) -> Callable:
             "cross_correlation": _run_cross_correlation,
             "network_sparcc": lambda df, metadata_df=None, **kw: run_network_analysis(
                 df, **_service_kwargs(run_network_analysis, kw)),
-            "pathway_kegg": lambda df, **kw: run_pathway_analysis(df, parameters=kw),
+            "pathway_kegg": _run_pathway_kegg,
             "functional_prediction": lambda df, **kw: run_functional_prediction(df, parameters=kw),
             "tsne": _run_tsne,
             "umap": _run_umap,
@@ -1203,9 +1213,18 @@ def _get_module_function(module_name: str) -> Callable:
             "mmvec": lambda df, df2=None, metadata_df=None, **kw: run_mmvec(
                 microbiome_df=df.T,
                 metabolome_df=df2.T if df2 is not None else None,
-                epochs=kw.get("epochs", 1000),
-                latent_dim=kw.get("latent_dim", 50),
+                metadata_df=metadata_df,
+                # official paired-omics defaults (latent 3, 100 epochs, batch 50, lr 1e-3)
+                latent_dim=kw.get("latent_dim", 3),
+                epochs=kw.get("epochs", 100),
+                batch_size=kw.get("batch_size", 50),
                 learning_rate=kw.get("learning_rate", 0.001),
+                min_feature_count=kw.get("min_feature_count", 10),
+                n_test=kw.get("n_test", 5),
+                training_column=kw.get("training_column"),
+                random_state=kw.get("random_state", 42),
+                max_minutes=kw.get("max_minutes", 10.0),
+                link_by=kw.get("link_by"),
             ),
             # Services below expect samples x features; session tables are
             # features x samples, so transpose (same convention as
@@ -1717,6 +1736,12 @@ class WorkflowExecutor:
                 if sid in self.skipped_steps
             ]
 
+        # pathway_kegg reads its foreground KO set from the differential steps
+        # already completed in this plan (the same flattened shape the report
+        # consumes); a differential module that produced none is simply skipped
+        if step.module == "pathway_kegg":
+            kwargs["upstream_results"] = self._completed_results_for_report()
+
         if kwargs_override is None:
             # Rewrite paper/LLM-flavoured parameters (aliases, column names,
             # distance spellings) before the module sees them.
@@ -1727,7 +1752,7 @@ class WorkflowExecutor:
         self._step_norm_kwargs[step.id] = {
             k: v for k, v in kwargs.items()
             if k not in ("df", "df2", "metadata_df", "results", "failures",
-                         "skipped", "session_id")
+                         "skipped", "session_id", "upstream_results")
         }
 
         # Execute

@@ -194,8 +194,14 @@ class TestLloydPrice2019Plan:
         executor, by_step, _ = await _run("lloydprice2019_ibd", huang_like_data, tmp_path, monkeypatch)
         # Registry wiring regression: input_requirements 'features' meant no df
         # was ever passed and the step died with a missing-argument error.
-        assert by_step["step15_kegg"]["event_type"] == "step_complete"
-        assert isinstance(executor.get_result("step15_kegg"), dict)
+        # Since 2026-12-19 the module also refuses a taxon table honestly --
+        # it used to run a demo pathway map on it with invented KO assignments.
+        # The refusal text is the proof that the dataframe did arrive.
+        ev = by_step["step15_kegg"]
+        assert ev["event_type"] == "step_error"
+        err = str(ev["payload"].get("error"))
+        assert "KO-indexed functional table" in err
+        assert "missing required positional argument" not in err
 
 
 class TestZhou2019Plan:

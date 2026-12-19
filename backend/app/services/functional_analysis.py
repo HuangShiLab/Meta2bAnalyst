@@ -1,10 +1,35 @@
 """
 Meta2bAnalyst - Functional Analysis (KEGG Pathway Enrichment)
-Implements KEGG KO mapping, hypergeometric enrichment testing,
-and Plotly visualization for pathway analysis.
+
+Over-representation analysis (one-sided Fisher exact test, BH-FDR) of a
+foreground set of KOs against the KO -> KEGG pathway map.
+
+What makes the result trustworthy, and what this module refuses to do:
+
+* the pathway map is the real one, fetched from the KEGG REST API
+  (``link/pathway/ko`` and ``list/pathway``) and cached on disk; the
+  built-in demo map is used only under an explicit ``demo_mode=true`` and
+  the result then says so;
+* the features must be KOs (``K#####``, optionally with a suffix such as
+  ``K00001|g__Bacteroides``); a taxon abundance table cannot be mapped to
+  KEGG pathways, so the module fails and says what is needed instead
+  (a functional table such as HUMAnN3 KO gene families, or an upstream
+  functional inference);
+* the foreground set must come from somewhere real -- a differential step on
+  the same table (``diff_result_data`` / ``upstream_results`` /
+  ``significant_features``); there is no "demo foreground".
+
+Before 2026-12-19 this module ran the demo pathway map unconditionally and,
+when nothing mapped, assigned KOs to features by a hash of the feature name.
+That behaviour is gone; ``demo_mode`` keeps the demo map for teaching only.
 """
+import json
 import logging
+import os
+import re
+import tempfile
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -14,74 +39,118 @@ from scipy.stats import fisher_exact, rankdata
 
 logger = logging.getLogger(__name__)
 
-# ─────────────────────────────── KEGG API & Caching
+# ─────────────────────────────── KEGG map & feature typing
 
-_KEGG_KO_CACHE: Dict[str, Optional[str]] = {}
-_KEGG_LAST_REQUEST_TIME: float = 0.0
-_KEGG_REQUEST_INTERVAL: float = 0.2  # 200ms between requests (5 req/sec)
+_KO_RE = re.compile(r"^(?:ko:)?(K\d{5})(?=$|[|;,\s])")
+_KEGG_CACHE_DIR = Path(os.environ.get("M2B_KEGG_CACHE_DIR", Path(tempfile.gettempdir()) / "meta2banalyst_kegg_cache"))
+_KEGG_CACHE_FILE = _KEGG_CACHE_DIR / "ko_pathway_map.json"
+_KEGG_CACHE_TTL = 30 * 24 * 3600          # the KO -> pathway map changes rarely; refresh monthly
+_KEGG_LINK_CACHE: Optional[Dict[str, Any]] = None
+_KEGG_TIMEOUT = 20
+
+#: modules whose result carries a foreground set (``significant_features``)
+_DIFFERENTIAL_MODULES = (
+    "microbiome_marker", "metabolome_marker", "aldex2", "ancom_bc", "maaslin3", "songbird",
+    "paired_differential_test", "differential_prevalence", "deseq2", "edger", "lefse", "opls_da",
+)
 
 
-def kegg_api_get_ko(feature_id: str) -> Optional[str]:
-    """Query KEGG REST API for KO mapping with rate-limiting and caching.
+def is_ko_feature(feature_id: str) -> Optional[str]:
+    """The KO of a feature id such as ``K00001``, ``ko:K00001`` or ``K00001|g__Bacteroides``; None if it is not a KO."""
+    m = _KO_RE.match(str(feature_id).strip())
+    return m.group(1) if m else None
 
-    Args:
-        feature_id: Feature identifier (e.g. species name or gene ID).
 
-    Returns:
-        KO identifier (e.g. 'K00001') or None if not found / API error.
-    """
-    global _KEGG_LAST_REQUEST_TIME
+def _kegg_get(url: str) -> str:
+    import urllib.error
+    import urllib.request
 
-    # Check cache first
-    if feature_id in _KEGG_KO_CACHE:
-        return _KEGG_KO_CACHE[feature_id]
-
-    # Rate limiting
-    elapsed = time.time() - _KEGG_LAST_REQUEST_TIME
-    if elapsed < _KEGG_REQUEST_INTERVAL:
-        time.sleep(_KEGG_REQUEST_INTERVAL - elapsed)
-
+    req = urllib.request.Request(url, headers={"User-Agent": "Meta2bAnalyst/1.0"})
     try:
-        import urllib.request
-        import urllib.error
+        with urllib.request.urlopen(req, timeout=_KEGG_TIMEOUT) as response:
+            return response.read().decode("utf-8")
+    except Exception as e:  # noqa: BLE001 - reported to the caller as the reason
+        raise RuntimeError(f"KEGG REST request failed ({url}): {e}") from e
 
-        # Try find query (generic search)
-        url = f"https://rest.kegg.jp/find/ko/{feature_id}"
-        req = urllib.request.Request(
-            url,
-            headers={"User-Agent": "Meta2bAnalyst/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as response:
-            data = response.read().decode("utf-8")
 
-        _KEGG_LAST_REQUEST_TIME = time.time()
+def _parse_kegg_map(links: str, names: str) -> Dict[str, Dict[str, Any]]:
+    pathway_names = {}
+    for line in names.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            pid = parts[0].replace("path:", "").strip()
+            pathway_names[pid] = parts[1].strip()
+    out: Dict[str, Dict[str, Any]] = {}
+    for line in links.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        ko = parts[0].replace("ko:", "").strip()
+        pid = parts[1].replace("path:", "").strip()
+        entry = out.setdefault(pid, {"name": pathway_names.get(pid, pid), "ko_list": []})
+        entry["ko_list"].append(ko)
+    for entry in out.values():
+        entry["ko_list"] = sorted(set(entry["ko_list"]))
+    return out
 
-        if not data or "K" not in data:
-            _KEGG_KO_CACHE[feature_id] = None
-            return None
 
-        # Parse first KO hit
-        for line in data.strip().split("\n"):
-            parts = line.split("\t")
-            if len(parts) >= 2 and parts[0].startswith("ko:"):
-                ko_id = parts[0].replace("ko:", "").strip()
-                _KEGG_KO_CACHE[feature_id] = ko_id
-                return ko_id
+def kegg_link_ko_pathway(force_refresh: bool = False) -> Dict[str, Dict[str, Any]]:
+    """The real KO -> KEGG pathway map: ``{pathway_id: {"name", "ko_list"}}``.
 
-        _KEGG_KO_CACHE[feature_id] = None
-        return None
-
-    except Exception as e:
-        logger.warning(f"KEGG API lookup failed for {feature_id}: {e}")
-        _KEGG_KO_CACHE[feature_id] = None
-        return None
+    Fetched from the KEGG REST API and cached in memory and on disk for
+    ``_KEGG_CACHE_TTL`` seconds.  When KEGG cannot be reached, a disk cache
+    of any age is used and its fetch time is recorded in ``_meta``; with no
+    cache at all a RuntimeError explains that the map is needed.
+    """
+    global _KEGG_LINK_CACHE
+    if _KEGG_LINK_CACHE is not None and not force_refresh:
+        return _KEGG_LINK_CACHE
+    cached = None
+    if _KEGG_CACHE_FILE.exists():
+        try:
+            cached = json.loads(_KEGG_CACHE_FILE.read_text())
+        except Exception:  # noqa: BLE001 - a corrupt cache is the same as none
+            cached = None
+    fresh = cached is not None and (time.time() - float(cached.get("_meta", {}).get("fetched_at", 0))) < _KEGG_CACHE_TTL
+    if fresh and not force_refresh:
+        _KEGG_LINK_CACHE = cached
+        return cached
+    try:
+        # KO-based pathway ids (ko00010, ...) come from link/pathway/ko; their
+        # names are listed by the KO-specific listing, not by list/pathway
+        # (which returns the mapXXXXX reference ids)
+        links = _kegg_get("https://rest.kegg.jp/link/pathway/ko")
+        names = _kegg_get("https://rest.kegg.jp/list/pathway/ko")
+        parsed = _parse_kegg_map(links, names)
+        n_links = sum(len(v["ko_list"]) for v in parsed.values())
+        if len(parsed) < 20 or n_links < 500:
+            raise RuntimeError(f"KEGG returned a suspiciously small map ({len(parsed)} pathways, {n_links} KO links)")
+        parsed["_meta"] = {"source": "KEGG REST API (link/pathway/ko, list/pathway/ko)",
+                          "fetched_at": time.time(), "n_pathways": len(parsed), "n_ko_links": n_links}
+        try:
+            _KEGG_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            _KEGG_CACHE_FILE.write_text(json.dumps(parsed))
+        except Exception as e:  # noqa: BLE001 - a read-only filesystem must not fail the analysis
+            logger.warning(f"could not write the KEGG cache: {e}")
+        _KEGG_LINK_CACHE = parsed
+        return parsed
+    except RuntimeError as e:
+        if cached is not None:
+            age_h = (time.time() - float(cached.get("_meta", {}).get("fetched_at", 0))) / 3600
+            logger.warning(f"{e}; using the disk cache fetched {age_h:.1f} h ago")
+            cached["_meta"]["stale_cache"] = True
+            _KEGG_LINK_CACHE = cached
+            return cached
+        raise RuntimeError(
+            f"{e}. Pathway enrichment needs the KO -> pathway map; retry when the server can reach "
+            f"rest.kegg.jp, or pre-populate {_KEGG_CACHE_FILE}.") from e
 
 
 def get_mock_pathway_map() -> Dict[str, Dict[str, Any]]:
-    """Return predefined mock KEGG pathways for demo/fallback purposes.
+    """Built-in DEMO pathway map (15 hand-typed pathways, incomplete by design).
 
-    Returns:
-        Dict mapping pathway_id -> {name, ko_list}.
+    Used only under ``demo_mode=true``; every result built from it carries
+    ``is_demo`` and an ``unvalidated::`` provenance.
     """
     return {
         "ko00010": {
@@ -360,108 +429,237 @@ def plotly_pathway_dot(enrichment_df: pd.DataFrame, top_n: int = 15) -> dict:
 # ─────────────────────────────── Main Runner
 
 
+#: keys under which the platform's differential modules name a feature in a result row
+_ID_KEYS = ("feature", "metabolite", "taxon", "taxon_name", "feature_id", "name", "ko", "gene",
+            "species", "genus", "feature_name")
+
+
+def _row_id(row: Any) -> Optional[str]:
+    """The feature id of a differential result row, whatever key it hides under."""
+    if isinstance(row, str):
+        return row
+    if isinstance(row, dict):
+        for k in _ID_KEYS:
+            if row.get(k) not in (None, ""):
+                return str(row[k])
+        for v in row.values():
+            if isinstance(v, str) and v:
+                return v
+    return None
+
+
+def _flagged_rows(rows: Any) -> List[str]:
+    """Ids of the rows a differential module flagged significant."""
+    out: List[str] = []
+    for r in rows or []:
+        if isinstance(r, str):
+            out.append(r)
+            continue
+        if not isinstance(r, dict):
+            continue
+        flag = r.get("significant")
+        if flag is None:
+            q = r.get("padj", r.get("q_value", r.get("pvalue")))
+            flag = isinstance(q, (int, float)) and q < 0.05
+        if flag:
+            rid = _row_id(r)
+            if rid:
+                out.append(rid)
+    return out
+
+
+def _significant_list(source: Any) -> List[str]:
+    """The foreground set a differential module produced, as plain feature ids.
+
+    The platform's differential modules return it in three shapes: a
+    ``significant_features`` list (already filtered), ``comparisons`` per
+    group with ``results`` rows carrying a ``significant`` flag, or a flat
+    ``results`` list.  All three are read; anything else yields nothing, and
+    the caller then refuses rather than inventing a foreground.
+    """
+    if not isinstance(source, dict):
+        return []
+    sig = source.get("significant_features")
+    if isinstance(sig, list) and sig:
+        got = [rid for rid in (_row_id(r) for r in sig) if rid]
+        if got:
+            return list(dict.fromkeys(got))
+    comps = source.get("comparisons")
+    if isinstance(comps, dict):
+        got: List[str] = []
+        for comp in comps.values():
+            if isinstance(comp, dict):
+                got += _flagged_rows(comp.get("results") if comp.get("results") is not None else comp.get("top_markers"))
+        if got:
+            return list(dict.fromkeys(got))
+    if isinstance(source.get("results"), list):
+        return list(dict.fromkeys(_flagged_rows(source["results"])))
+    return []
+
+
+def _demo_ko_assignment(features: List[str], pathway_map: Dict[str, Dict[str, Any]]) -> Dict[str, Optional[str]]:
+    """DEMO ONLY: a stable pseudo-random KO per feature (the assignment has no biology in it)."""
+    import zlib
+
+    all_kos = sorted({ko for p in pathway_map.values() for ko in p["ko_list"]})
+    out: Dict[str, Optional[str]] = {}
+    for feat in features:
+        h = zlib.crc32(feat.encode("utf-8")) % 100
+        out[feat] = all_kos[h % len(all_kos)] if (all_kos and h < 50) else None
+    return out
+
+
 def run_pathway_analysis(
     df: pd.DataFrame,
     diff_result_data: Optional[Dict[str, Any]] = None,
     parameters: Optional[Dict[str, Any]] = None,
+    upstream_results: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Run KEGG pathway enrichment analysis on differentially abundant features.
+    """Over-representation analysis of a KO foreground set against the real KEGG pathway map.
 
     Args:
-        df: Feature table (features x samples) — provides background feature list.
-        diff_result_data: Prior differential analysis result dict containing
-            'significant_features' list. If None, falls back to mock demo mode.
-        parameters: Dict with keys:
-            - test_method: 'hypergeometric' (default)
+        df: Feature table (features x samples); its features are the background.
+        diff_result_data: A prior differential result carrying ``significant_features``.
+        parameters:
             - pvalue_threshold: significance cutoff (default 0.05)
-            - use_kegg_api: bool, attempt KEGG API KO mapping (default True)
             - top_n_plot: number of pathways in plots (default 15)
+            - significant_features: explicit foreground (list of feature / KO ids)
+            - pathway_db: 'KEGG' only ('MetaCyc' is not implemented and is refused)
+            - refresh_map: fetch the KO -> pathway map again (default False)
+            - demo_mode: use the built-in demo map with a pseudo-random KO
+              assignment (default False; the result is then flagged as a demo)
+        upstream_results: Completed step results of the same plan (wired by the
+            executor); the most recent differential module's significant
+            features supply the foreground when nothing else does.
 
-    Returns:
-        Dictionary with enrichment results, statistics, and Plotly figures.
+    Raises:
+        ValueError: the features are not KOs (a taxon table cannot be mapped to
+            pathways), no foreground set is available, or MetaCyc is requested.
+        RuntimeError: the KEGG map is needed and cannot be fetched or found in the cache.
     """
     params = parameters or {}
     test_method = params.get("test_method", "hypergeometric")
     pvalue_threshold = params.get("pvalue_threshold", 0.05)
-    use_kegg_api = params.get("use_kegg_api", True)
     top_n_plot = params.get("top_n_plot", 15)
+    demo_mode = bool(params.get("demo_mode", False))
+    if str(params.get("pathway_db", "KEGG")).strip().lower() not in ("kegg", ""):
+        raise ValueError(
+            f"pathway_db={params.get('pathway_db')!r} is not implemented: only KEGG over-representation "
+            "analysis on KO-indexed features is available.")
 
-    background_features = list(df.index)
+    background_features = [str(f) for f in df.index]
+    if not background_features:
+        raise ValueError("the feature table has no features")
+    ko_of = {f: is_ko_feature(f) for f in background_features}
+    n_ko = sum(1 for k in ko_of.values() if k)
 
-    # Extract significant features from prior differential job
-    significant_features: List[str] = []
-    if diff_result_data:
-        sig = diff_result_data.get("significant_features", [])
-        if isinstance(sig, list):
-            significant_features = [
-                f.get("feature", f) if isinstance(f, dict) else f
-                for f in sig
-            ]
-
-    # KO mapping
-    ko_mapping: Dict[str, Optional[str]] = {}
-    kegg_api_available = False
-
-    if use_kegg_api and significant_features:
-        logger.info(f"Mapping {len(significant_features)} significant features to KEGG KO via API...")
-        mapped = 0
-        for feat in significant_features:
-            ko = kegg_api_get_ko(feat)
-            if ko:
-                mapped += 1
-            ko_mapping[feat] = ko
-        kegg_api_available = mapped > 0
-        logger.info(f"KEGG API mapping complete: {mapped}/{len(significant_features)} features mapped.")
-
-    # If API failed or disabled, fall back to mock pathways
-    if not kegg_api_available:
-        logger.info("KEGG API unavailable or no mappings found. Using mock pathways for demo.")
+    if demo_mode:
         pathway_map = get_mock_pathway_map()
-        # Generate synthetic KO mapping so some pathways show enrichment
-        if not ko_mapping:
-            for feat in background_features:
-                # Deterministic pseudo-random assignment based on feature hash
-                idx = hash(feat) % 100
-                if idx < 50:
-                    # Pick a random KO from mock pathways
-                    all_kos = []
-                    for p in pathway_map.values():
-                        all_kos.extend(p["ko_list"])
-                    ko_mapping[feat] = all_kos[idx % len(all_kos)] if all_kos else None
-                else:
-                    ko_mapping[feat] = None
+        ko_mapping = dict(ko_of)
+        if n_ko < 0.5 * len(background_features):
+            ko_mapping = _demo_ko_assignment(background_features, pathway_map)
+        foreground = _significant_list(diff_result_data) or [str(f) for f in params.get("significant_features") or []]
+        for res in reversed(upstream_results or []):
+            if not foreground:
+                foreground = _significant_list(res)
+        if not foreground:
+            # demo foreground: the features above the median mean abundance
+            means = df.apply(pd.to_numeric, errors="coerce").mean(axis=1)
+            foreground = [str(f) for f in means.index[means > means.median()]]
+        engine = "unvalidated::pathway_kegg_demo"
+        provenance = {"engine": engine, "fidelity": "demo", "is_demo": True,
+                      "note": "DEMO ONLY: built-in demo pathway map (15 pathways) with a pseudo-random KO "
+                              "assignment; these enrichment results have no biological meaning."}
+        map_meta: Dict[str, Any] = {"source": "built-in demo map"}
     else:
-        # Try to fetch real pathway map from KEGG (link ko -> pathway)
-        # For simplicity, we still use mock pathways but filter by mapped KOs
-        pathway_map = get_mock_pathway_map()
+        if n_ko < max(1, 0.5 * len(background_features)):
+            seen = ", ".join(background_features[:5])
+            raise ValueError(
+                f"pathway_kegg needs a KO-indexed functional table, but only {n_ko} of {len(background_features)} "
+                f"features look like KOs (K#####); e.g. {seen}. A taxon abundance table cannot be mapped to KEGG "
+                "pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene "
+                "families) as the session's microbiome layer, or pass demo_mode=true for the demo map only.")
+        pathway_map = kegg_link_ko_pathway(force_refresh=bool(params.get("refresh_map", False)))
+        map_meta = dict(pathway_map.get("_meta", {}))
+        pathway_map = {k: v for k, v in pathway_map.items() if k != "_meta"}
+        ko_mapping = dict(ko_of)
+        foreground = _significant_list(diff_result_data)
+        foreground_source = "diff_result_data" if foreground else None
+        if not foreground and params.get("significant_features"):
+            foreground = [str(f) for f in params["significant_features"]]
+            foreground_source = "significant_features parameter"
+        if not foreground:
+            for res in reversed(upstream_results or []):
+                got = _significant_list(res)
+                if got:
+                    foreground = got
+                    foreground_source = f"upstream step {res.get('step_id', '')} ({res.get('test_method', 'differential')})"
+                    break
+        if not foreground:
+            raise ValueError(
+                "pathway_kegg has no foreground set: run a differential-abundance step on this KO table first "
+                "(for example microbiome_marker or aldex2), or pass significant_features.")
+        engine = "KEGG REST (rest.kegg.jp link/pathway/ko)"
+        provenance = {"engine": engine, "fidelity": "published database", "is_demo": False,
+                      "note": "Real KO -> KEGG pathway map; one-sided Fisher exact test per pathway, BH-FDR."}
 
     # Run enrichment
     if test_method == "hypergeometric":
         enrichment_df = hypergeometric_enrichment(
-            significant_features=significant_features,
+            significant_features=foreground,
             background_features=background_features,
             pathway_map=pathway_map,
-            ko_mapping=ko_mapping if kegg_api_available else None,
+            ko_mapping=ko_mapping,
         )
     else:
-        enrichment_df = pd.DataFrame()
+        raise ValueError(f"unknown enrichment test {test_method!r}; only 'hypergeometric' is implemented")
 
-    # Build result
     sig_df = enrichment_df[enrichment_df["pvalue"] < pvalue_threshold] if not enrichment_df.empty else pd.DataFrame()
 
     bar_plot = plotly_pathway_bar(enrichment_df, top_n=top_n_plot)
     dot_plot = plotly_pathway_dot(enrichment_df, top_n=top_n_plot)
 
+    fg_kos = {ko_mapping.get(f) for f in foreground if ko_mapping.get(f)}
+    bg_kos = {k for k in ko_of.values() if k}
+    in_map = {ko for p in pathway_map.values() for ko in p["ko_list"]}
+    report_text = [
+        (f"DEMO: {provenance['note']}" if demo_mode else
+         f"KEGG pathway over-representation analysis on {len(bg_kos)} measured KOs "
+         f"({len(bg_kos & in_map)} annotated in the pathway map); foreground: {len(fg_kos)} KOs"
+         + (f" from {foreground_source}." if not demo_mode else ".")),
+        f"{len(enrichment_df)} pathways tested, {len(sig_df)} with p < {pvalue_threshold}. "
+        "Over-representation treats KOs as exchangeable (no abundance-weighting) and is sensitive to the "
+        "background definition; with few foreground KOs it has little power.",
+    ]
+    if map_meta.get("stale_cache"):
+        report_text.append(f"KEGG was unreachable; the pathway map is a disk cache fetched at {time.ctime(float(map_meta.get('fetched_at', 0)))}.")
+
     result: Dict[str, Any] = {
         "test_method": test_method,
+        "method": "pathway_kegg",
+        "module": "pathway_kegg",
+        "engine": engine,
+        "provenance": provenance,
+        "is_demo": bool(demo_mode),
+        "pathway_map": map_meta,
         "pvalue_threshold": pvalue_threshold,
-        "n_significant_features": len(significant_features),
+        "n_significant_features": len(foreground),
         "n_background_features": len(background_features),
-        "kegg_api_used": kegg_api_available,
+        "n_ko_features": len(bg_kos),
+        "foreground_source": (None if demo_mode else foreground_source),
         "n_pathways_tested": len(pathway_map),
         "n_pathways_significant": len(sig_df),
         "enrichment_results": enrichment_df.to_dict(orient="records") if not enrichment_df.empty else [],
         "significant_pathways": sig_df.to_dict(orient="records") if not sig_df.empty else [],
+        "significant_features": [
+            {"pathway": r.get("pathway_name"), "pathway_id": r.get("pathway_id"), "count": r.get("count"),
+             "gene_ratio": r.get("gene_ratio"), "pvalue": r.get("pvalue"), "padj": r.get("padj")}
+            for r in sig_df.head(10).to_dict(orient="records")] if not sig_df.empty else [],
+        "n_samples": int(df.shape[1]),
+        "report_text": report_text,
+        # the historical shape keeps both figures under plot_data; ``plots`` is
+        # what the agent report generator embeds
+        "plots": {"bar_plot": bar_plot, "dot_plot": dot_plot},
         "plot_data": {
             "bar_plot": bar_plot,
             "dot_plot": dot_plot,

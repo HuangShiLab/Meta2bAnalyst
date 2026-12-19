@@ -421,17 +421,27 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
     # ── Functional Analysis ─────────────────────────────────────
     "pathway_kegg": ModuleSpec(
         name="pathway_kegg",
-        description="KEGG pathway enrichment analysis for differentially abundant features",
+        description="KEGG pathway over-representation analysis of differential KOs against the real KO-pathway map; needs a KO-indexed functional table (for example HUMAnN3 KO gene families) and a differential step on it -- a taxon abundance table is refused",
         category="individual_omics",
         # Executor data wiring only knows microbiome/metabolome/metadata/data;
         # "features" meant no dataframe was ever passed and the step died with
         # "missing required positional argument: 'df'".
         input_requirements={"microbiome": "required"},
         parameters={
-            "pathway_db": {"type": "enum", "options": ["KEGG", "MetaCyc"], "default": "KEGG"},
+            "pathway_db": {"type": "enum", "options": ["KEGG"], "default": "KEGG", "description": "MetaCyc is not implemented and is refused"},
             "pvalue_threshold": {"type": "float", "default": 0.05},
+            "top_n_plot": {"type": "int", "default": 15},
+            "significant_features": {"type": "list", "default": None, "description": "foreground KOs when no differential step of the plan supplies them"},
+            "refresh_map": {"type": "bool", "default": False, "description": "fetch the KO-pathway map again"},
+            "demo_mode": {"type": "bool", "default": False, "description": "built-in demo map with a pseudo-random KO assignment; results are flagged as a demo"},
         },
-        output_spec={"enrichment_table": "dataframe", "plot_data": "plotly"},
+        output_spec={"enrichment_table": "dataframe", "plots": "plotly"},
+        constraints=[
+            "Features must be KOs (K#####); taxon tables cannot be mapped to KEGG pathways without functional inference",
+            "Needs a foreground KO set from a differential step, significant_features or diff_result_data",
+            "Needs network access to rest.kegg.jp once (cached on disk for 30 days)",
+        ],
+        depends_on=["data_validator"],
     ),
 
     "functional_prediction": ModuleSpec(
@@ -829,16 +839,27 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "mmvec": ModuleSpec(
         name="mmvec",
-        description="mmvec: Neural network estimation of microbe-metabolite conditional co-occurrence probabilities",
+        description="mmvec: microbe-metabolite conditional co-occurrence probabilities P(metabolite | microbe) with rank table, embeddings and a held-out prediction check (NumPy reimplementation of the biocore/mmvec model)",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "required"},
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
-            "epochs": {"type": "int", "default": 1000},
-            "latent_dim": {"type": "int", "default": 50},
+            "latent_dim": {"type": "int", "default": 3, "range": [1, 20], "description": "official default 3; rule of thumb: at least 10x more samples than latent dims"},
+            "epochs": {"type": "int", "default": 100, "range": [1, 10000]},
+            "batch_size": {"type": "int", "default": 50},
             "learning_rate": {"type": "float", "default": 0.001},
+            "min_feature_count": {"type": "int", "default": 10, "description": "drop microbes seen in fewer samples"},
+            "n_test": {"type": "int", "default": 5, "description": "held-out samples for the prediction check"},
+            "training_column": {"type": "string", "default": None, "description": "metadata column labelling samples 'Train'"},
+            "random_state": {"type": "int", "default": 42},
+            "max_minutes": {"type": "float", "default": 10, "description": "wall-clock training budget"},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
-        output_spec={"conditional_prob_matrix": "dataframe", "embeddings_u": "dataframe", "embeddings_v": "dataframe", "biplot": "plotly"},
-        constraints=["Requires aligned microbiome + metabolome samples"],
+        output_spec={"ranks": "dataframe", "conditional_prob": "dataframe", "embeddings_u": "dataframe", "embeddings_v": "dataframe", "statistics": "dict", "plot_data": "plotly"},
+        constraints=[
+            "Requires non-negative abundances or intensities in both layers on shared samples",
+            "Ranks are co-occurrence hypotheses, not production or consumption",
+            "Reimplementation of the biocore/mmvec model in NumPy; the TensorFlow package cannot run in this image",
+        ],
         depends_on=["data_validator"],
     ),
 

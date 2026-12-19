@@ -3,6 +3,7 @@ Meta2bAnalyst - Export Service
 Handles export of data, results, and plots in various formats.
 """
 import json
+import html
 import logging
 import os
 import tempfile
@@ -675,6 +676,13 @@ def generate_comprehensive_report(
             method_text = _methodology_text(job_type)
             if method_text:
                 story.append(Paragraph(method_text, method_style))
+
+            # A module's own account of what it did and what its numbers mean
+            # (``report_text``, newer services), rendered in full: it is where
+            # the caveats and the engine disclosure live.
+            for note in (result.get('report_text') or []):
+                if isinstance(note, str) and note.strip():
+                    story.append(Paragraph(html.escape(note), interp_style))
             
             # Parameters
             if 'parameters' in result:
@@ -729,11 +737,19 @@ def generate_comprehensive_report(
                         story.append(Image(roc_img, width=11*cm, height=10*cm))
                         story.append(Paragraph(f"Figure {i+1}-b. ROC Curve", caption_style))
             
-            # Key statistics table
-            if 'significant_features' in result:
-                sig = result['significant_features']
-                if isinstance(sig, list) and len(sig) > 0 and isinstance(sig[0], dict):
-                    story.append(Paragraph("<b>Significant Features (Top 10):</b>", styles['Heading3']))
+            # Key statistics tables: the differential modules' significant
+            # features, and any ``report_table`` a newer service supplies
+            # ({"title", "rows": list of dicts}) -- both rendered top-10.
+            tables = []
+            sig_list = result.get('significant_features')
+            if isinstance(sig_list, list) and sig_list:
+                tables.append(("Significant Features (Top 10)", sig_list))
+            rt = result.get('report_table')
+            if isinstance(rt, dict) and rt.get('rows'):
+                tables.append((str(rt.get('title', 'Result Table (Top 10)')), rt['rows']))
+            for table_title, sig in tables:
+                if len(sig) > 0 and isinstance(sig[0], dict):
+                    story.append(Paragraph(f"<b>{html.escape(table_title)}:</b>", styles['Heading3']))
                     sig_top = sig[:10]
                     headers = list(sig_top[0].keys())[:8]  # Show up to 8 columns (feature, log2FC, pvalue, padj, mean_group1, mean_group2, std_group1, std_group2)
                     def _fmt_cell(row, h):
