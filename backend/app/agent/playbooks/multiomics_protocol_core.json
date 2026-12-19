@@ -1,0 +1,376 @@
+{
+  "id": "multiomics_protocol_core",
+  "title": "多组学八步协议（第 1–5 步）：样本对应 → 质控 → 基础结果 → 整体关联 → 定位菌与代谢物",
+  "title_en": "Multi-omics eight-step protocol (steps 1-5)",
+  "study_type": "multiomics_protocol_core",
+  "article_archetype": "Eight-step analysis order from the reading guide to Muller, Bamberger & Borenstein (Nat. Microbiol. 2026); see GET /agent/protocols/multiomics_muller2026",
+  "protocol": "multiomics_muller2026",
+  "protocol_steps": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "role_synonyms": {
+    "group_column": [
+      "group",
+      "condition",
+      "disease",
+      "disease_status",
+      "diagnosis",
+      "phenotype",
+      "treatment",
+      "status",
+      "case",
+      "control",
+      "分组",
+      "疾病",
+      "诊断",
+      "处理",
+      "病例"
+    ]
+  },
+  "description": "宏基因组 + 代谢组的关联主线，按八步顺序推进：① 核对两层样本的对应关系（ID 不同时可按个体 + 时间点配对）；② 逐层质控与批次关联；③ 各层基础结果与单组学对照（有分组变量时）；④ 整体跨组学关联：Mantel、偏 Mantel、Procrustes、MOFA+；⑤ 定位具体菌与代谢物：校正协变量的偏相关、HAllA、WGCNA 代谢物模块、mmvec 条件概率。协变量列（年龄、性别、批次、用药等）自动识别，也可手动指定。约 20 步，可在确认页删减。",
+  "required_data": [
+    "microbiome",
+    "metabolome",
+    "metadata"
+  ],
+  "required_columns": {},
+  "optional_columns": {
+    "group_column": "疾病分组或表型变量（如 Group / Disease / diagnosis）；没有分组时自动跳过需要分组的步骤（组间比较、标志物、单组学对照）",
+    "reference_group": "差异分析的参考水平（缺省时取排序后的第一个水平）",
+    "covariate_columns": "关联分析中需要校正的协变量，可多选（如年龄、性别、BMI、批次、用药）；缺省时自动识别元数据中的协变量列，识别不到则不校正",
+    "link_by": "两层样本 ID 不同时的配对设计键（由个体 + 时间点 / 部位列组合而成）；两层 ID 相同时不需要",
+    "subject_column": "个体 ID（如 Subject / Host_ID / Participant）；用于重复测量数据的配对与分组交叉验证",
+    "time_column": "采样时间点（如 Timepoint / Visit / Week）；纵向数据时参与配对",
+    "site_column": "采样部位或样本类型（如 Site / Sample_type）",
+    "batch_column": "批次列（如 Batch / Plate / Run），用于质控中的批次关联"
+  },
+  "expected_outputs": [
+    "样本配对表（配对比例、无法配对与有歧义的样本）",
+    "逐层质控表与批次关联（PERMANOVA R²）",
+    "Alpha 多样性、微生物组 PCoA、代谢组 PCA（有分组时按组上色并做 PERMANOVA）",
+    "每层的 PERMANOVA R² 与单组学交叉验证得分（哪一层更有信息量）",
+    "Mantel / 偏 Mantel / Procrustes 整体关联",
+    "MOFA+ 因子及每层解释的方差",
+    "校正协变量后的菌—代谢物关联表、HAllA 显著特征对、mmvec 条件概率秩表、代谢物模块与跟踪它的菌",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {
+      "id": "step1_validate",
+      "module": "data_validator",
+      "params": {},
+      "depends_on": [],
+      "description": "第 0 步：校验两张表与元数据"
+    },
+    {
+      "id": "step2_linkage",
+      "module": "sample_linkage",
+      "params": {
+        "subject_column": "{subject_column}",
+        "time_column": "{time_column}",
+        "site_column": "{site_column}",
+        "link_by": "{link_by}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 1 步：核对两层样本的对应关系"
+    },
+    {
+      "id": "step3_qc",
+      "module": "omics_qc",
+      "params": {
+        "batch_column": "{batch_column}",
+        "sample_type_column": "{site_column}"
+      },
+      "depends_on": [
+        "step1_validate",
+        "step2_linkage"
+      ],
+      "description": "第 2 步：逐层质控（深度、稀疏度、缺失值、批次关联）"
+    },
+    {
+      "id": "step4_mb_alpha",
+      "module": "microbiome_alpha",
+      "params": {
+        "metrics": [
+          "shannon",
+          "simpson"
+        ],
+        "group_column": "{group_column}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：微生物组 Alpha 多样性（按分组）"
+    },
+    {
+      "id": "step5_mb_pcoa",
+      "module": "microbiome_pcoa",
+      "params": {
+        "distance_metric": "braycurtis",
+        "group_column": "{group_column}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 3 步：微生物组 PCoA"
+    },
+    {
+      "id": "step6_met_pca",
+      "module": "metabolome_pca",
+      "params": {
+        "transformation": "zscore",
+        "group_column": "{group_column}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 3 步：代谢组 PCA"
+    },
+    {
+      "id": "step7_permanova_mb",
+      "module": "permanova",
+      "params": {
+        "data_type": "microbiome",
+        "group_column": "{group_column}",
+        "subject_column": "{subject_column}",
+        "permutations": 999
+      },
+      "depends_on": [
+        "step5_mb_pcoa"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：微生物组 PERMANOVA（重复测量数据按个体限制置换）"
+    },
+    {
+      "id": "step8_permanova_met",
+      "module": "permanova",
+      "params": {
+        "data_type": "metabolome",
+        "group_column": "{group_column}",
+        "subject_column": "{subject_column}",
+        "permutations": 999
+      },
+      "depends_on": [
+        "step6_met_pca"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：代谢组 PERMANOVA（重复测量数据按个体限制置换）"
+    },
+    {
+      "id": "step9_layer_assoc",
+      "module": "layer_association",
+      "params": {
+        "group_column": "{group_column}",
+        "covariates": "{covariate_columns}",
+        "subject_column": "{subject_column}",
+        "link_by": "{link_by}"
+      },
+      "depends_on": [
+        "step2_linkage"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：哪一层更有信息量（逐层 PERMANOVA R² + 单组学交叉验证）"
+    },
+    {
+      "id": "step10_mb_marker",
+      "module": "microbiome_marker",
+      "params": {
+        "group_column": "{group_column}",
+        "reference_group": "{reference_group}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：差异菌（CLR + Wilcoxon）"
+    },
+    {
+      "id": "step11_met_marker",
+      "module": "metabolome_marker",
+      "params": {
+        "group_column": "{group_column}",
+        "reference_group": "{reference_group}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "requires_roles": [
+        "group_column"
+      ],
+      "description": "第 3 步：差异代谢物（log1p + Welch）"
+    },
+    {
+      "id": "step12_mantel",
+      "module": "mantel_test",
+      "params": {
+        "permutations": 999,
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step2_linkage"
+      ],
+      "description": "第 4 步：Mantel 检验（两层距离矩阵的整体相关）"
+    },
+    {
+      "id": "step13_procrustes",
+      "module": "procrustes",
+      "params": {
+        "group_column": "{group_column}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step5_mb_pcoa",
+        "step6_met_pca"
+      ],
+      "description": "第 4 步：Procrustes 排序对齐"
+    },
+    {
+      "id": "step14_partial_mantel",
+      "module": "partial_mantel",
+      "params": {
+        "covariates": "{covariate_columns}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step12_mantel"
+      ],
+      "description": "第 4 步：偏 Mantel（校正协变量距离后的整体关联）"
+    },
+    {
+      "id": "step15_mofa",
+      "module": "mofa",
+      "params": {
+        "n_factors": 5,
+        "group_column": "{group_column}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step2_linkage"
+      ],
+      "description": "第 4 步：MOFA+ 共同变化因子"
+    },
+    {
+      "id": "step16_adjusted_association",
+      "module": "adjusted_association",
+      "params": {
+        "method": "partial_spearman",
+        "covariates": "{covariate_columns}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step12_mantel"
+      ],
+      "description": "第 5 步：校正协变量后的菌—代谢物偏相关（BH）"
+    },
+    {
+      "id": "step17_halla",
+      "module": "halla",
+      "params": {
+        "n_permutations": 100,
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step12_mantel"
+      ],
+      "description": "第 5 步：HAllA 分层全关联检验"
+    },
+    {
+      "id": "step18_mmvec",
+      "module": "mmvec",
+      "params": {
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step2_linkage"
+      ],
+      "description": "第 5 步：mmvec 条件概率 P(代谢物 | 微生物)"
+    },
+    {
+      "id": "step19_wgcna",
+      "module": "wgcna",
+      "params": {
+        "data_type": "metabolome",
+        "power": "auto",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step2_linkage"
+      ],
+      "description": "第 5 步：代谢物共变模块及跟踪每个模块的菌"
+    },
+    {
+      "id": "step20_crosscorr",
+      "module": "cross_correlation",
+      "params": {
+        "method": "spearman",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step10_mb_marker",
+        "step11_met_marker"
+      ],
+      "description": "第 5 步：菌—代谢物 Spearman 相关（未校正协变量，作对照）"
+    },
+    {
+      "id": "step21_report",
+      "module": "report_generator",
+      "params": {
+        "format": "pdf",
+        "title": "多组学八步协议报告（第 1–5 步）"
+      },
+      "depends_on": [
+        "step2_linkage",
+        "step3_qc",
+        "step4_mb_alpha",
+        "step5_mb_pcoa",
+        "step6_met_pca",
+        "step7_permanova_mb",
+        "step8_permanova_met",
+        "step9_layer_assoc",
+        "step10_mb_marker",
+        "step11_met_marker",
+        "step12_mantel",
+        "step13_procrustes",
+        "step14_partial_mantel",
+        "step15_mofa",
+        "step16_adjusted_association",
+        "step17_halla",
+        "step18_mmvec",
+        "step19_wgcna",
+        "step20_crosscorr"
+      ],
+      "description": "汇总全部结果为 PDF 报告"
+    }
+  ]
+}

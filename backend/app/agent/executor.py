@@ -12,6 +12,7 @@ Features:
 - Retry logic for transient failures
 """
 import asyncio
+import inspect
 import json
 import logging
 import time
@@ -64,6 +65,236 @@ def _raise(message: str):
     raise ValueError(message)
 
 
+def _flag(value, default: bool = False) -> bool:
+    """Boolean parameter in any of the forms a model may send ("true", "no", 1...)."""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value).strip().lower() in ("true", "yes", "y", "1", "on", "t")
+
+
+def _int_list(value) -> List[int]:
+    """Ints as a model may send them: a number, a list, "8", "5,10,15" or "2-5"."""
+    items = value if isinstance(value, (list, tuple)) else [value]
+    out: List[int] = []
+    for item in items:
+        text = str(item).strip()
+        if "-" in text and not text.startswith("-"):
+            lo, hi = text.split("-", 1)
+            try:
+                a, b = int(float(lo)), int(float(hi))
+            except ValueError:
+                raise ValueError(f"{text!r} is not an integer range")
+            if b < a or b - a > 50:
+                raise ValueError(f"{text!r} is not a usable integer range")
+            out.extend(range(a, b + 1))
+            continue
+        out.append(int(float(text)))
+    return out
+
+
+def _base_type(annotation: Any, default: Any) -> Optional[type]:
+    """The concrete type behind an annotation ("Optional[Sequence[int]]" -> list)."""
+    import typing as _typing
+
+    if annotation is inspect._empty:
+        if isinstance(default, bool):
+            return bool
+        if isinstance(default, int):
+            return int
+        if isinstance(default, float):
+            return float
+        if isinstance(default, (list, tuple)):
+            return list
+        return None
+    import collections.abc as _abc
+
+    origin = _typing.get_origin(annotation)
+    if origin is _typing.Union:
+        args = [a for a in _typing.get_args(annotation) if a is not type(None)]
+        return _base_type(args[0], default) if args else None
+    if origin is not None:
+        if isinstance(origin, type) and issubclass(origin, (list, tuple)):
+            return list
+        return list if origin is _abc.Sequence else None
+    if isinstance(annotation, type):
+        return annotation
+    return None
+
+
+def _coerce_param(value: Any, param) -> Any:
+    """One step parameter -> the type the service declares, or ValueError."""
+    typ = _base_type(param.annotation, param.default)
+    if typ is bool:
+        return _flag(value)
+    if typ is int:
+        if isinstance(value, (list, tuple)) and len(value) == 1:
+            value = value[0]
+        if isinstance(value, (list, tuple)):
+            raise ValueError("expected a single integer")
+        number = float(str(value).strip())
+        if not number.is_integer():
+            raise ValueError(f"{value!r} is not an integer")
+        return int(number)
+    if typ is float:
+        return float(str(value).strip().rstrip("%"))
+    if typ is list:
+        if isinstance(value, str):
+            value = [v.strip() for v in value.replace(";", ",").split(",") if v.strip()]
+        else:
+            value = list(value) if isinstance(value, (list, tuple, set)) else [value]
+        if any(isinstance(v, str) and "-" in v.strip() and not v.strip().startswith("-") for v in value):
+            return _int_list(value)                        # "2-5" -> 2..5
+        numbers = []
+        for v in value:
+            try:
+                numbers.append(float(str(v).strip()))
+            except ValueError:
+                return [str(v) for v in value]             # a list of names
+        return [int(n) if n.is_integer() else n for n in numbers]
+    return value
+
+
+def _bind_service(service: Callable) -> Callable:
+    """Executor wrapper for the multi-omics protocol services.
+
+    Passes the session tables plus every step parameter the service declares,
+    coerced to the declared type, so that a plan written by a model ("true",
+    "5", "subject,week") reaches the service in the shape it expects.  A
+    parameter whose value cannot be interpreted is left at the service default
+    and listed in the result as ``ignored_parameters``.
+    """
+    params = inspect.signature(service).parameters
+
+    def fn(df=None, df2=None, metadata_df=None, **kw):
+        call: Dict[str, Any] = {}
+        if "df" in params:
+            call["df"] = df
+        if "df2" in params:
+            call["df2"] = df2
+        if "metadata_df" in params:
+            call["metadata_df"] = metadata_df
+        ignored: Dict[str, str] = {}
+        for name, param in params.items():
+            if name in call or name in ("df", "df2", "metadata_df") \
+                    or param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
+                continue
+            if name not in kw or kw[name] is None:
+                continue
+            try:
+                call[name] = _coerce_param(kw[name], param)
+            except (TypeError, ValueError):
+                ignored[name] = str(kw[name])[:120]
+        result = service(**call)
+        if ignored and isinstance(result, dict):
+            result["ignored_parameters"] = ignored
+        return result
+
+    return fn
+
+
+def _pair_layers(df, df2, metadata_df, kw):
+    """Design-key pairing for two-layer modules that match samples by ID only.
+
+    Mantel, Procrustes, cross-correlation, sparse CCA, O2PLS and RDA find the
+    shared samples by sample ID. When the two layers carry different IDs
+    (HMP2-style data: one sample per subject and week, IDled per assay) the
+    caller names the design key in ``link_by``; both layers are then re-indexed
+    with that key through the protocol's own alignment, so every integration
+    module follows the same pairing rules (ambiguous keys dropped, unmatched
+    samples counted). ``link_by`` is consumed here and never forwarded to a
+    service that does not know it.
+
+    Returns ``(df, df2, metadata_df, pairing)``; ``pairing`` is None when no
+    design key was given, else the bookkeeping the result should disclose.
+    """
+    link_by = kw.pop("link_by", None)
+    if not link_by or df is None or df2 is None or metadata_df is None:
+        return df, df2, metadata_df, None
+    from app.services.multiomics_common import align_layers
+
+    aligned = align_layers(df, df2, metadata_df, link_by=link_by, with_metadata=True)
+    link = aligned["link_by"]
+    if not link:
+        raise ValueError(
+            f"link_by {list(link_by)} is not a column of the metadata; available: "
+            f"{[str(c) for c in metadata_df.columns]}")
+
+    def _keys(frame: pd.DataFrame) -> List[str]:
+        return ["|".join(str(v) for v in row) for row in frame[link].values]
+
+    meta_all = metadata_df.copy()
+    meta_all.index = [str(s) for s in meta_all.index]
+    meta_all = meta_all[~meta_all.index.duplicated(keep="first")]
+    x, y, meta = aligned["X"], aligned["Y"], aligned["meta"]
+    k1, k2 = _keys(meta), _keys(meta_all.loc[aligned["samples_layer2"]])
+    pairing = {k: aligned.get(k) for k in (
+        "n_samples", "n_by_design", "n_ambiguous", "n_without_metadata",
+        "n_unmatched_layer1", "n_unmatched_layer2")}
+    pairing["link_by"] = list(link)
+    pairing["sample_label"] = "|".join(link)
+    return (x.set_axis(k1, axis=0).T, y.set_axis(k2, axis=0).T,
+            meta.set_axis(k1, axis=0), pairing)
+
+
+def _with_pairing(result, pairing):
+    """Attach the design-key pairing bookkeeping to a module result."""
+    if pairing and isinstance(result, dict) and "error" not in result:
+        result["pairing"] = pairing
+    return result
+
+
+def _repeated_measures_note(module: str, record: Dict[str, Any]) -> str:
+    """One sentence telling the user what was done about the repeated samples."""
+    n, k = record.get("n_samples"), record.get("n_subjects")
+    per = record.get("samples_per_subject") or {}
+    if record.get("collapsed"):
+        dropped = record.get("dropped_metadata_columns") or []
+        k = record.get("n_units", k)
+        return (
+            f"Repeated measures: the {n} samples come from {k} subjects "
+            f"({per.get('min')}-{per.get('max')} samples per subject). This step ran on one row "
+            "per subject (each feature averaged over that subject's samples), so the test counts "
+            f"{k} independent observations, not {n}."
+            + (f" Metadata column(s) that change within a subject were dropped: "
+               f"{', '.join(dropped[:8])}{' ...' if len(dropped) > 8 else ''}."
+               if dropped else "")
+            + (f" The covariate(s) {', '.join(record['covariates_averaged'])} were measured at "
+               "every visit and entered as their per-subject mean."
+               if record.get("covariates_averaged") else "")
+            + (f" The covariate(s) {', '.join(record['covariates_dropped'])} change within a "
+               "subject and are not numeric, so they were left out of this step."
+               if record.get("covariates_dropped") else "")
+        )
+    return (
+        f"Repeated measures: the {n} samples come from {k} subjects "
+        f"({per.get('min')}-{per.get('max')} samples per subject). {record.get('reason', '')}: "
+        "the samples are not independent observations, so p-values and 'significant' counts "
+        "from this step are optimistic -- treat them as descriptive."
+    )
+
+
+def _int_list_or_none(value):
+    """None, a number or a list of numbers -> list of ints, or None.
+
+    A list entry that is not a number makes the whole value None, so that a
+    malformed list falls back to the method's own choice instead of a crash.
+    """
+    if value is None or value == "" or value == 0:
+        return None
+    items = value if isinstance(value, (list, tuple)) else [value]
+    out = []
+    for item in items:
+        try:
+            out.append(int(float(item)))
+        except (TypeError, ValueError):
+            return None
+    return out or None
+
+
 # ───────────────────────────────────────────────────────────────
 # EVENT TYPES (for SSE streaming)
 # ───────────────────────────────────────────────────────────────
@@ -112,6 +343,18 @@ def _service_kwargs(fn, kw: Dict[str, Any]) -> Dict[str, Any]:
 
 _MODULE_FUNCTIONS: Dict[str, Callable] = {}
 
+_PROTOCOL_SERVICES: Dict[str, Callable] = {}
+
+
+def _protocol(module_file: str, function_name: str) -> Callable:
+    """Import a multi-omics protocol service on first use (they are not needed
+    by every process that imports the executor)."""
+    key = f"{module_file}.{function_name}"
+    if key not in _PROTOCOL_SERVICES:
+        _PROTOCOL_SERVICES[key] = getattr(
+            __import__(f"app.services.{module_file}", fromlist=[function_name]), function_name)
+    return _PROTOCOL_SERVICES[key]
+
 
 def _get_module_function(module_name: str) -> Callable:
     """Get the actual analysis function for a module."""
@@ -134,8 +377,8 @@ def _get_module_function(module_name: str) -> Callable:
         from app.services.enterotype import run_enterotype_analysis
         from app.services.rarefaction import run_rarefaction
         from app.services.taxonomy_bar import run_taxonomy_bar
-        from app.services.mofa import run_mofa_plus
-        from app.services.diablo import run_diablo
+        from app.services.mofa import run_mofa
+        from app.services.diablo import run_diablo, run_spls
         from app.services.wgcna import run_wgcna
         from app.services.strain_analyzer import run_strain_profile, parse_strain2bscan_output
         from app.services.upset_plot import run_upset_analysis
@@ -507,13 +750,16 @@ def _get_module_function(module_name: str) -> Callable:
             return result
 
         def _run_procrustes(df, df2=None, metadata_df=None, **kw):
+            df, df2, metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
             params = dict(kw)
             params["analysis_type"] = "procrustes"
             params.setdefault("procrustes_method", "pcoa")
             params.setdefault("n_permutations", kw.get("permutations", 999))
-            return run_cross_omics_analysis(df, df2, metadata_df, parameters=params)
+            return _with_pairing(
+                run_cross_omics_analysis(df, df2, metadata_df, parameters=params), pairing)
 
         def _run_mantel(df, df2=None, metadata_df=None, **kw):
+            df, df2, metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
             params = dict(kw)
             params["analysis_type"] = "mantel"
             # Registry parameter names -> service parameter names.
@@ -521,7 +767,8 @@ def _get_module_function(module_name: str) -> Callable:
             params.setdefault("mantel_metric_2", kw.get("metabolome_metric", params["mantel_metric"]))
             params.setdefault("mantel_method", "pearson")
             params.setdefault("n_permutations", kw.get("permutations", 999))
-            return run_cross_omics_analysis(df, df2, metadata_df, parameters=params)
+            return _with_pairing(
+                run_cross_omics_analysis(df, df2, metadata_df, parameters=params), pairing)
 
         def _run_pathway_kegg(df, upstream_results=None, **kw):
             """KEGG over-representation analysis.
@@ -547,11 +794,57 @@ def _get_module_function(module_name: str) -> Callable:
                     "and needs a metabolome table; for correlations among taxa use "
                     "network_sparcc or spiec_easi."
                 )
+            df, df2, metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
             params = {
                 "analysis_type": "correlation",
                 "correlation_method": kw.get("method", "spearman"),
             }
-            return run_cross_omics_analysis(df, df2, metadata_df, parameters=params)
+            return _with_pairing(
+                run_cross_omics_analysis(df, df2, metadata_df, parameters=params), pairing)
+
+        def _two_layer_latent(service):
+            """sparse CCA / RDA / O2PLS: samples x features services that pair
+            the layers by sample ID (design-key pairing via ``link_by``)."""
+            def fn(df, df2=None, metadata_df=None, **kw):
+                df, df2, metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
+                return _with_pairing(service(
+                    df.T, df2.T if df2 is not None else None, metadata_df,
+                    **_service_kwargs(service, kw)), pairing)
+            return fn
+
+        def _run_metabolic_contribution(df, df2=None, metadata_df=None, **kw):
+            df, df2, _metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
+            return _with_pairing(run_metabolic_contribution(
+                df, metabolome_df=df2, min_abs_r=kw.get("min_abs_r", 0.25)), pairing)
+
+        def _run_wgcna_module(df=None, df2=None, metadata_df=None, microbiome_df=None,
+                              metabolome_df=None, **kw):
+            """WGCNA on the routed layer.
+
+            Modules are built on the layer routed as "df" (the microbiome by
+            default, the metabolome when the plan says data_type="metabolome"
+            or only that layer was uploaded).  When the session holds a second
+            layer its features are correlated with the module eigengenes; with
+            ``link_by`` both layers are first paired by the design key.
+            """
+            other = (metabolome_df if microbiome_df is not None and df is microbiome_df
+                     else microbiome_df)
+            link_by = kw.pop("link_by", None)
+            pairing = None
+            if link_by and other is not None and metadata_df is not None:
+                df, other, metadata_df, pairing = _pair_layers(
+                    df, other, metadata_df, {"link_by": link_by})
+            return _with_pairing(run_wgcna(
+                df, metadata_df,
+                power=kw.get("power", "auto"),
+                min_module_size=kw.get("min_module_size", 10),
+                merge_cut_height=kw.get("merge_cut_height", 0.25),
+                engine=kw.get("engine", "auto"),
+                network_type=kw.get("network_type", "unsigned"),
+                correlation=kw.get("correlation", "pearson"),
+                other_df=other,
+                max_minutes=float(kw.get("max_minutes", 5.0)),
+            ), pairing)
 
         def _run_tsne(df, metadata_df=None, **kw):
             """t-SNE wrapper that matches the Agent module contract."""
@@ -628,13 +921,17 @@ def _get_module_function(module_name: str) -> Callable:
                     "none could be loaded for this session")
             sig = kw.get("significant_features")
             if not sig:
+                group_column = kw.get("group_column", "Visit")
+                reference_group = kw.get("reference_group", "T4")
+                p_cut = kw.get("pvalue_threshold", 0.05)
+                fc_cut = kw.get("fc_threshold", 1.5)
                 marker = run_metabolomics_marker_discovery(
                     table.T, metadata_df,
-                    group_column=kw.get("group_column", "Visit"),
-                    reference_group=kw.get("reference_group", "T4"),
+                    group_column=group_column,
+                    reference_group=reference_group,
                     transformation="log1p", test_method="welch",
-                    pvalue_threshold=kw.get("pvalue_threshold", 0.05),
-                    fc_threshold=kw.get("fc_threshold", 1.5))
+                    pvalue_threshold=p_cut,
+                    fc_threshold=fc_cut)
                 sig, seen = [], set()
                 for grp in (marker.get("group_results") or {}).values():
                     for r in grp.get("results", []):
@@ -642,6 +939,23 @@ def _get_module_function(module_name: str) -> Callable:
                         if r.get("significant") and name and name not in seen:
                             seen.add(name)
                             sig.append(name)
+                if not sig:
+                    # the differential test ran and found nothing: say so
+                    # instead of failing as if no differential step existed
+                    n_tested = sum(len(grp.get("results", []))
+                                   for grp in (marker.get("group_results") or {}).values())
+                    return {
+                        "status": "no_significant_features",
+                        "message": (
+                            f"no metabolite passed the differential thresholds "
+                            f"(p < {p_cut}, |log2FC| >= {fc_cut}) for '{group_column}' with "
+                            f"reference '{reference_group}', so there is no feature set to "
+                            f"enrich; no class was tested"),
+                        "group_column": group_column,
+                        "reference_group": reference_group,
+                        "n_tested": n_tested,
+                        "n_significant": 0,
+                    }
             return run_metabolite_class_enrichment(
                 sig, background_features=list(table.index),
                 annotation=kw.get("annotation"))
@@ -952,18 +1266,9 @@ def _get_module_function(module_name: str) -> Callable:
             "metabolome_marker": _run_metabolome_marker,
             "procrustes": _run_procrustes,
             "mantel_test": _run_mantel,
-            "sparse_cca": lambda df, df2=None, metadata_df=None, **kw: run_sparse_cca_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df,
-                **_service_kwargs(run_sparse_cca_analysis, kw),
-            ),
-            "rda": lambda df, df2=None, metadata_df=None, **kw: run_rda_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df,
-                **_service_kwargs(run_rda_analysis, kw),
-            ),
-            "o2pls": lambda df, df2=None, metadata_df=None, **kw: run_o2pls_analysis(
-                df.T, df2.T if df2 is not None else None, metadata_df,
-                **_service_kwargs(run_o2pls_analysis, kw),
-            ),
+            "sparse_cca": _two_layer_latent(run_sparse_cca_analysis),
+            "rda": _two_layer_latent(run_rda_analysis),
+            "o2pls": _two_layer_latent(run_o2pls_analysis),
             "cross_correlation": _run_cross_correlation,
             "network_sparcc": lambda df, metadata_df=None, **kw: run_network_analysis(
                 df, **_service_kwargs(run_network_analysis, kw)),
@@ -999,10 +1304,7 @@ def _get_module_function(module_name: str) -> Callable:
                 fdr_alpha=kw.get("fdr_alpha", 0.05),
                 random_state=kw.get("random_state", 42),
             ),
-            "metabolic_contribution": lambda df, df2=None, metadata_df=None, **kw: run_metabolic_contribution(
-                df, metabolome_df=df2,
-                min_abs_r=kw.get("min_abs_r", 0.25),
-            ),
+            "metabolic_contribution": _run_metabolic_contribution,
             "envfit": lambda df=None, df2=None, metadata_df=None, **kw: run_envfit(
                 (df if df is not None else df2), metadata_df,
                 variables=kw.get("variables"),
@@ -1052,25 +1354,63 @@ def _get_module_function(module_name: str) -> Callable:
                 tax_level=kw.get("tax_level", "genus"),
                 top_n=kw.get("top_n", 15),
             ),
-            "mofa": lambda df, df2=None, metadata_df=None, **kw: run_mofa_plus(
-                df.T, df2.T if df2 is not None else None, metadata_df,
+            # Both tables are features x samples; the service aligns them itself
+            # (by ID or by the ``link_by`` design key) and discloses the engine.
+            "mofa": lambda df, df2=None, metadata_df=None, **kw: run_mofa(
+                df, df2, metadata_df,
                 n_factors=kw.get("n_factors", 5),
                 group_column=kw.get("group_column"),
+                engine=kw.get("engine", "auto"),
+                convergence=kw.get("convergence", "medium"),
+                link_by=kw.get("link_by"),
             ),
             "diablo": lambda df, df2=None, metadata_df=None, **kw: run_diablo(
                 df, df2, metadata_df,
-                group_column=kw.get("group_column"),
-                n_components=kw.get("n_components", 2),
+                group_column=kw.get("group_column") or _raise(
+                    "diablo requires params.group_column (the metadata column that "
+                    "names the classes)"),
+                # 0 / None lets the cross-validated balanced error rate decide
+                n_components=kw.get("n_components", 2) or None,
+                engine=kw.get("engine", "auto"),
+                tune=_flag(kw.get("tune", False)),
+                keep_x=_int_list_or_none(kw.get("keep_x")),
+                keep_y=_int_list_or_none(kw.get("keep_y")),
+                design_value=float(kw.get("design_value", 1.0)),
+                folds=int(kw.get("folds", 5)),
+                nrepeat=int(kw.get("nrepeat", 3)),
+                max_minutes=float(kw.get("max_minutes", 5.0)),
+                link_by=kw.get("link_by"),
             ),
-            "wgcna": lambda df=None, df2=None, metadata_df=None, **kw: run_wgcna(
-                # Zhang-2026 semantics: co-expression MODULES live on the
-                # metabolome; the microbiome table is used only when it is
-                # the single feature layer available.
-                (df2 if df2 is not None else df), metadata_df,
-                power=kw.get("power", 6),
-                min_module_size=kw.get("min_module_size", 10),
-                merge_cut_height=kw.get("merge_cut_height", 0.25),
+            "spls": lambda df, df2=None, metadata_df=None, **kw: run_spls(
+                df, df2, metadata_df,
+                n_components=int(kw.get("n_components", 2)),
+                keep_x=_int_list_or_none(kw.get("keep_x")),
+                keep_y=_int_list_or_none(kw.get("keep_y")),
+                tune=_flag(kw.get("tune", False)),
+                folds=int(kw.get("folds", 5)),
+                nrepeat=int(kw.get("nrepeat", 3)),
+                max_minutes=float(kw.get("max_minutes", 5.0)),
+                link_by=kw.get("link_by"),
             ),
+            "wgcna": _run_wgcna_module,
+            # ── Multi-omics eight-step protocol (reading guide to Muller,
+            # Bamberger & Borenstein 2026) ──
+            "sample_linkage": _bind_service(_protocol("sample_linkage", "run_sample_linkage")),
+            "omics_qc": _bind_service(_protocol("omics_qc", "run_omics_qc")),
+            "layer_association": _bind_service(_protocol("layer_association", "run_layer_association")),
+            "partial_mantel": _bind_service(_protocol("partial_mantel", "run_partial_mantel")),
+            "adjusted_association": _bind_service(_protocol("adjusted_association", "run_adjusted_association")),
+            "halla": _bind_service(_protocol("halla", "run_halla")),
+            "melonnpan": _bind_service(_protocol("melonnpan", "run_melonnpan")),
+            "mimenet": _bind_service(_protocol("mimenet", "run_mimenet")),
+            "integration_strategy": _bind_service(_protocol("integration_strategy", "run_integration_strategy")),
+            "snf": _bind_service(_protocol("subtyping", "run_snf")),
+            "icluster": _bind_service(_protocol("subtyping", "run_icluster")),
+            "knowledge_linked_association": _bind_service(
+                _protocol("knowledge_links", "run_knowledge_links")),
+            "validation_plan": lambda results=None, session_id=None, **kw: _protocol(
+                "validation_plan", "run_validation_plan")(
+                results=results, **_service_kwargs(_protocol("validation_plan", "run_validation_plan"), kw)),
             "source_tracking": _run_source_tracking,
             "unifrac": _run_unifrac,
             "strain_analyzer": _run_strain_analyzer,
@@ -1210,9 +1550,13 @@ def _get_module_function(module_name: str) -> Callable:
                 n_factors=kw.get("n_factors", 5),
                 smoothness=kw.get("smoothness", 0.5),
             ),
+            # run_mmvec takes the session orientation (features x samples): its
+            # alignment helper transposes internally, so passing df.T here made
+            # features the "samples" and paired nothing (found by the protocol
+            # playbook execution test)
             "mmvec": lambda df, df2=None, metadata_df=None, **kw: run_mmvec(
-                microbiome_df=df.T,
-                metabolome_df=df2.T if df2 is not None else None,
+                microbiome_df=df,
+                metabolome_df=df2,
                 metadata_df=metadata_df,
                 # official paired-omics defaults (latent 3, 100 epochs, batch 50, lr 1e-3)
                 latent_dim=kw.get("latent_dim", 3),
@@ -1279,13 +1623,29 @@ _PARAM_ALIASES: Dict[str, str] = {
     "reference_level": "reference_group",
     "baseline": "reference_group",
     "target": "group_column",
+    # multi-omics protocol vocabulary (schema-aware: skipped when the module
+    # registers the alias name itself, e.g. causal_effect's covariate_columns)
+    "covariate_columns": "covariates",
+    "confounders": "covariates",
+    "adjust_for": "covariates",
+    "subject": "subject_column",
+    "pair_by": "link_by",
+    "link_columns": "link_by",
+    "pairing_columns": "link_by",
 }
+
+#: aliases applied only when the module registers the canonical parameter
+_ALIASES_NEEDING_REGISTERED_TARGET = frozenset((
+    "covariate_columns", "confounders", "adjust_for", "subject", "pair_by",
+    "link_columns", "pairing_columns",
+))
 
 #: parameters whose value names a metadata column
 _COLUMN_PARAMS = (
     "group_column", "subject_column", "time_column", "site_column",
     "batch_column", "strata_column", "size_column", "source_column",
     "target_column", "outcome_column", "outcome", "treatment_column",
+    "sample_type_column",
 )
 
 #: synonym sets used when a requested column does not appear in the
@@ -1300,6 +1660,8 @@ _COLUMN_SYNONYMS: Dict[str, tuple] = {
                        "individual", "participant", "patient", "donor"),
     "time_column": ("time", "timepoint", "visit", "day", "week", "month"),
     "site_column": ("site", "body_site", "location"),
+    "sample_type_column": ("sample_type", "sampletype", "specimen", "sample type",
+                           "tissue", "site", "body_site"),
     "batch_column": ("batch", "plate", "run", "cohort"),
     # numeric outcome/target parameters (mediation, interaction GBDT ...):
     # "metabolite"/"trait" from paper language maps to the numeric phenotype
@@ -1322,7 +1684,193 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
     "biological_covariates": "group_column",
     "covariate_columns": "covariate",   # causal_effect confounder set
     "random_effects": "subject_column",
+    "link_by": "subject_column",
 }
+
+#: protocol modules registered with an optional second layer that should still
+#: receive it whenever the session holds one
+_SECOND_LAYER_WHEN_PRESENT = ("sample_linkage", "omics_qc")
+
+#: two-layer and subtyping modules whose statistics assume independent samples.
+#: None of these services knows the study design, so when the step names a
+#: ``subject_column`` whose subjects contribute more than one sample the
+#: executor hands them one row per subject (``_collapse_repeated_subjects``):
+#: 261 samples from 38 subjects otherwise enter a Mantel test, an HAllA run or
+#: an SNF clustering as if they were 261 independent observations, and both
+#: layers cluster by subject for reasons that have nothing to do with each other.
+_SUBJECT_COLLAPSE_MODULES = frozenset((
+    "mantel_test", "procrustes", "sparse_cca", "rda", "o2pls", "cross_correlation",
+    "partial_mantel", "adjusted_association", "halla", "melonnpan", "mimenet",
+    "mmvec", "mofa", "diablo", "spls", "wgcna", "snf", "icluster",
+    "metabolic_contribution", "knowledge_linked_association",
+))
+
+#: modules that model the repeated measures themselves (subject-restricted
+#: permutation, subject-held-out folds, or the pairing audit); never touched
+_SUBJECT_AWARE_MODULES = frozenset((
+    "permanova", "layer_association", "integration_strategy", "sample_linkage",
+    "omics_qc", "maaslin3", "paired_differential_test", "icc_stability",
+    "cross_site_permanova",
+))
+
+#: frame-valued step arguments that hold sample columns
+_SAMPLE_FRAMES = ("df", "df2", "microbiome_df", "metabolome_df")
+
+#: step parameters that name metadata columns a cross-sectional module reads;
+#: they must be fixed within a subject for the collapse to be valid
+_SUBJECT_FIXED_PARAMS = ("group_column", "color_by")
+
+
+def _mean_by_unit(frame: pd.DataFrame, units_of: Dict[str, str]) -> pd.DataFrame:
+    """features x samples -> features x units (mean of every feature over the
+    samples that share a unit)."""
+    table = frame.copy()
+    table.columns = [str(c) for c in table.columns]
+    table = table.apply(pd.to_numeric, errors="raise")
+    return table.T.groupby(pd.Series(units_of, dtype=object)).mean().T
+
+
+def _collapse_repeated_subjects(module: str, kwargs: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """One row per subject for cross-sectional modules when subjects repeat.
+
+    Replaces the step's feature tables and metadata in ``kwargs`` by their
+    per-subject means (every feature averaged over that subject's samples;
+    metadata columns that change within a subject are dropped) and returns the
+    bookkeeping the result should disclose.  Samples that carry no subject
+    value stay as they are.  Returns ``None`` when nothing is to be said; a
+    dict with ``collapsed: False`` when the design is repeated but this step
+    must run on all samples (the module is not in ``_SUBJECT_COLLAPSE_MODULES``,
+    or a column the step uses changes within subjects) -- that notice is still
+    attached to the result.
+    """
+    meta = kwargs.get("metadata_df")
+    subj_col = kwargs.get("subject_column")
+    if module in _SUBJECT_AWARE_MODULES or not isinstance(meta, pd.DataFrame) \
+            or not isinstance(subj_col, str) or subj_col not in meta.columns:
+        return None
+    frames = {k: kwargs.get(k) for k in _SAMPLE_FRAMES if isinstance(kwargs.get(k), pd.DataFrame)}
+    if not frames:
+        return None
+    meta = meta.copy()
+    meta.index = [str(i) for i in meta.index]
+    meta = meta[~meta.index.duplicated(keep="first")]
+    subject_of: Dict[str, str] = {}
+    for sid, val in meta[subj_col].items():
+        if pd.notna(val):
+            subject_of[str(sid)] = str(val)
+
+    # units: the subject of a mapped sample, else the sample itself
+    units_of: Dict[str, Dict[str, str]] = {}
+    samples: List[str] = []
+    for key, frame in frames.items():
+        units = {}
+        for c in frame.columns:
+            c = str(c)
+            units[c] = subject_of.get(c, c)
+            if c not in samples:
+                samples.append(c)
+        units_of[key] = units
+    # the primary layer ("df") defines what one observation is; with a
+    # design-key pairing the second layer names the same observations differently
+    primary = units_of.get("df") or next(iter(units_of.values()))
+    counts = pd.Series(list(primary.values()), dtype=object).value_counts()
+    if not (counts > 1).any():
+        return None
+    n_subjects = int(len(set(primary.values()) & set(subject_of.values())))
+    record: Dict[str, Any] = {
+        "subject_column": subj_col,
+        # paired observations of the primary layer (not the sum over both layers:
+        # a design-key pairing names the same sample twice)
+        "n_samples": int(len(primary)),
+        "n_subjects": n_subjects,
+        "n_units": int(counts.size),          # rows after the merge (unmapped samples count)
+        "samples_per_subject": {"min": int(counts.min()), "max": int(counts.max()),
+                                "mean": round(float(counts.mean()), 2)},
+        "n_subjects_with_repeats": int((counts > 1).sum()),
+    }
+
+    fixed_cols: List[str] = []
+    for param in _SUBJECT_FIXED_PARAMS:
+        v = kwargs.get(param)
+        if isinstance(v, str) and v in meta.columns and v != subj_col and v not in fixed_cols:
+            fixed_cols.append(v)
+    cov_params: List[str] = []
+    cov_cols: List[str] = []
+    for param in ("covariates", "fixed_effects", "biological_covariates"):
+        v = kwargs.get(param)
+        if isinstance(v, (list, tuple)):
+            cov_params.append(param)
+            cov_cols += [str(c) for c in v
+                         if str(c) in meta.columns and str(c) != subj_col and str(c) not in cov_cols]
+
+    # which of those columns change inside a repeated subject
+    unit_rows = meta.loc[[s for s in meta.index if s in samples]].copy()
+    unit_rows["_unit"] = [subject_of.get(s, s) for s in unit_rows.index]
+    repeated_units = set(counts[counts > 1].index)
+    repeated_rows = unit_rows[unit_rows["_unit"].isin(repeated_units)]
+    changes = {c: bool((repeated_rows.groupby("_unit")[c].nunique(dropna=True) > 1).any())
+               for c in fixed_cols + cov_cols}
+    # the grouping must be fixed per subject (a case/control label); a covariate
+    # that changes (a measurement repeated at every visit) cannot be carried to
+    # the subject level as it is
+    varying = [c for c in fixed_cols if changes[c]]
+
+    if module not in _SUBJECT_COLLAPSE_MODULES:
+        record["collapsed"] = False
+        record["reason"] = "this module treats samples as independent"
+        return record
+    if varying:
+        record["collapsed"] = False
+        record["reason"] = (f"the column(s) {varying} change within a subject, so the samples "
+                            "cannot be merged per subject")
+        return record
+    try:
+        # one collapsed frame per underlying table, so a wrapper that asks
+        # ``df is microbiome_df`` to tell the layers apart keeps working
+        merged: Dict[int, pd.DataFrame] = {}
+        for key, frame in frames.items():
+            if id(frame) not in merged:
+                merged[id(frame)] = _mean_by_unit(frame, units_of[key])
+            kwargs[key] = merged[id(frame)]
+    except (TypeError, ValueError) as e:
+        record["collapsed"] = False
+        record["reason"] = f"the feature table is not numeric ({e})"
+        return record
+
+    # metadata: one row per unit, constant columns only
+    unit_rows = meta.loc[[s for s in meta.index if s in samples]].copy()
+    unit_rows["_unit"] = [subject_of.get(s, s) for s in unit_rows.index]
+    groups = unit_rows.groupby("_unit", sort=True)
+    nuniq = groups.nunique(dropna=True)
+    varying_cols = [str(c) for c in meta.columns if str(c) != subj_col and (nuniq[c] > 1).any()]
+    collapsed_meta = unit_rows.drop(columns=["_unit"] + varying_cols)
+    collapsed_meta.index = unit_rows["_unit"].to_numpy()
+    collapsed_meta = collapsed_meta[~collapsed_meta.index.duplicated(keep="first")].sort_index()
+    # a numeric covariate that was measured at every visit enters as its
+    # per-subject mean; a categorical one is dropped from the step and named
+    averaged, dropped_cov = [], []
+    for c in [c for c in cov_cols if changes[c]]:
+        numeric = pd.to_numeric(unit_rows[c], errors="coerce")
+        if numeric.notna().mean() >= 0.95:
+            collapsed_meta[c] = groups[c].apply(lambda col_values: float(
+                pd.to_numeric(col_values, errors="coerce").mean()))
+            averaged.append(c)
+        else:
+            dropped_cov.append(c)
+    if dropped_cov:
+        for param in cov_params:
+            kwargs[param] = [c for c in kwargs[param] if str(c) not in dropped_cov]
+    kwargs["metadata_df"] = collapsed_meta
+    # both layers now share the subject index: no design key is needed
+    kwargs.pop("link_by", None)
+    record.update({"collapsed": True, "dropped_metadata_columns": varying_cols,
+                   "covariates_averaged": averaged, "covariates_dropped": dropped_cov})
+    return record
+
+
+#: steps that summarise whatever the other steps produced; they run last and
+#: are wired the completed results instead of a feature table
+_SUMMARY_MODULES = ("report_generator", "validation_plan")
 
 #: modules that compare groups against a reference level
 _REFERENCE_MODULES = ("microbiome_marker", "metabolome_marker", "volcano",
@@ -1425,6 +1973,12 @@ class WorkflowExecutor:
             if alias in kwargs:
                 if alias in module_params:
                     continue
+                if alias in _ALIASES_NEEDING_REGISTERED_TARGET and canon not in module_params:
+                    # the multi-omics aliases rename a parameter that other
+                    # modules (and tests' stand-ins) may legitimately declare
+                    # under the alias name; only a module that registers the
+                    # canonical name is rewritten
+                    continue
                 if canon not in kwargs:
                     kwargs[canon] = kwargs[alias]
                     _record(canon, alias, kwargs[alias], "alias")
@@ -1483,6 +2037,13 @@ class WorkflowExecutor:
 
         # 5b. Same snapping for list-of-columns parameters (fixed_effects, ...),
         # using the synonym set that matches each parameter's modelling role.
+        for param in _COLUMN_LIST_PARAMS:
+            values = kwargs.get(param)
+            if isinstance(values, str) and values.strip():
+                # "subject,week" is a list a model wrote as one string
+                parts = [v.strip() for v in values.split(",") if v.strip()]
+                kwargs[param] = parts
+                _record(param, values, parts, "list_split")
         if columns:
             for param, role in _COLUMN_LIST_PARAMS.items():
                 values = kwargs.get(param)
@@ -1617,16 +2178,23 @@ class WorkflowExecutor:
 
     def _get_parallel_batches(self, steps: List[PlanStep]) -> List[List[PlanStep]]:
         """Group steps into parallel batches based on dependencies."""
-        # report_generator summarizes whatever the other steps produced, so it
-        # must run last even when the (LLM-written) plan forgot to declare the
-        # dependency - otherwise it races the batch and reports on nothing.
+        # Summary modules (report, validation plan) summarise whatever the
+        # other steps produced, so each must run after every non-summary step
+        # even when the (LLM-written) plan forgot to declare the dependency -
+        # otherwise it races the batch and reports on nothing. Several summary
+        # modules chain in plan order; making each depend on the other would
+        # be a cycle (report <-> validation plan found by the protocol
+        # playbook execution test).
         step_ids = [s.id for s in steps]
+        summaries = [s.id for s in steps if s.module in _SUMMARY_MODULES]
         ordered: List[PlanStep] = []
         for s in steps:
-            if s.module == "report_generator":
+            if s.module in _SUMMARY_MODULES:
+                earlier = set(summaries[:summaries.index(s.id)])
                 s = PlanStep(
                     id=s.id, module=s.module, params=s.params,
-                    depends_on=[i for i in step_ids if i != s.id],
+                    depends_on=[i for i in step_ids
+                                if i != s.id and (i not in summaries or i in earlier)],
                     description=s.description,
                 )
             ordered.append(s)
@@ -1695,6 +2263,14 @@ class WorkflowExecutor:
         if reqs.get("metadata") in ("required", "optional"):
             kwargs["metadata_df"] = self.session_data.get("metadata")
 
+        # Protocol modules that use the second layer when the session has one,
+        # and the per-layer QC that runs on whichever layers were uploaded.
+        if step.module in _SECOND_LAYER_WHEN_PRESENT:
+            if kwargs.get("df") is None and self.session_data.get("metabolome") is not None:
+                kwargs["df"] = self.session_data["metabolome"]
+            if self.session_data.get("metabolome") is not None and kwargs.get("df") is not self.session_data.get("metabolome"):
+                kwargs["df2"] = self.session_data["metabolome"]
+
         if reqs.get("data") == "required" and kwargs_override is None:
             # Default to microbiome if available, otherwise metabolome
             if self.session_data.get("microbiome") is not None:
@@ -1715,8 +2291,8 @@ class WorkflowExecutor:
             kwargs["df2"] = self.session_data.get("metabolome")
             kwargs["metadata_df"] = self.session_data.get("metadata")
 
-        # Special handling for report_generator
-        if step.module == "report_generator":
+        # Special handling for the steps that summarise the other steps
+        if step.module in _SUMMARY_MODULES:
             kwargs["results"] = self._completed_results_for_report()
             kwargs["session_id"] = self.session_id
             # Failure disclosure: the report must render even when every
@@ -1742,17 +2318,31 @@ class WorkflowExecutor:
         if step.module == "pathway_kegg":
             kwargs["upstream_results"] = self._completed_results_for_report()
 
+        # wgcna builds modules on the layer routed as "df" and correlates the
+        # module eigengenes with the other layer; hand it both tables so it can
+        # tell which is which after the data_type swap in normalisation.
+        if step.module == "wgcna":
+            kwargs["microbiome_df"] = self.session_data.get("microbiome")
+            kwargs["metabolome_df"] = self.session_data.get("metabolome")
+
         if kwargs_override is None:
             # Rewrite paper/LLM-flavoured parameters (aliases, column names,
             # distance spellings) before the module sees them.
             param_corrections = self._normalize_step_params(step, kwargs)
 
+        # Repeated measures: cross-sectional modules get one row per subject
+        # (or, when that is not possible, the result says the samples are not
+        # independent).  Runs after normalisation so a snapped subject column
+        # is used, and in the repaired re-run as well because the wiring reruns.
+        repeated = _collapse_repeated_subjects(step.module, kwargs)
+
         # Stash the post-normalization scalar params so the repair loop can
         # rebuild a reduced argument set without re-guessing data wiring.
         self._step_norm_kwargs[step.id] = {
             k: v for k, v in kwargs.items()
-            if k not in ("df", "df2", "metadata_df", "results", "failures",
-                         "skipped", "session_id", "upstream_results")
+            if k not in ("df", "df2", "metadata_df", "results", "failures", "skipped",
+                         "session_id", "upstream_results", "microbiome_df", "metabolome_df",
+                         "other_df", "upstream")
         }
 
         # Execute
@@ -1765,6 +2355,18 @@ class WorkflowExecutor:
 
         elapsed = time.time() - start_time
         logger.info(f"Step {step.id} completed in {elapsed:.2f}s")
+
+        if repeated and isinstance(result, dict) and "error" not in result:
+            note = _repeated_measures_note(step.module, repeated)
+            if repeated.get("collapsed"):
+                result["subject_collapse"] = repeated
+            else:
+                result["repeated_measures"] = repeated
+            warnings = result.get("warnings")
+            if not isinstance(warnings, list):
+                warnings = result["warnings"] = []
+            if note not in warnings:
+                warnings.append(note)
 
         return {
             "result": result,
@@ -2006,7 +2608,7 @@ class WorkflowExecutor:
         payload stays uniform.
         """
         err = error_msg.lower()
-        if step.module in ("data_validator", "report_generator"):
+        if step.module in ("data_validator",) + _SUMMARY_MODULES:
             return None  # infra steps: their special kwargs are not re-buildable
         if not any(m in err for m in self._REPAIRABLE_MARKERS):
             return None
@@ -2197,7 +2799,7 @@ class WorkflowExecutor:
             for step in batch:
                 bad_deps = [d for d in step.depends_on
                             if d in self.failed_steps or d in self.skipped_steps]
-                if bad_deps and step.module != "report_generator":
+                if bad_deps and step.module not in _SUMMARY_MODULES:
                     self.skipped_steps.add(step.id)
                     yield ExecutionEvent(
                         event_type="step_skipped",

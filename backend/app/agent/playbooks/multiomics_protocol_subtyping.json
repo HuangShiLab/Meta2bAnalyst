@@ -1,0 +1,110 @@
+{
+  "id": "multiomics_protocol_subtyping",
+  "title": "多组学八步协议（第 6 步·分型）：SNF 与 iCluster 患者亚群 + 稳定性验证",
+  "title_en": "Multi-omics eight-step protocol (step 6, stratification)",
+  "study_type": "multiomics_protocol_subtyping",
+  "article_archetype": "Eight-step analysis order from the reading guide to Muller, Bamberger & Borenstein (Nat. Microbiol. 2026); see GET /agent/protocols/multiomics_muller2026",
+  "protocol": "multiomics_muller2026",
+  "protocol_steps": [
+    6
+  ],
+  "role_synonyms": {
+    "group_column": [
+      "group",
+      "condition",
+      "disease",
+      "disease_status",
+      "diagnosis",
+      "phenotype",
+      "treatment",
+      "status",
+      "case",
+      "control",
+      "分组",
+      "疾病",
+      "诊断",
+      "处理",
+      "病例"
+    ]
+  },
+  "description": "用微生物组与代谢组两层信息给患者分亚群：相似性网络融合（SNF）与 iCluster 联合潜变量聚类，两种方法互为对照。每个亚群数都给出 bootstrap 稳定性（Jaccard），并与临床分组做交叉表。稳定性低的结果不能作为亚型报道——变换归一化方法或随机种子后亚群数就变，就需要谨慎。",
+  "required_data": [
+    "microbiome",
+    "metabolome",
+    "metadata"
+  ],
+  "required_columns": {},
+  "optional_columns": {
+    "group_column": "已有的临床分组（如诊断、疾病亚型）；用于与数据驱动的亚群做交叉表，没有时跳过交叉表",
+    "link_by": "两层样本 ID 不同时的配对设计键（由个体 + 时间点 / 部位列组合而成）；两层 ID 相同时不需要",
+    "subject_column": "个体 ID；纵向数据时参与配对",
+    "time_column": "采样时间点；纵向数据时参与配对",
+    "site_column": "采样部位或样本类型；多部位数据时参与配对"
+  },
+  "expected_outputs": [
+    "SNF：融合网络的亚群分配、每个亚群数的 bootstrap 稳定性、共识矩阵、与临床分组的交叉表",
+    "iCluster：联合潜变量空间的聚类、稳定性、各层对每个亚群的贡献特征",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {
+      "id": "step1_validate",
+      "module": "data_validator",
+      "params": {},
+      "depends_on": [],
+      "description": "校验两张表与元数据"
+    },
+    {
+      "id": "step2_snf",
+      "module": "snf",
+      "params": {
+        "group_column": "{group_column}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "相似性网络融合（SNF）与 bootstrap 稳定性"
+    },
+    {
+      "id": "step3_icluster",
+      "module": "icluster",
+      "params": {
+        "group_column": "{group_column}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "iCluster 联合潜变量聚类与稳定性"
+    },
+    {
+      "id": "step4_validation_plan",
+      "module": "validation_plan",
+      "params": {
+        "top_n": 20
+      },
+      "depends_on": [
+        "step2_snf",
+        "step3_icluster"
+      ],
+      "description": "第 8 步：为亚群列出需要独立临床指标支持的验证清单"
+    },
+    {
+      "id": "step5_report",
+      "module": "report_generator",
+      "params": {
+        "format": "pdf",
+        "title": "多组学八步协议报告（第 6 步·患者分型）"
+      },
+      "depends_on": [
+        "step2_snf",
+        "step3_icluster",
+        "step4_validation_plan"
+      ],
+      "description": "汇总全部结果为 PDF 报告"
+    }
+  ]
+}

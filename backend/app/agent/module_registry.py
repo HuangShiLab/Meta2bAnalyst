@@ -21,6 +21,14 @@ class ModuleSpec:
     output_spec: Dict[str, str]
     constraints: List[str] = field(default_factory=list)
     depends_on: List[str] = field(default_factory=list)  # module names that should typically precede this
+    # how close the implementation is to the published method (filled from
+    # _METHOD_FIDELITY below; one of published software / reimplementation /
+    # in the style of / approximation, or "" when not stated), the reference
+    # implementation, and what running it needs
+    fidelity: str = ""
+    reference: str = ""
+    resources: str = ""
+    fidelity_note: str = ""
 
 
 # ───────────────────────────────────────────────────────────────
@@ -233,6 +241,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "procrustes_metric_1": {"type": "enum", "options": ["braycurtis", "jaccard", "euclidean"], "default": "braycurtis"},
             "procrustes_metric_2": {"type": "enum", "options": ["euclidean", "braycurtis"], "default": "euclidean"},
             "n_permutations": {"type": "int", "default": 999},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"plot_data": "plotly", "m2": "float", "procrustes_r": "float", "pvalue": "float"},
         constraints=["Requires both microbiome and metabolome data"],
@@ -243,11 +252,12 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="mantel_test",
         description="Mantel test to correlate microbiome and metabolome distance matrices",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "required"},
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "microbiome_metric": {"type": "enum", "options": ["braycurtis"], "default": "braycurtis"},
             "metabolome_metric": {"type": "enum", "options": ["braycurtis", "euclidean"], "default": "braycurtis"},
             "permutations": {"type": "int", "default": 999},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"correlation": "float", "pvalue": "float", "plot_data": "plotly"},
         constraints=["More robust than Procrustes - does not require dimensionality reduction"],
@@ -358,11 +368,12 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="sparse_cca",
         description="Sparse Canonical Correlation Analysis to find sparse linear combinations of taxa and metabolites maximizing cross-correlation",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "required"},
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "n_components": {"type": "int", "default": 2, "range": [1, 5]},
             "sparsity_x": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
             "sparsity_y": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"plot_data": "plotly", "correlations": "array", "loadings": "dict"},
     ),
@@ -371,23 +382,25 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="rda",
         description="Redundancy Analysis to model metabolome as a linear function of microbiome composition",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "required"},
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "n_components": {"type": "int", "default": 2, "range": [1, 5]},
             "scale": {"type": "bool", "default": True},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"plot_data": "plotly", "constrained_variance": "float", "pseudo_f": "float"},
     ),
 
     "o2pls": ModuleSpec(
         name="o2pls",
-        description="O2PLS to separate joint variation (shared) from orthogonal variation (unique to each omics) and residual noise",
+        description="O2PLS to separate joint variation (shared) from orthogonal variation (unique to each omic) and residual noise",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "required"},
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "n_joint": {"type": "int", "default": 2, "range": [1, 5]},
             "n_ortho_x": {"type": "int", "default": 1, "range": [0, 3]},
             "n_ortho_y": {"type": "int", "default": 1, "range": [0, 3]},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"plot_data": "plotly", "joint_variance_x": "float", "joint_variance_y": "float"},
     ),
@@ -401,6 +414,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "method": {"type": "enum", "options": ["spearman", "pearson"], "default": "spearman"},
             "top_n_genera": {"type": "int", "default": 15, "range": [5, 50]},
             "top_n_metabolites": {"type": "int", "default": 20, "range": [5, 100]},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
         },
         output_spec={"heatmap": "plotly", "significant_pairs": "dataframe", "correlation_matrix": "dataframe"},
     ),
@@ -638,40 +652,79 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
     # ── Integration (additional) ────────────────────────────────
     "mofa": ModuleSpec(
         name="mofa",
-        description="MOFA+ style multi-omics factor analysis extracting latent factors shared across microbiome and metabolome",
+        description="MOFA+ multi-omics factor analysis (mofapy2) extracting latent factors shared across microbiome and metabolome, with the variance each factor explains per layer",
         category="integration",
         input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "n_factors": {"type": "int", "default": 5, "range": [2, 15]},
-            "group_column": {"type": "string", "default": "Visit"},
+            "group_column": {"type": "string", "default": "Visit", "description": "optional: each factor is tested against this grouping"},
+            "convergence": {"type": "enum", "options": ["fast", "medium", "slow"], "default": "medium"},
+            "engine": {"type": "enum", "options": ["auto", "mofapy2", "python"], "default": "auto",
+                       "description": "'python' is a disclosed joint-PCA approximation, not MOFA+"},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ"},
         },
         output_spec={"plot_data": "plotly", "factors": "dataframe", "variance_explained": "dict"},
+        constraints=["Where mofapy2 is not installed the run is a disclosed joint-PCA approximation (engine 'python-approx::joint-PCA'), not MOFA+"],
     ),
 
     "diablo": ModuleSpec(
         name="diablo",
-        description="DIABLO-style supervised integration (sparse PLS-DA) discriminating groups from combined omics blocks",
+        description="DIABLO supervised multi-block integration (sparse PLS-DA, mixOmics block.splsda) selecting features from each omics block that jointly discriminate groups, assessed by repeated cross-validation",
         category="integration",
         input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "required"},
         parameters={
-            "group_column": {"type": "string", "default": "Visit"},
-            "n_components": {"type": "int", "default": 2, "range": [2, 5]},
+            "group_column": {"type": "string", "required": True, "description": "metadata column naming the classes"},
+            "n_components": {"type": "int", "default": 2, "range": [0, 5], "description": "0 = chosen by the cross-validated balanced error rate"},
+            "tune": {"type": "bool", "default": False, "description": "tune the features per component with tune.block.splsda"},
+            "keep_x": {"type": "list", "default": None, "description": "microbiome features kept per component"},
+            "keep_y": {"type": "list", "default": None, "description": "metabolite features kept per component"},
+            "design_value": {"type": "float", "default": 1.0, "range": [0.0, 1.0], "description": "coupling between the blocks (1 = the supervised DIABLO setting)"},
+            "folds": {"type": "int", "default": 5},
+            "nrepeat": {"type": "int", "default": 3},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ"},
         },
         output_spec={"plot_data": "plotly", "loadings": "dict", "classification": "dict"},
+        constraints=["Where R mixOmics is not installed the run is a disclosed concatenation PLS-DA (engine 'python-approx::concatenated-PLS-DA'), not DIABLO"],
+    ),
+
+    "spls": ModuleSpec(
+        name="spls",
+        description="sparse PLS regression (mixOmics spls): paired latent components of microbiome and metabolome built from a small selection of features, with cross-validated Q2 and component correlation",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "n_components": {"type": "int", "default": 2, "range": [1, 5]},
+            "keep_x": {"type": "list", "default": None, "description": "microbiome features per component"},
+            "keep_y": {"type": "list", "default": None, "description": "metabolite features per component"},
+            "tune": {"type": "bool", "default": False, "description": "tune keepX/keepY with tune.spls"},
+            "folds": {"type": "int", "default": 5},
+            "nrepeat": {"type": "int", "default": 3},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ"},
+        },
+        output_spec={"plot_data": "plotly", "statistics": "dict"},
+        constraints=["Requires R mixOmics; there is no approximation"],
     ),
 
     # ── Network / Phylogenetic / Strain / Source ────────────────
     "wgcna": ModuleSpec(
         name="wgcna",
-        description="WGCNA-style co-occurrence module detection with module-trait correlation",
+        description="WGCNA weighted correlation network analysis (R blockwiseModules): co-expression modules with module-trait correlation; with two omics layers the module eigengenes are correlated with the features of the other layer",
         category="individual_omics",
         input_requirements={"data": "required", "metadata": "optional"},
         parameters={
-            "power": {"type": "int", "default": 6, "range": [1, 20]},
+            "power": {"type": "int", "default": "auto", "description": "soft-threshold power; 'auto' takes WGCNA's pickSoftThreshold (6 when no power reaches the scale-free fit)"},
             "min_module_size": {"type": "int", "default": 10},
             "merge_cut_height": {"type": "float", "default": 0.25},
+            "network_type": {"type": "enum", "options": ["unsigned", "signed", "signed hybrid"], "default": "unsigned"},
+            "correlation": {"type": "enum", "options": ["pearson", "spearman"], "default": "pearson"},
+            "engine": {"type": "enum", "options": ["auto", "R", "python"], "default": "auto"},
+            "data_type": {"type": "enum", "options": ["microbiome", "metabolome"], "default": "microbiome",
+                          "description": "layer whose features form the modules; the other layer's features are correlated with the module eigengenes"},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+            "max_minutes": {"type": "float", "default": 5.0},
         },
         output_spec={"plot_data": "plotly", "modules": "dataframe", "statistics": "dict"},
+        constraints=["Without R, or with fewer than 15 samples, the run is a disclosed simplified clustering (engine 'python-approx::TOM-cluster'), not WGCNA"],
     ),
 
     "unifrac": ModuleSpec(
@@ -1002,7 +1055,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         name="metabolic_contribution",
         description="MIMOSA2-STYLE microbial metabolic contribution (v1 approximation): curated source-documented capacity model (KO entries where annotation is solid, genus-level priors otherwise) folded with the community profile into per-metabolite contribution potential, tested against the measured metabolome (Spearman + BH-FDR) with per-taxon attribution; NOT genome-scale modeling (no FBA/AGORA2)",
         category="integration",
-        input_requirements={"microbiome": "required", "metabolome": "optional"},
+        input_requirements={"microbiome": "required", "metabolome": "optional", "metadata": "optional"},
         parameters={
             "min_abs_r": {"type": "float", "default": 0.25,
                           "description": "|Spearman r| threshold for 'microbially explained'"},
@@ -1115,6 +1168,241 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
     ),
 
     # ── Report Generation ───────────────────────────────────────
+    # ── Multi-omics eight-step protocol (reading guide to Muller, Bamberger &
+    # Borenstein, Nat. Microbiol. 2026; the review itself organises methods by
+    # four research questions) ──
+    # Eight-step order: sample correspondence -> per-omics QC -> basic
+    # per-omics results -> global association -> specific pairs -> prediction /
+    # stratification -> biological knowledge -> validation.  Each entry says
+    # which step it serves; the protocol playbooks chain them.
+    "sample_linkage": ModuleSpec(
+        name="sample_linkage",
+        description="sample linkage check (protocol step 1): pairs microbiome and metabolome samples by exact sample ID or by a design key (subject, timepoint, site) and lists unmatched, ambiguous and mismatched pairs",
+        category="preprocessing",
+        input_requirements={"microbiome": "required", "metabolome": "optional", "metadata": "optional"},
+        parameters={
+            "subject_column": {"type": "string", "default": None},
+            "time_column": {"type": "string", "default": None},
+            "site_column": {"type": "string", "default": None},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"linkage_table": "dataframe", "statistics": "dict"},
+        constraints=["A design key that occurs more than once inside a layer is ambiguous and is never paired", "Unmatched samples are reported, never dropped silently"],
+    ),
+
+    "omics_qc": ModuleSpec(
+        name="omics_qc",
+        description="per-omics quality control (protocol step 2): sequencing depth, sparsity, low-prevalence features, missing values, heteroscedasticity and batch association (PERMANOVA R2) for each omics layer",
+        category="preprocessing",
+        input_requirements={"microbiome": "optional", "metabolome": "optional", "metadata": "optional"},
+        parameters={
+            "batch_column": {"type": "string", "default": None},
+            "sample_type_column": {"type": "string", "default": None},
+            "prevalence_threshold": {"type": "float", "default": 10.0},
+            "missing_threshold": {"type": "float", "default": 50.0},
+            "dominance_threshold": {"type": "float", "default": 0.5},
+            "n_permutations": {"type": "int", "default": 199},
+        },
+        output_spec={"qc_table": "dataframe", "statistics": "dict"},
+        constraints=["Thresholds are heuristics stated in the result; a warning is not a rule to drop a sample"],
+    ),
+
+    "layer_association": ModuleSpec(
+        name="layer_association",
+        description="per-layer signal check (protocol step 3): PERMANOVA R2 of the grouping in each omics layer and single-omics cross-validated prediction, giving the more informative layer and the single-omics baseline an integrated model must beat",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "group_column": {"type": "string", "default": None},
+            "covariates": {"type": "list", "default": None, "description": "metadata columns to adjust for (e.g. age, sex, batch, drugs)"},
+            "subject_column": {"type": "string", "default": None},
+            "n_permutations": {"type": "int", "default": 999},
+            "n_splits": {"type": "int", "default": 5},
+            "n_repeats": {"type": "int", "default": 5},
+            "model": {"type": "enum", "options": ["logistic", "rf"], "default": "logistic"},
+            "top_n_features": {"type": "int", "default": 50},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"layer_table": "dataframe", "statistics": "dict"},
+    ),
+
+    "partial_mantel": ModuleSpec(
+        name="partial_mantel",
+        description="partial Mantel test (protocol step 4): Mantel correlation between microbiome and metabolome distance matrices while controlling for covariate distances, with a multiple regression on distance matrices (MRM) of the same question",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "covariates": {"type": "list", "default": None, "description": "metadata columns to adjust for (e.g. age, sex, batch, drugs)"},
+            "method": {"type": "enum", "options": ["partial_mantel", "mrm"], "default": "partial_mantel"},
+            "distance_1": {"type": "string", "default": "braycurtis"},
+            "distance_2": {"type": "string", "default": "euclidean"},
+            "mantel_method": {"type": "enum", "options": ["spearman", "pearson"], "default": "spearman"},
+            "n_permutations": {"type": "int", "default": 999},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"statistics": "dict", "verdict": "string"},
+        constraints=["Reimplementation of Legendre's partial Mantel test and of MRM (skbio has neither)"],
+    ),
+
+    "adjusted_association": ModuleSpec(
+        name="adjusted_association",
+        description="covariate-adjusted microbe-metabolite association (protocol step 5): partial Spearman, partial Kendall or OLS after residualising covariates such as batch, drugs or diet, with BH FDR and a variance partition of the top pairs",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "covariates": {"type": "list", "default": None, "description": "metadata columns to adjust for (e.g. age, sex, batch, drugs)"},
+            "method": {"type": "enum", "options": ["partial_spearman", "partial_kendall", "ols"], "default": "partial_spearman"},
+            "max_features": {"type": "int", "default": 300},
+            "top_n": {"type": "int", "default": 50},
+            "fdr": {"type": "float", "default": 0.05},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"pairs": "dataframe", "statistics": "dict"},
+    ),
+
+    "halla": ModuleSpec(
+        name="halla",
+        description="HAllA hierarchical all-against-all association testing (protocol step 5): clusters both omics layers, tests cluster pairs top-down with permutation omnibus tests and reports the significant feature pairs (reimplementation)",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "n_permutations": {"type": "int", "default": 100},
+            "min_cluster_size": {"type": "int", "default": 3},
+            "correlation": {"type": "enum", "options": ["spearman", "pearson"], "default": "spearman"},
+            "max_features": {"type": "int", "default": 500},
+            "fdr": {"type": "float", "default": 0.05},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"pairs": "dataframe", "clusters": "dataframe", "statistics": "dict"},
+    ),
+
+    "melonnpan": ModuleSpec(
+        name="melonnpan",
+        description="MelonnPan-style metabolite prediction (protocol step 5): elastic net models of each metabolite from the microbiome inside repeated cross-validation; reports the fraction of metabolites that can be predicted",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "n_splits": {"type": "int", "default": 5},
+            "n_repeats": {"type": "int", "default": 2},
+            "top_k_predictors": {"type": "int", "default": None},
+            "max_targets": {"type": "int", "default": 300},
+            "min_r": {"type": "float", "default": 0.3},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"prediction_table": "dataframe", "statistics": "dict"},
+        constraints=["A predicted metabolite is a model output, not a measurement; a full screen of hundreds of metabolites takes minutes"],
+    ),
+
+    "mimenet": ModuleSpec(
+        name="mimenet",
+        description="MiMeNet-style neural network prediction (protocol step 5): a multi-layer perceptron predicting metabolites from the microbiome inside repeated cross-validation; reports the fraction of metabolites that can be predicted",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "hidden_layers": {"type": "list", "default": None},
+            "alpha": {"type": "float", "default": 0.0001},
+            "preselect": {"type": "int", "default": None},
+            "n_splits": {"type": "int", "default": 5},
+            "n_repeats": {"type": "int", "default": 2},
+            "max_targets": {"type": "int", "default": 100},
+            "min_r": {"type": "float", "default": 0.3},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"prediction_table": "dataframe", "statistics": "dict"},
+        constraints=["A predicted metabolite is a model output, not a measurement"],
+    ),
+
+    "integration_strategy": ModuleSpec(
+        name="integration_strategy",
+        description="integration strategy comparison (protocol step 6): early, late and intermediate integration against each single-omics model on identical cross-validation folds, with a paired test of the gain over the best single omics",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "required"},
+        parameters={
+            "group_column": {"type": "string", "required": True},
+            "covariates": {"type": "list", "default": None, "description": "metadata columns to adjust for (e.g. age, sex, batch, drugs)"},
+            "subject_column": {"type": "string", "default": None},
+            "strategies": {"type": "list", "default": None, "description": "any of single_microbiome, single_metabolome, early, late, intermediate"},
+            "model": {"type": "enum", "options": ["logistic", "rf"], "default": "logistic"},
+            "n_splits": {"type": "int", "default": 5},
+            "n_repeats": {"type": "int", "default": 5},
+            "latent_dim": {"type": "int", "default": 5},
+            "top_n_features": {"type": "int", "default": 50},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"strategy_table": "dataframe", "comparison_table": "dataframe", "statistics": "dict"},
+        constraints=["Only claims a gain when the paired difference against the best single omics is supported"],
+    ),
+
+    "snf": ModuleSpec(
+        name="snf",
+        description="similarity network fusion (protocol step 6): fuses the sample-similarity networks of the omics layers and clusters the fused network (spectral clustering), with bootstrap stability and a consensus matrix",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "k": {"type": "int", "default": None},
+            "k_range": {"type": "list", "default": None},
+            "n_neighbors": {"type": "int", "default": 20},
+            "n_fusion": {"type": "int", "default": 20},
+            "n_bootstrap": {"type": "int", "default": 30},
+            "group_column": {"type": "string", "default": None},
+            "top_n_features": {"type": "int", "default": 200},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"assignments": "dataframe", "stability_table": "dataframe", "statistics": "dict"},
+        constraints=["Subtypes are exploratory until reproduced in an independent cohort; stability is bootstrap Jaccard"],
+    ),
+
+    "icluster": ModuleSpec(
+        name="icluster",
+        description="iCluster joint latent variable clustering (protocol step 6): a shared latent space fitted to the omics layers with a sparsity penalty, k-means on the factors, with bootstrap stability and a cross-tabulation against the clinical grouping",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "k": {"type": "int", "default": None},
+            "k_range": {"type": "list", "default": None},
+            "latent_dim": {"type": "int", "default": None},
+            "max_latent_dim": {"type": "int", "default": 10},
+            "lambda_": {"type": "float", "default": 0.3},
+            "n_iter": {"type": "int", "default": 100},
+            "n_bootstrap": {"type": "int", "default": 30},
+            "group_column": {"type": "string", "default": None},
+            "top_n_features": {"type": "int", "default": 200},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"assignments": "dataframe", "factor_scores": "dataframe", "statistics": "dict"},
+        constraints=["Subtypes are exploratory until reproduced in an independent cohort; stability is bootstrap Jaccard"],
+    ),
+
+    "knowledge_linked_association": ModuleSpec(
+        name="knowledge_linked_association",
+        description="knowledge-linked association (protocol step 7): association testing restricted to user-supplied microbe-metabolite links (biochemical pairs from Anansi or the literature), compared with the background of all pairs",
+        category="integration",
+        input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
+        parameters={
+            "links": {"type": "list", "required": True, "description": "microbe - metabolite pairs as [microbe, metabolite] lists"},
+            "covariates": {"type": "list", "default": None, "description": "metadata columns to adjust for (e.g. age, sex, batch, drugs)"},
+            "max_background": {"type": "int", "default": 20000},
+            "n_permutations": {"type": "int", "default": 999},
+            "fdr": {"type": "float", "default": 0.05},
+            "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+        },
+        output_spec={"linked_pairs": "dataframe", "statistics": "dict"},
+        constraints=["The platform ships no biochemical link database: links must be supplied (e.g. an Anansi export or a curated table)"],
+    ),
+
+    "validation_plan": ModuleSpec(
+        name="validation_plan",
+        description="validation plan (protocol step 8): collects the candidates found by the completed steps and proposes, for each, the validation experiment and the observation that would falsify it",
+        category="visualization",
+        input_requirements={"results": "required"},
+        parameters={
+            "candidate_steps": {"type": "list", "default": None, "description": "restrict to these step ids"},
+            "top_n": {"type": "int", "default": 20},
+        },
+        output_spec={"candidates": "dataframe", "plan_markdown": "string"},
+        constraints=["Reads the results of the other steps of the plan; with no candidates it says so"],
+    ),
+
     "report_generator": ModuleSpec(        name="report_generator",
         description="Combine all analysis results into a unified PDF or HTML report with figures and tables",
         category="visualization",
@@ -1128,6 +1416,69 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         depends_on=[],
     ),
 }
+
+
+# ───────────────────────────────────────────────────────────────
+# FIDELITY OF THE IMPLEMENTATIONS
+# ───────────────────────────────────────────────────────────────
+# What running a module actually computes, in the same vocabulary the services
+# report (multiomics_common.FIDELITY_*), so the method-selector table can say
+# it without re-reading every service:
+#   published software  - the reference implementation runs (possibly through R)
+#   reimplementation    - the published model, written again here (NumPy/Python)
+#   in the style of     - the published idea with platform choices
+#   approximation       - a simpler method standing in for the named one
+# An empty entry means the module does not state it; the selector says so
+# rather than guessing.
+
+#: module -> (fidelity, reference implementation, resources needed, note)
+_METHOD_FIDELITY: Dict[str, tuple] = {
+    "mantel_test": ("published software", "skbio.stats.distance.mantel", "", ""),
+    "procrustes": ("reimplementation", "PROTEST-style permutation test on scipy.spatial.procrustes", "", ""),
+    "permanova": ("published software", "skbio.stats.distance.permanova", "", ""),
+    "cross_correlation": ("published software", "Spearman rank correlation (scipy.stats.spearmanr)", "", ""),
+    "mofa": ("published software", "mofapy2 (MOFA+)", "mofapy2, about 1 MB, NumPy only",
+             "without mofapy2 the run is a disclosed joint-PCA approximation"),
+    "diablo": ("published software", "mixOmics block.splsda", "R + mixOmics (in the platform image)",
+               "without R the run is a disclosed concatenation PLS-DA"),
+    "spls": ("published software", "mixOmics spls", "R + mixOmics (in the platform image)", ""),
+    "wgcna": ("published software", "R WGCNA blockwiseModules", "R + WGCNA; at least 15 samples",
+              "without R or below 15 samples the run is a disclosed simplified clustering"),
+    "mmvec": ("reimplementation", "biocore/mmvec model, NumPy", "CPU only; seconds to a few minutes", ""),
+    "partial_mantel": ("reimplementation", "Legendre's partial Mantel test and MRM", "", ""),
+    "adjusted_association": ("reimplementation", "partial correlation (Spearman/Kendall) and OLS", "", ""),
+    # the eight-step order is the reading guide's (see app/agent/protocols);
+    # these modules implement its steps with platform choices
+    "sample_linkage": ("in the style of", "protocol step 1 of the eight-step order (reading guide to Muller et al. 2026)", "", ""),
+    "omics_qc": ("in the style of", "protocol step 2 of the eight-step order; PERMANOVA from skbio", "", ""),
+    "layer_association": ("in the style of", "protocol step 3 of the eight-step order", "", ""),
+    "integration_strategy": ("in the style of", "protocol step 6 of the eight-step order (early / late / intermediate integration)", "", ""),
+    "halla": ("reimplementation", "HAllA (Ghazi et al. 2022)", "CPU; permutation tests", ""),
+    "melonnpan": ("in the style of", "MelonnPan (Mallick et al. 2019) with scikit-learn ElasticNetCV",
+                  "CPU; minutes for a screen of hundreds of metabolites", ""),
+    "mimenet": ("in the style of", "MiMeNet (Reiman et al. 2021) with the scikit-learn MLPRegressor",
+                "CPU; the published Keras/TensorFlow network is not run", ""),
+    "snf": ("reimplementation", "Similarity network fusion (Wang et al. 2014)", "CPU; seconds below ~500 samples", ""),
+    "icluster": ("reimplementation", "iCluster joint latent variable model (Shen et al. 2009); the iCluster+ / iClusterBayes extensions are not implemented", "CPU", ""),
+    "knowledge_linked_association": ("in the style of", "Anansi (Bastiaanssen et al. 2023) with user-supplied links",
+                                     "a microbe-metabolite link table; no biochemical database is shipped", ""),
+    "validation_plan": ("in the style of", "protocol step 8 of the eight-step order", "", ""),
+    "mefisto": ("approximation", "MEFISTO", "R + MOFA2/MEFISTO for the real engine; otherwise a PCA + GAM fallback", ""),
+    "rgcca": ("approximation", "RGCCA", "R + RGCCA for the real engine; otherwise a Python multi-block CCA", ""),
+    "metabolic_contribution": ("approximation", "MIMOSA2",
+                               "full MIMOSA2 needs AGORA reference models (licence decision), species-level profiles and KEGG", ""),
+    "maaslin3": ("approximation", "MaAsLin3", "R + maaslin3 for the real engine", ""),
+    "opls_da": ("reimplementation", "OPLS-DA (in-house NIPALS, no ropls)", "", ""),
+    "sparse_cca": ("reimplementation", "sparse CCA by iterative soft-thresholding", "", ""),
+    "bidirectional_mediation": ("reimplementation", "mediation analysis (OLS indirect effects, bootstrap CI)",
+                                "causal assumptions (temporal order, no unmeasured confounding)", ""),
+}
+for _name, (_fidelity, _reference, _resources, _note) in _METHOD_FIDELITY.items():
+    if _name in MODULE_REGISTRY:
+        MODULE_REGISTRY[_name].fidelity = _fidelity
+        MODULE_REGISTRY[_name].reference = _reference
+        MODULE_REGISTRY[_name].resources = _resources
+        MODULE_REGISTRY[_name].fidelity_note = _note
 
 
 def get_module_spec(name: str) -> Optional[ModuleSpec]:

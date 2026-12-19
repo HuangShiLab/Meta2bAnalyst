@@ -1,0 +1,25 @@
+{
+ "started_utc": "2026-12-19T13:20:50+00:00",
+ "python": "3.12.3",
+ "platform": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.39",
+ "datasets": [
+  "huang261",
+  "hmp2_paired"
+ ],
+ "playbooks": [
+  "core",
+  "prediction",
+  "subtyping",
+  "knowledge"
+ ],
+ "mofapy2": "0.7.5",
+ "numpy": "2.5.4",
+ "scipy": "1.18.1",
+ "scikit-learn": "1.9.1",
+ "scikit-bio": "0.7.4",
+ "statsmodels": "0.15.0",
+ "rpy2": "3.5.15",
+ "R": "R version 4.4.2 (2024-10-31)",
+ "WGCNA": "1.74",
+ "mixOmics": "6.30.0"
+}

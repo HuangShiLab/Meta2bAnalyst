@@ -1,0 +1,160 @@
+{
+  "id": "multiomics_protocol_knowledge",
+  "title": "多组学八步协议（第 7–8 步）：生物学知识与验证计划",
+  "title_en": "Multi-omics eight-step protocol (steps 7-8)",
+  "study_type": "multiomics_protocol_knowledge",
+  "article_archetype": "Eight-step analysis order from the reading guide to Muller, Bamberger & Borenstein (Nat. Microbiol. 2026); see GET /agent/protocols/multiomics_muller2026",
+  "protocol": "multiomics_muller2026",
+  "protocol_steps": [
+    7,
+    8
+  ],
+  "role_synonyms": {
+    "group_column": [
+      "group",
+      "condition",
+      "disease",
+      "disease_status",
+      "diagnosis",
+      "phenotype",
+      "treatment",
+      "status",
+      "case",
+      "control",
+      "分组",
+      "疾病",
+      "诊断",
+      "处理",
+      "病例"
+    ]
+  },
+  "description": "把候选菌与代谢物放回生物学语境：差异代谢物的化学类别富集、代谢物共变模块与跟踪它们的菌（WGCNA）、mmvec 的条件概率候选联系、MIMOSA2 式的群落代谢贡献（近似，结果中明示）。平台不内置生化链接数据库：Anansi 式知识约束分析（knowledge_linked_association）与 KEGG 通路富集（pathway_kegg）需要你另外提供菌—代谢物链接表或 KO 功能表，本剧本不包含这两步。最后从已完成结果中汇总候选，为每个候选写出建议的验证实验与能推翻它的观察（validation_plan）。",
+  "required_data": [
+    "microbiome",
+    "metabolome",
+    "metadata"
+  ],
+  "required_columns": {
+    "group_column": "疾病分组或表型变量（如 Group / Disease / diagnosis），用于差异代谢物"
+  },
+  "optional_columns": {
+    "reference_group": "差异分析的参考水平（缺省时取排序后的第一个水平）",
+    "link_by": "两层样本 ID 不同时的配对设计键（由个体 + 时间点 / 部位列组合而成）；两层 ID 相同时不需要",
+    "subject_column": "个体 ID；纵向数据时参与配对",
+    "time_column": "采样时间点；纵向数据时参与配对",
+    "site_column": "采样部位或样本类型；多部位数据时参与配对"
+  },
+  "expected_outputs": [
+    "差异代谢物表与化学类别富集（超几何检验 + BH）",
+    "代谢物共变模块及跟踪每个模块的菌",
+    "mmvec 条件概率秩表（候选的菌—代谢物联系）",
+    "群落代谢贡献（MIMOSA2 式近似，带保真度说明）",
+    "验证计划：候选清单、建议的验证实验与证伪条件",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {
+      "id": "step1_validate",
+      "module": "data_validator",
+      "params": {},
+      "depends_on": [],
+      "description": "校验两张表与元数据"
+    },
+    {
+      "id": "step2_met_marker",
+      "module": "metabolome_marker",
+      "params": {
+        "group_column": "{group_column}",
+        "reference_group": "{reference_group}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "差异代谢物（作为类别的输入与验证候选）"
+    },
+    {
+      "id": "step3_class_enrichment",
+      "module": "metabolite_class_enrichment",
+      "params": {
+        "group_column": "{group_column}",
+        "reference_group": "{reference_group}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step2_met_marker"
+      ],
+      "description": "第 7 步：差异代谢物的化学类别富集"
+    },
+    {
+      "id": "step4_wgcna",
+      "module": "wgcna",
+      "params": {
+        "data_type": "metabolome",
+        "power": "auto",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 7 步：代谢物共变模块及跟踪它们的菌"
+    },
+    {
+      "id": "step5_mmvec",
+      "module": "mmvec",
+      "params": {
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 7 步：mmvec 条件概率候选联系"
+    },
+    {
+      "id": "step6_metabolic_contribution",
+      "module": "metabolic_contribution",
+      "params": {
+        "min_abs_r": 0.25,
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "第 7 步：群落代谢贡献（MIMOSA2 式近似）"
+    },
+    {
+      "id": "step7_validation_plan",
+      "module": "validation_plan",
+      "params": {
+        "top_n": 20
+      },
+      "depends_on": [
+        "step2_met_marker",
+        "step4_wgcna",
+        "step5_mmvec",
+        "step6_metabolic_contribution"
+      ],
+      "description": "第 8 步：候选清单、验证实验与证伪条件"
+    },
+    {
+      "id": "step8_report",
+      "module": "report_generator",
+      "params": {
+        "format": "pdf",
+        "title": "多组学八步协议报告（第 7–8 步·生物学知识与验证）"
+      },
+      "depends_on": [
+        "step2_met_marker",
+        "step3_class_enrichment",
+        "step4_wgcna",
+        "step5_mmvec",
+        "step6_metabolic_contribution",
+        "step7_validation_plan"
+      ],
+      "description": "汇总全部结果为 PDF 报告"
+    }
+  ]
+}

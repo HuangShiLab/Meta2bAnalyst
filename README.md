@@ -45,6 +45,29 @@ Meta2bAnalyst 是面向 2bRAD 工具群的一站式下游统计分析平台，�
 - **功能-株联合**: 功能通路与株水平贡献分解
 - **三层整合**: 物种-功能-株三层联合热图与网络
 
+#### 宏基因组 + 代谢组的八步分析协议（2026-12）
+
+依据 Muller, Bamberger & Borenstein（*Nature Microbiology* 2026）的中文导读，Agent 页提供 4 个可直接运行的协议剧本：
+**样本对应 → 逐层质控 → 基础结果 → 整体关联 → 定位具体菌与代谢物 → 预测 / 分型 → 生物学知识 → 验证实验**。
+
+| 想回答的问题 | 平台模块 | 保真度 |
+|---|---|---|
+| 两组学整体相关吗？ | `mantel_test`、`partial_mantel`、`procrustes`、`mofa`（mofapy2 / MOFA+） | 官方软件 / 如实重实现 |
+| 哪些菌与哪些代谢物相关？ | `adjusted_association`、`halla`、`wgcna`（R WGCNA）、`mmvec`（NumPy 重实现） | 如实重实现 / 官方软件 |
+| 多组学共享什么变化？ | `spls`（mixOmics）、`sparse_cca`、`mofa`、`o2pls` | 官方软件 / 如实重实现 |
+| 能用菌群预测代谢物吗？ | `melonnpan`、`mimenet`、`mmvec` | in the style of / 如实重实现 |
+| 哪类数据最能区分疾病？合并后更好吗？ | `layer_association`、`integration_strategy`、`diablo`（mixOmics block.splsda） | in the style of / 官方软件 |
+| 患者能分成不同亚型吗？ | `snf`、`icluster`（含 bootstrap 稳定性） | 如实重实现 |
+| 微生物可能生产哪种代谢物？ | `metabolic_contribution`（近似）、`knowledge_linked_association`、`pathway_kegg` | 近似 / in the style of |
+
+每个结果都写明实际计算它的引擎与保真度；综述提到但平台未提供的方法（MOGONET、MintTea、JIVE、AMON、MIntO、timeOmics 等）在
+`GET /api/v1/agent/method-selector` 里连同“需要什么”一并列出。两层样本 ID 不同时按设计键（个体 + 时间点 + 部位）配对，
+协变量（年龄、性别、批次、用药……）在剧本里自动识别并可覆盖。同一个人多次取样的数据在元数据里给出个体列时，
+PERMANOVA 按个体限制置换、预测类模块按个体留出折，Mantel / MOFA+ / mmvec / HAllA / 分型等把样本当独立观测的模块
+自动改为每个个体一行并在结果里写明——261 个样本来自 38 人时，有效样本量是 38。完整评估矩阵、协议各步的决策点与
+五类误判见 [docs/multiomics_protocol.md](docs/multiomics_protocol.md)，真实数据上的证据运行见
+[docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)。
+
 ---
 
 ## 快速开始

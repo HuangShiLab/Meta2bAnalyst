@@ -10,13 +10,15 @@ Provides endpoints for the Agent orchestration layer:
 - POST /agent/interpret: L4 result interpretation
 - POST /agent/write-paper: L5 paper section generation
 - POST /agent/write-paper/full: L5 full manuscript draft
+- GET  /agent/playbooks: Study-type plan templates (+ instantiate)
+- GET  /agent/protocols: Literature-grounded analysis orders (+ method selector)
 """
 import json
 import logging
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, Form
 from app.database import get_db
 from sqlalchemy.orm import Session as DBSession
 from fastapi.responses import StreamingResponse
@@ -968,6 +970,15 @@ async def instantiate_playbook_endpoint(
     that cannot be resolved is a 422 naming the missing role — never a
     silently wrong analysis.
 
+    Protocol playbooks add two conveniences, both disclosed: ``link_by`` (the
+    subject [+ timepoint] [+ site] design key used to pair two omics layers
+    whose sample IDs differ) and ``covariate_columns`` (metadata columns that
+    look like covariates - age, sex, BMI, batch, drugs, diet ... - passed to
+    the association modules; override with a comma-separated
+    ``column_mapping['covariate_columns']``). Steps whose ``requires_roles``
+    is unmet (e.g. a group comparison in a session without a grouping) are
+    left out and listed in ``skipped_steps``.
+
     Like plan-from-paper, the returned plan is NOT executed; the client must
     show it and only call /agent/execute after user confirmation.
     """
@@ -1002,11 +1013,67 @@ async def instantiate_playbook_endpoint(
         "plan": plan_dict,
         "resolved_roles": result["resolved_roles"],
         "corrections": result["corrections"],
+        "skipped_steps": result.get("skipped_steps", []),
         "playbook": result["playbook"],
         "explanation": explanation,
         "confirmed": False,
         "next_step": "Review the plan; POST /agent/execute with this plan to run it.",
     }
+
+
+# ───────────────────────────────────────────────────────────────
+# PROTOCOLS (literature-grounded analysis orders + method selector)
+# ───────────────────────────────────────────────────────────────
+
+
+@router.get("/protocols", response_model=Dict[str, Any])
+async def list_protocols_endpoint():
+    """List analysis protocols: literature-grounded analysis orders.
+
+    A protocol records an analysis order proposed in the literature (steps,
+    goals, decision points, pitfalls), the methods the source names, and -
+    joined from the module registry - which registered module answers each
+    method here, at what fidelity, and what is not provided.
+    """
+    from app.agent.protocols import list_protocols
+
+    protocols = list_protocols()
+    return {"protocols": protocols, "total": len(protocols)}
+
+
+@router.get("/protocols/{protocol_id}", response_model=Dict[str, Any])
+async def get_protocol_endpoint(protocol_id: str, runtime: bool = False):
+    """Full protocol: eight steps, five pitfalls, the quick-reference table
+    with platform modules + fidelity, the not-provided list and playbooks.
+
+    ``runtime=true`` additionally reports which optional engines this
+    deployment can reach (R, mixOmics, WGCNA, mofapy2); it is opt-in because
+    the first probe starts R.
+    """
+    from app.agent.protocols import ProtocolError, get_protocol
+
+    try:
+        return get_protocol(protocol_id, runtime=runtime)
+    except ProtocolError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/method-selector", response_model=Dict[str, Any])
+async def method_selector_endpoint(q: str = Query("", max_length=1000)):
+    """Method selector: match a free-text question to the protocol's
+    quick-reference table and return the rows with their platform mapping.
+
+    This is a recommendation, never a plan. Each row lists the registered
+    modules that answer it here (with fidelity and resources) and the
+    methods from the source that are not provided. An empty ``q`` returns
+    the whole table.
+    """
+    from app.agent.protocols import DEFAULT_PROTOCOL, ProtocolError, select_methods
+
+    try:
+        return select_methods(q, DEFAULT_PROTOCOL)
+    except ProtocolError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 # ════════════════════════════════════════════════════════════════

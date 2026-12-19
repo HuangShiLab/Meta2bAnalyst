@@ -29,6 +29,9 @@ from app.services.llm_client import get_llm_client
 
 logger = logging.getLogger(__name__)
 
+#: most method caveats contributed by agent modules in one interpretation
+_MODULE_CAVEAT_LIMIT = 12
+
 
 @dataclass
 class IntegratedInterpretation:
@@ -432,6 +435,47 @@ class EnhancedInterpreter:
                 continue
             for caution in method_info.get("cautions", [])[:2]:
                 caveats.append(f"[{api_name}] {caution}")
+
+        # Agent steps whose module has its own knowledge-base entry (the
+        # multi-omics modules: mmvec, DIABLO, HAllA, partial Mantel, ...).
+        # Each contributes its two leading cautions, so "predicted values are
+        # not measurements" reaches the interpretation instead of living only
+        # in the module's own result.
+        covered = set(analysis_type_map.values()) | set(analysis_type_map)
+        module_caveats: List[str] = []
+        for key, entry in results.items():
+            if not isinstance(entry, dict) or not entry.get("result_data"):
+                continue
+            module = entry.get("module")
+            if not module or module in covered:
+                continue
+            method_info = lookup_method(module)
+            if not method_info:
+                continue
+            covered.add(module)
+            for caution in method_info.get("cautions", [])[:2]:
+                module_caveats.append(f"[{module}] {caution}")
+        caveats.extend(module_caveats[:_MODULE_CAVEAT_LIMIT])
+
+        # Repeated measures: the executor records on every affected step whether
+        # it merged the samples per subject or had to leave them in place
+        repeated_notes: List[str] = []
+        for entry in results.values():
+            if not isinstance(entry, dict) or not isinstance(entry.get("result_data"), dict):
+                continue
+            rec = entry["result_data"].get("subject_collapse") or entry["result_data"].get("repeated_measures")
+            if not isinstance(rec, dict):
+                continue
+            n, k = rec.get("n_samples"), rec.get("n_subjects")
+            if rec.get("collapsed"):
+                text = (f"{n} samples come from {k} subjects; the cross-omics steps ran on one row "
+                        f"per subject and count {k} independent observations.")
+            else:
+                text = (f"{n} samples come from {k} subjects and some steps treat the samples as "
+                        "independent; their p-values are optimistic (descriptive only).")
+            if text not in repeated_notes:
+                repeated_notes.append(text)
+        caveats.extend(repeated_notes)
 
         # Data-specific caveats
         alpha = self._resolve_analysis(results, self._ALPHA_NAMES)

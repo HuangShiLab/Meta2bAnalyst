@@ -1,0 +1,6647 @@
+{
+ "aldex2_app|10.1128/msystems.00053-18": {
+  "crossref": {
+   "doi": "10.1128/msystems.00053-18",
+   "first_author": "Rivera-Pinto",
+   "journal": "mSystems",
+   "n_authors": 6,
+   "publisher": "American Society for Microbiology",
+   "title": "Balances: a New Perspective for Microbiome Analysis",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6050633",
+   "pmid": "30035234"
+  },
+  "pdf_10.1128_msystems.00053-18.pdf": {
+   "bytes": 410851,
+   "file": "10.1128_msystems.00053-18.pdf",
+   "tried": [
+    "https://ddd.uab.cat/pub/artpub/2018/pmc_30035234/pmc_30035234.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1128/msystems.00053-18",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/12/04/219386.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2017/12/04/219386.full.pdf",
+    "https://ddd.uab.cat/pub/artpub/2018/pmc_30035234/pmc_30035234.pdf"
+   ]
+  }
+ },
+ "aldex2_app|10.3389/fmicb.2018.02744": {
+  "crossref": {
+   "doi": "10.3389/fmicb.2018.02744",
+   "first_author": "Deng",
+   "journal": "Frontiers in Microbiology",
+   "n_authors": 2,
+   "publisher": "Frontiers Media SA",
+   "title": "Electrode Potential Dependency of Single-Cell Activity Identifies the Energetics of Slow Microbial Electron Uptake Process",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6243204",
+   "pmid": "30483241"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.frontiersin.org/articles/10.3389/fmicb.2018.02744/pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/6243204"
+   ],
+   "pdf_urls": [
+    "https://www.frontiersin.org/articles/10.3389/fmicb.2018.02744/pdf"
+   ]
+  }
+ },
+ "aldex2_kw_app|10.1186/s40168-017-0237-y": {
+  "crossref": {
+   "doi": "10.1186/s40168-017-0237-y",
+   "first_author": "Weiss",
+   "journal": "Microbiome",
+   "n_authors": 12,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Normalization and microbial differential abundance strategies depend upon data characteristics",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5335496",
+   "pmid": "28253908"
+  },
+  "pdf_10.1186_s40168-017-0237-y.pdf": {
+   "bytes": 4014731,
+   "file": "10.1186_s40168-017-0237-y.pdf",
+   "tried": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-017-0237-y",
+    "https://escholarship.org/content/qt1n11s06w/qt1n11s06w.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-017-0237-y",
+    "https://doi.org/10.7287/peerj.preprints.1157v1"
+   ],
+   "pdf_urls": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-017-0237-y",
+    "https://escholarship.org/content/qt1n11s06w/qt1n11s06w.pdf"
+   ]
+  }
+ },
+ "aldex2_kw|10.1080/01621459.1952.10483441": {
+  "crossref": {
+   "doi": "10.1080/01621459.1952.10483441",
+   "first_author": "Kruskal",
+   "journal": "Journal of the American Statistical Association",
+   "n_authors": 2,
+   "publisher": "Informa UK Limited",
+   "title": "Use of Ranks in One-Criterion Variance Analysis",
+   "type": "journal-article",
+   "year": 1952
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "aldex2_software|10.1186/2049-2618-2-15": {
+  "crossref": {
+   "doi": "10.1186/2049-2618-2-15",
+   "first_author": "Fernandes",
+   "journal": "Microbiome",
+   "n_authors": 6,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Unifying the analysis of high-throughput sequencing datasets: characterizing RNA-seq, 16S rRNA gene sequencing and selective growth experiments by compositional data analysis",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4030730",
+   "pmid": "24910773"
+  },
+  "pdf_10.1186_2049-2618-2-15.pdf": {
+   "bytes": 1798663,
+   "file": "10.1186_2049-2618-2-15.pdf",
+   "tried": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://uwo.scholaris.ca/bitstreams/2c62cd4f-1b4a-4d48-b971-58c80f67274d/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/4030730"
+   ],
+   "pdf_urls": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://uwo.scholaris.ca/bitstreams/2c62cd4f-1b4a-4d48-b971-58c80f67274d/download"
+   ]
+  }
+ },
+ "alpha_app_hmp|10.1038/nature11234": {
+  "crossref": {
+   "doi": "10.1038/nature11234",
+   "first_author": "The Human Microbiome Project Consortium",
+   "journal": "Nature",
+   "n_authors": 1,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Structure, function and diversity of the healthy human microbiome",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3564958",
+   "pmid": "22699609"
+  },
+  "pdf_10.1038_nature11234.pdf": {
+   "bytes": 1804408,
+   "file": "10.1038_nature11234.pdf",
+   "tried": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://escholarship.org/content/qt0126f84t/qt0126f84t.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3564958"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://escholarship.org/content/qt0126f84t/qt0126f84t.pdf",
+    "https://iris.unitn.it/bitstream/11572/34850/4/nihms378076.pdf"
+   ]
+  }
+ },
+ "alpha_app_hughes|10.1128/AEM.67.10.4399-4406.2001": {
+  "crossref": {
+   "doi": "10.1128/aem.67.10.4399-4406.2001",
+   "first_author": "Hughes",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 4,
+   "publisher": "American Society for Microbiology",
+   "title": "Counting the Uncountable: Statistical Approaches to Estimating Microbial Diversity",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC93182",
+   "pmid": "11571135"
+  },
+  "pdf_10.1128_AEM.67.10.4399-4406.2001.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://europepmc.org/articles/PMC93182",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC93182/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "alpha_app_yats|10.1038/nature11053": {
+  "crossref": {
+   "doi": "10.1038/nature11053",
+   "first_author": "Yatsunenko",
+   "journal": "Nature",
+   "n_authors": 21,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Human gut microbiome viewed across age and geography",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3376388",
+   "pmid": "22699611"
+  },
+  "pdf_10.1038_nature11053.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3376388",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3376388/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "alpha_chao1|10.1098/rstb.1994.0091": {
+  "crossref": {
+   "doi": "10.1098/rstb.1994.0091",
+   "first_author": "Colwell",
+   "journal": "Philosophical Transactions of the Royal Society of London. Series B: Biological Sciences",
+   "n_authors": 2,
+   "publisher": "The Royal Society",
+   "title": "Estimating terrestrial biodiversity through extrapolation",
+   "type": "journal-article",
+   "year": 1994
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "7972351"
+  },
+  "pdf_10.1098_rstb.1994.0091.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://repository.si.edu/bitstreams/b4003508-58a1-44dc-b399-0f33e7654100/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://repository.si.edu/bitstreams/b4003508-58a1-44dc-b399-0f33e7654100/download"
+   ],
+   "pdf_urls": [
+    "https://repository.si.edu/bitstreams/b4003508-58a1-44dc-b399-0f33e7654100/download"
+   ]
+  }
+ },
+ "alpha_chao1|None": {
+  "search": [
+   {
+    "doi": "10.1016/s0169-7161(84)04024-4",
+    "first_author": "Sen",
+    "journal": "Handbook of Statistics",
+    "title": "22 Nonparametric sequential estimation",
+    "type": "book-chapter",
+    "year": 1984
+   },
+   {
+    "doi": "10.1111/sjos.70102",
+    "first_author": "Liu",
+    "journal": "Scandinavian Journal of Statistics",
+    "title": "Nonparametric Regression and Error Covariance Function Estimation: Beyond Short\u2010Range Dependence",
+    "type": "journal-article",
+    "year": 2026
+   },
+   {
+    "doi": "10.1111/sjos.12529",
+    "first_author": "Zhang",
+    "journal": "Scandinavian Journal of Statistics",
+    "title": "Factorized estimation of high\u2010dimensional nonparametric covariance models",
+    "type": "journal-article",
+    "year": 2021
+   },
+   {
+    "doi": "10.1111/sjos.12661",
+    "first_author": "Comte",
+    "journal": "Scandinavian Journal of Statistics",
+    "title": "Nonparametric adaptive estimation for\u00a0interacting particle systems",
+    "type": "journal-article",
+    "year": 2023
+   },
+   {
+    "doi": "10.1111/sjos.12502",
+    "first_author": "Girard",
+    "journal": "Scandinavian Journal of Statistics",
+    "title": "Nonparametric extreme conditional expectile estimation",
+    "type": "journal-article",
+    "year": 2020
+   }
+  ],
+  "search_picked": null
+ },
+ "alpha_shannon|10.1002/j.1538-7305.1948.tb01338.x": {
+  "crossref": {
+   "doi": "10.1002/j.1538-7305.1948.tb01338.x",
+   "first_author": "Shannon",
+   "journal": "Bell System Technical Journal",
+   "n_authors": 1,
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A Mathematical Theory of Communication",
+   "type": "journal-article",
+   "year": 1948
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "alpha_simpson|10.1038/163688a0": {
+  "crossref": {
+   "doi": "10.1038/163688a0",
+   "first_author": "SIMPSON",
+   "journal": "Nature",
+   "n_authors": 1,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Measurement of Diversity",
+   "type": "journal-article",
+   "year": 1949
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "ancombc_ancom|None": {
+  "crossref": {
+   "doi": "10.3402/mehd.v26.27663",
+   "first_author": "Mandal",
+   "journal": "Microbial Ecology in Health &amp; Disease",
+   "n_authors": 6,
+   "publisher": "Co-Action Publishing",
+   "title": "Analysis of composition of microbiomes: a novel method for studying microbial composition",
+   "type": "journal-article",
+   "year": 2015
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4450248",
+   "pmid": "26028277"
+  },
+  "pdf_10.3402_mehd.v26.27663.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "search": [
+   {
+    "doi": "10.3402/mehd.v26.27663",
+    "first_author": "Mandal",
+    "journal": "Microbial Ecology in Health &amp; Disease",
+    "title": "Analysis of composition of microbiomes: a novel method for studying microbial composition",
+    "type": "journal-article",
+    "year": 2015
+   },
+   {
+    "doi": "10.1038/s41522-020-00160-w",
+    "first_author": "Lin",
+    "journal": "npj Biofilms and Microbiomes",
+    "title": "Analysis of microbial compositions: a review of normalization and differential abundance analysis",
+    "type": "journal-article",
+    "year": 2020
+   },
+   {
+    "doi": "10.21203/rs.3.rs-2778207/v1",
+    "first_author": "Peddada",
+    "journal": null,
+    "title": "Multi-group Analysis of Compositions of Microbiomes with Covariate Adjustments and Repeated Measures",
+    "type": "posted-content",
+    "year": 2023
+   },
+   {
+    "doi": "10.1038/s41467-020-17041-7",
+    "first_author": "Lin",
+    "journal": "Nature Communications",
+    "title": "Analysis of compositions of microbiomes with bias correction",
+    "type": "journal-article",
+    "year": 2020
+   },
+   {
+    "doi": "10.21203/rs.3.rs-1497744/v1",
+    "first_author": "Lin",
+    "journal": null,
+    "title": "Sparse Estimation of Correlations among Microbiomes (SECOM)",
+    "type": "posted-content",
+    "year": 2022
+   }
+  ],
+  "search_picked": {
+   "doi": "10.3402/mehd.v26.27663",
+   "first_author": "Mandal",
+   "journal": "Microbial Ecology in Health &amp; Disease",
+   "title": "Analysis of composition of microbiomes: a novel method for studying microbial composition",
+   "type": "journal-article",
+   "year": 2015
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4450248/pdf/",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/4450248"
+   ],
+   "pdf_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4450248/pdf/"
+   ]
+  }
+ },
+ "ancombc_software|10.1038/s41467-020-17041-7": {
+  "crossref": {
+   "doi": "10.1038/s41467-020-17041-7",
+   "first_author": "Lin",
+   "journal": "Nature Communications",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Analysis of compositions of microbiomes with bias correction",
+   "type": "journal-article",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC7360769",
+   "pmid": "32665548"
+  },
+  "pdf_10.1038_s41467-020-17041-7.pdf": {
+   "bytes": 888956,
+   "file": "10.1038_s41467-020-17041-7.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41467-020-17041-7.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41467-020-17041-7.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7360769/"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41467-020-17041-7.pdf"
+   ]
+  }
+ },
+ "anosim_app|10.1111/j.1574-6941.2007.00375.x": {
+  "crossref": {
+   "doi": "10.1111/j.1574-6941.2007.00375.x",
+   "first_author": "Ramette",
+   "journal": "FEMS Microbiology Ecology",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Multivariate analyses in microbial ecology",
+   "type": "journal-article",
+   "year": 2007
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2121141",
+   "pmid": "17892477"
+  },
+  "pdf_10.1111_j.1574-6941.2007.00375.x.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/femsec/article-pdf/62/2/142/18101219/62-2-142.pdf",
+    "https://hdl.handle.net/21.11116/0000-0007-814A-4"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/femsec/article-pdf/62/2/142/18101219/62-2-142.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2121141/"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/femsec/article-pdf/62/2/142/18101219/62-2-142.pdf",
+    "https://hdl.handle.net/21.11116/0000-0007-814A-4"
+   ]
+  }
+ },
+ "anosim_clarke|10.1111/j.1442-9993.1993.tb00438.x": {
+  "crossref": {
+   "doi": "10.1111/j.1442-9993.1993.tb00438.x",
+   "first_author": "CLARKE",
+   "journal": "Australian Journal of Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "Non\u2010parametric multivariate analyses of changes in community structure",
+   "type": "journal-article",
+   "year": 1993
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "batch_combatseq|10.1038/s42003-020-01380-w": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "batch_combatseq|10.1093/nargab/lqaa078": {
+  "crossref": {
+   "doi": "10.1093/nargab/lqaa078",
+   "first_author": "Zhang",
+   "journal": "NAR Genomics and Bioinformatics",
+   "n_authors": 3,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "ComBat-seq: batch effect adjustment for RNA-seq count data",
+   "type": "journal-article",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC7518324",
+   "pmid": "33015620"
+  },
+  "pdf_10.1093_nargab_lqaa078.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/nargab/article-pdf/2/3/lqaa078/34054992/lqaa078.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nargab/article-pdf/2/3/lqaa078/34054992/lqaa078.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/01/14/2020.01.13.904730.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nargab/article-pdf/2/3/lqaa078/34054992/lqaa078.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/01/14/2020.01.13.904730.full.pdf"
+   ]
+  }
+ },
+ "batch_combat|10.1093/biostatistics/kxj037": {
+  "crossref": {
+   "doi": "10.1093/biostatistics/kxj037",
+   "first_author": "Johnson",
+   "journal": "Biostatistics",
+   "n_authors": 3,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Adjusting batch effects in microarray expression data using empirical Bayes methods",
+   "type": "journal-article",
+   "year": 2006
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "16632515"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "batch_combat|10.1093/biostatistics/kxm030": {
+  "crossref": {
+   "doi": "10.1093/biostatistics/kxm030",
+   "first_author": "Robinson",
+   "journal": "Biostatistics",
+   "n_authors": 2,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Small-sample estimation of negative binomial dispersion, with applications to SAGE data",
+   "type": "journal-article",
+   "year": 2007
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "17728317"
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "batch_mmuphin|10.1186/s13059-022-02753-4": {
+  "crossref": {
+   "doi": "10.1186/s13059-022-02753-4",
+   "first_author": "Ma",
+   "journal": "Genome Biology",
+   "n_authors": 10,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Population structure discovery in meta-analyzed microbial communities and inflammatory bowel disease using MMUPHin",
+   "type": "journal-article",
+   "year": 2022
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC9531436",
+   "pmid": "36192803"
+  },
+  "pdf_10.1186_s13059-022-02753-4.pdf": {
+   "bytes": 5925253,
+   "file": "10.1186_s13059-022-02753-4.pdf",
+   "tried": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/s13059-022-02753-4"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/s13059-022-02753-4",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/08/31/2020.08.31.261214.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/s13059-022-02753-4",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/08/31/2020.08.31.261214.full.pdf"
+   ]
+  }
+ },
+ "batch_mmuphin|10.7554/eLife.73120": {
+  "crossref": {
+   "doi": "10.7554/elife.73120",
+   "first_author": "Eyre",
+   "journal": "eLife",
+   "n_authors": 18,
+   "publisher": "eLife Sciences Publications, Ltd",
+   "title": "Linking rattiness, geography and environmental degradation to spillover Leptospira infections in marginalised urban settings: An eco-epidemiological community-based cohort study in Brazil",
+   "type": "journal-article",
+   "year": 2022
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC9560157",
+   "pmid": "36111781"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://elifesciences.org/articles/73120.bib",
+    "https://www.medrxiv.org/content/medrxiv/early/2021/09/22/2021.09.21.21263884.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://elifesciences.org/articles/73120.bib",
+    "https://www.medrxiv.org/content/medrxiv/early/2021/09/22/2021.09.21.21263884.full.pdf"
+   ]
+  }
+ },
+ "batch_sva|10.1093/bioinformatics/bts034": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/bts034",
+   "first_author": "Leek",
+   "journal": "Bioinformatics",
+   "n_authors": 5,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "The\n                    <tt>sva</tt>\n                    package for removing batch effects and other unwanted variation in high-throughput experiments",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3307112",
+   "pmid": "22257669"
+  },
+  "pdf_10.1093_bioinformatics_bts034.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/bioinformatics/article-pdf/28/6/882/48880603/bioinformatics_28_6_882.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/bioinformatics/article-pdf/28/6/882/48880603/bioinformatics_28_6_882.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3307112"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/bioinformatics/article-pdf/28/6/882/48880603/bioinformatics_28_6_882.pdf"
+   ]
+  }
+ },
+ "batch_sva|10.1093/nar/gks960": {
+  "crossref": {
+   "doi": "10.1093/nar/gks960",
+   "first_author": "Sharman",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 11,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "IUPHAR-DB: updated database content and new features",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3531077",
+   "pmid": "23087376"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/41/D1/D1083/3723913/gks960.pdf",
+    "https://www.research.ed.ac.uk/files/8083159/IUPHAR_DB_updated_database_content_and_new_features.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/41/D1/D1083/3723913/gks960.pdf",
+    "https://www.research.ed.ac.uk/files/8083159/IUPHAR_DB_updated_database_content_and_new_features.pdf"
+   ]
+  }
+ },
+ "causal_app|10.1038/s41591-019-0406-6": {
+  "crossref": {
+   "doi": "10.1038/s41591-019-0406-6",
+   "first_author": "Wirbel",
+   "journal": "Nature Medicine",
+   "n_authors": 35,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Meta-analysis of fecal metagenomes reveals global microbial signatures that are specific for colorectal cancer",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC7984229",
+   "pmid": "30936547"
+  },
+  "pdf_10.1038_s41591-019-0406-6.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://iris.unitn.it/bitstream/11572/232872/5/118119_2_merged_1550607614.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://researchprofiles.ku.dk/da/publications/b7a84709-a7c1-428c-b2c2-8d53f77ff2ee",
+    "https://portal.findresearcher.sdu.dk/da/publications/3e901036-eca5-48a3-bc67-db43ccdb879e"
+   ],
+   "pdf_urls": [
+    "https://iris.unitn.it/bitstream/11572/232872/5/118119_2_merged_1550607614.pdf"
+   ]
+  }
+ },
+ "causal_glm|10.2307/2344614": {
+  "crossref": {
+   "doi": "10.2307/2344614",
+   "first_author": "Nelder",
+   "journal": "Journal of the Royal Statistical Society. Series A (General)",
+   "n_authors": 2,
+   "publisher": "JSTOR",
+   "title": "Generalized Linear Models",
+   "type": "journal-article",
+   "year": 1972
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "42965940",
+   "42962079",
+   "42856727"
+  ],
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "causal_msm|10.1097/00001648-200009000-00011": {
+  "crossref": {
+   "doi": "10.1097/00001648-200009000-00011",
+   "first_author": "Robins",
+   "journal": "Epidemiology",
+   "n_authors": 3,
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)",
+   "title": "Marginal Structural Models and Causal Inference in Epidemiology",
+   "type": "journal-article",
+   "year": 2000
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "10955408"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "cogbdt_app|None": {
+  "search": [
+   {
+    "doi": "10.1201/9781003610281-12",
+    "first_author": "Xia",
+    "journal": "Machine Learning for Microbiome Statistics",
+    "title": "Extreme Gradient Boosting (XGBoost)",
+    "type": "book-chapter",
+    "year": 2026
+   },
+   {
+    "doi": "10.1021/acsomega.6c07307.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "A Gradient Boosting-Based Machine Learning Model for the Prediction of the Hardness of Thermoplastic Polymers",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acsomega.6c07307.s002",
+    "first_author": null,
+    "journal": null,
+    "title": "A Gradient Boosting-Based Machine Learning Model for the Prediction of the Hardness of Thermoplastic Polymers",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acs.iecr.6c00413.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Machine Learning Pipeline for Wastewater Effluent Quality Forecasting: Gradient Boosting-Based BOD5 Prediction with Feature Importance and Seasonal Pattern Analysis",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.2139/ssrn.5888383",
+    "first_author": "Silchenko",
+    "journal": null,
+    "title": "Machine Learning Integrated Tail Risk Detection: Combining GARCH Volatility Dynamics, Extreme Value Theory, and Gradient Boosting for Crisis Prediction",
+    "type": "posted-content",
+    "year": 2026
+   }
+  ],
+  "search_picked": null
+ },
+ "cogbdt_friedman|10.1214/aos/1013203451": {
+  "crossref": {
+   "doi": "10.1214/aos/1013203451",
+   "first_author": "Friedman",
+   "journal": "The Annals of Statistics",
+   "n_authors": 1,
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Greedy function approximation: A gradient boosting machine.",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "cogbdt_xgboost|10.1145/2939672.2939785": {
+  "crossref": {
+   "doi": "10.1145/2939672.2939785",
+   "first_author": "Chen",
+   "journal": "Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining",
+   "n_authors": 2,
+   "publisher": "ACM",
+   "title": "XGBoost",
+   "type": "proceedings-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC10283085",
+   "pmid": "37350911"
+  },
+  "pdf_10.1145_2939672.2939785.pdf": {
+   "bytes": 944793,
+   "file": "10.1145_2939672.2939785.pdf",
+   "tried": [
+    "https://dl.acm.org/ft_gateway.cfm?id=2939785&type=pdf",
+    "https://arxiv.org/pdf/1603.02754"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://dl.acm.org/ft_gateway.cfm?id=2939785&type=pdf",
+    "https://arxiv.org/pdf/1603.02754"
+   ],
+   "pdf_urls": [
+    "https://dl.acm.org/ft_gateway.cfm?id=2939785&type=pdf",
+    "https://arxiv.org/pdf/1603.02754"
+   ]
+  }
+ },
+ "csc_bh|10.1111/j.2517-6161.1995.tb02031.x": {
+  "crossref": {
+   "doi": "10.1111/j.2517-6161.1995.tb02031.x",
+   "first_author": "Benjamini",
+   "journal": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "n_authors": 2,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing",
+   "type": "journal-article",
+   "year": 1995
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "csc_mannwhitney|10.1214/aoms/1177730491": {
+  "crossref": {
+   "doi": "10.1214/aoms/1177730491",
+   "first_author": "Mann",
+   "journal": "The Annals of Mathematical Statistics",
+   "n_authors": 2,
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "On a Test of Whether one of Two Random Variables is Stochastically Larger than the Other",
+   "type": "journal-article",
+   "year": 1947
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.1214_aoms_1177730491.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-18/issue-1/On-a-Test-of-Whether-one-of-Two-Random-Variables/10.1214/aoms/1177730491.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-18/issue-1/On-a-Test-of-Whether-one-of-Two-Random-Variables/10.1214/aoms/1177730491.pdf"
+   ],
+   "pdf_urls": [
+    "https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-18/issue-1/On-a-Test-of-Whether-one-of-Two-Random-Variables/10.1214/aoms/1177730491.pdf"
+   ]
+  }
+ },
+ "csn_spearman|10.2307/1412159": {
+  "crossref": {
+   "doi": "10.2307/1412159",
+   "first_author": "Spearman",
+   "journal": "The American Journal of Psychology",
+   "n_authors": 1,
+   "publisher": "University of Illinois Press",
+   "title": "The Proof and Measurement of Association between Two Things",
+   "type": "journal-article",
+   "year": 1904
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.2307_1412159.pdf": {
+   "bytes": 3264470,
+   "file": "10.2307_1412159.pdf",
+   "tried": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ],
+   "pdf_urls": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ]
+  }
+ },
+ "csp_anderson|10.1046/j.1442-9993.2001.01070.x": {
+  "crossref": {
+   "doi": "10.1111/j.1442-9993.2001.01070.pp.x",
+   "first_author": "Anderson",
+   "journal": "Austral Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "A new method for non\u2010parametric multivariate analysis of variance",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "csp_app|10.1038/s41586-019-1237-9": {
+  "crossref": {
+   "doi": "10.1038/s41586-019-1237-9",
+   "first_author": "Lloyd-Price",
+   "journal": "Nature",
+   "n_authors": 58,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6650278",
+   "pmid": "31142855"
+  },
+  "pdf_10.1038_s41586-019-1237-9.pdf": {
+   "bytes": 42639545,
+   "file": "10.1038_s41586-019-1237-9.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41586-019-1237-9.pdf",
+    "https://www.osti.gov/servlets/purl/1573018"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41586-019-1237-9.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6650278/pdf/"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41586-019-1237-9.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6650278/pdf/",
+    "https://www.osti.gov/servlets/purl/1573018"
+   ]
+  }
+ },
+ "csp_app|None": {
+  "crossref": {
+   "doi": "10.3410/f.735843225.793573435",
+   "first_author": "Ho",
+   "journal": "Faculty Opinions \u2013 Post-Publication Peer Review of the Biomedical Literature",
+   "n_authors": 2,
+   "publisher": "H1 Connect",
+   "title": "Faculty Opinions recommendation of Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases.",
+   "type": "dataset",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "search": [
+   {
+    "doi": "10.3410/f.735843225.793573435",
+    "first_author": "Ho",
+    "journal": "Faculty Opinions \u2013 Post-Publication Peer Review of the Biomedical Literature",
+    "title": "Faculty Opinions recommendation of Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases.",
+    "type": "dataset",
+    "year": 2020
+   },
+   {
+    "doi": "10.1002/ibd.20101",
+    "first_author": "Sepehri",
+    "journal": "Inflammatory Bowel Diseases",
+    "title": "Microbial diversity of inflamed and noninflamed gut biopsy tissues in inflammatory bowel disease",
+    "type": "journal-article",
+    "year": 2007
+   },
+   {
+    "doi": "10.1101/2022.07.08.499280",
+    "first_author": "Munoz",
+    "journal": null,
+    "title": "Latent Interacting Variable-Effects Modeling of Gut Microbiome Multi-Omics in Inflammatory Bowel Disease",
+    "type": "posted-content",
+    "year": 2022
+   },
+   {
+    "doi": "10.1097/00054725-199709000-00007",
+    "first_author": "Blaser",
+    "journal": "Inflammatory Bowel Diseases",
+    "title": "Microbial Causation of the Chronic Idiopathic Inflammatory Bowel Diseases",
+    "type": "journal-article",
+    "year": 1997
+   },
+   {
+    "doi": "10.1097/01.mib.0000440814.99498.57",
+    "first_author": "MacDermott",
+    "journal": "Inflammatory Bowel Diseases",
+    "title": "Lloyd Mayer, MD",
+    "type": "journal-article",
+    "year": 2014
+   }
+  ],
+  "search_picked": {
+   "doi": "10.3410/f.735843225.793573435",
+   "first_author": "Ho",
+   "journal": "Faculty Opinions \u2013 Post-Publication Peer Review of the Biomedical Literature",
+   "title": "Faculty Opinions recommendation of Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases.",
+   "type": "dataset",
+   "year": 2020
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "data_validator_qiime2|10.1038/s41587-019-0209-9": {
+  "crossref": {
+   "doi": "10.1038/s41587-019-0209-9",
+   "first_author": "Bolyen",
+   "journal": "Nature Biotechnology",
+   "n_authors": 112,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Reproducible, interactive, scalable and extensible microbiome data science using QIIME 2",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC7015180",
+   "pmid": "31341288"
+  },
+  "pdf_10.1038_s41587-019-0209-9.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://iris.unitn.it/bitstream/11572/249373/1/54865_3_merged_1562080464.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/7015180",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7015180/"
+   ],
+   "pdf_urls": [
+    "https://iris.unitn.it/bitstream/11572/249373/1/54865_3_merged_1562080464.pdf"
+   ]
+  }
+ },
+ "diablo_mixomics|10.1371/journal.pcbi.1005752": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1005752",
+   "first_author": "Rohart",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 4,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "mixOmics: An R package for \u2018omics feature selection and multiple data integration",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5687754",
+   "pmid": "29099853"
+  },
+  "pdf_10.1371_journal.pcbi.1005752.pdf": {
+   "bytes": 10002017,
+   "file": "10.1371_journal.pcbi.1005752.pdf",
+   "tried": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005752&type=printable"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005752&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/08/15/108597.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005752&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/08/15/108597.full.pdf"
+   ]
+  }
+ },
+ "diablo_paper|10.1038/s41467-019-08733-6": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "diablo_paper|10.1093/bioinformatics/bty1054": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/bty1054",
+   "first_author": "Singh",
+   "journal": "Bioinformatics",
+   "n_authors": 7,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "DIABLO: an integrative approach for identifying key molecular drivers from multi-omics assays",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC6735831",
+   "pmid": "30657866"
+  },
+  "pdf_10.1093_bioinformatics_bty1054.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6735831/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "dmi_app|10.1038/nmicrobiol.2017.4": {
+  "crossref": {
+   "doi": "10.1038/nmicrobiol.2017.4",
+   "first_author": "Halfvarson",
+   "journal": "Nature Microbiology",
+   "n_authors": 14,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Dynamics of the human gut microbiome in inflammatory bowel disease",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5319707",
+   "pmid": "28191884"
+  },
+  "pdf_10.1038_nmicrobiol.2017.4.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://escholarship.org/content/qt5479z6sr/qt5479z6sr.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5319707/",
+    "https://escholarship.org/content/qt5479z6sr/qt5479z6sr.pdf"
+   ],
+   "pdf_urls": [
+    "https://escholarship.org/content/qt5479z6sr/qt5479z6sr.pdf"
+   ]
+  }
+ },
+ "dmi_icc|10.1037/0033-2909.86.2.420": {
+  "crossref": {
+   "doi": "10.1037/0033-2909.86.2.420",
+   "first_author": "Shrout",
+   "journal": "Psychological Bulletin",
+   "n_authors": 2,
+   "publisher": "American Psychological Association (APA)",
+   "title": "Intraclass correlations: Uses in assessing rater reliability.",
+   "type": "journal-article",
+   "year": 1979
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "dysbiosis_gevers|10.1016/j.cell.2014.05.048": {
+  "crossref": {
+   "doi": "10.1016/j.cell.2014.05.048",
+   "first_author": "Lu",
+   "journal": "Cell",
+   "n_authors": 3,
+   "publisher": "Elsevier BV",
+   "title": "Autophagic Clearance of PolyQ Proteins Mediated by Ubiquitin-Atg8 Adaptors of the Conserved CUET Protein Family",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "25042851"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.cell.com/article/S0092867414008083/pdf"
+   ],
+   "pdf_urls": [
+    "https://www.cell.com/article/S0092867414008083/pdf"
+   ]
+  }
+ },
+ "dysbiosis_gevers|10.1016/j.chom.2014.02.005": {
+  "crossref": {
+   "doi": "10.1016/j.chom.2014.02.005",
+   "first_author": "Gevers",
+   "journal": "Cell Host &amp; Microbe",
+   "n_authors": 32,
+   "publisher": "Elsevier BV",
+   "title": "The Treatment-Naive Microbiome in New-Onset Crohn\u2019s Disease",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC4059512",
+   "pmid": "24629344"
+  },
+  "pdf_10.1016_j.chom.2014.02.005.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://www.cell.com/article/S1931312814000638/pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.cell.com/article/S1931312814000638/pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4059512/"
+   ],
+   "pdf_urls": [
+    "https://www.cell.com/article/S1931312814000638/pdf"
+   ]
+  }
+ },
+ "enterotype_app_costea|10.1038/s41564-017-0072-8": {
+  "crossref": {
+   "doi": "10.1038/s41564-017-0072-8",
+   "first_author": "Costea",
+   "journal": "Nature Microbiology",
+   "n_authors": 29,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Enterotypes in the landscape of gut microbial community composition",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC5832044",
+   "pmid": "29255284"
+  },
+  "pdf_10.1038_s41564-017-0072-8.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/5832044",
+    "https://europepmc.org/articles/PMC5832044"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "enterotype_app_wu|10.1126/science.1208344": {
+  "crossref": {
+   "doi": "10.1126/science.1208344",
+   "first_author": "Wu",
+   "journal": "Science",
+   "n_authors": 18,
+   "publisher": "American Association for the Advancement of Science (AAAS)",
+   "title": "Linking Long-Term Dietary Patterns with Gut Microbial Enterotypes",
+   "type": "journal-article",
+   "year": 2011
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3368382",
+   "pmid": "21885731"
+  },
+  "pdf_10.1126_science.1208344.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3368382",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3368382/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "enterotype_arumugam|10.1038/nature09944": {
+  "crossref": {
+   "doi": "10.1038/nature09944",
+   "first_author": "MetaHIT Consortium (additional members)",
+   "journal": "Nature",
+   "n_authors": 43,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Enterotypes of the human gut microbiome",
+   "type": "journal-article",
+   "year": 2011
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3728647",
+   "pmid": "21508958"
+  },
+  "pdf_10.1038_nature09944.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://hal.science/hal-03649169"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "http://europepmc.org/articles/PMC3728647",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3728647/"
+   ],
+   "pdf_urls": [
+    "https://hal.science/hal-03649169"
+   ]
+  }
+ },
+ "envfit_gower|10.1093/biomet/53.3-4.325": {
+  "crossref": {
+   "doi": "10.1093/biomet/53.3-4.325",
+   "first_author": "GOWER",
+   "journal": "Biometrika",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Some distance properties of latent root and vector methods used in multivariate analysis",
+   "type": "journal-article",
+   "year": 1966
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "gbdti_app|None": {
+  "search": [
+   {
+    "doi": "10.1007/978-981-97-1844-3_16",
+    "first_author": "Agarwal",
+    "journal": "Multi-Omics Analysis of the Human Microbiome",
+    "title": "Artificial Intelligence and Machine Learning for Analysis of Multi-omics",
+    "type": "book-chapter",
+    "year": 2024
+   },
+   {
+    "doi": "10.1007/978-3-031-36502-7_2",
+    "first_author": "El-Hassan",
+    "journal": "Machine Learning Methods for Multi-Omics Data Integration",
+    "title": "Machine Learning from Multi-omics: Applications and Data Integration",
+    "type": "book-chapter",
+    "year": 2023
+   },
+   {
+    "doi": "10.21203/rs.3.rs-1667217/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "Multi-omics reveals effects of pro- and synbiotics on gut microbiome of rainbow trout",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1186/s40793-026-00883-x",
+    "first_author": "Yoshioka",
+    "journal": "Environmental Microbiome",
+    "title": "Interpretable multi-omics machine learning reveals drought-driven shifts in plant-microbe interactions",
+    "type": "journal-article",
+    "year": 2026
+   },
+   {
+    "doi": "10.1007/978-3-031-36502-7_3",
+    "first_author": "Yagin",
+    "journal": "Machine Learning Methods for Multi-Omics Data Integration",
+    "title": "Machine Learning Approaches for Multi-omics Data Integration in Medicine",
+    "type": "book-chapter",
+    "year": 2023
+   }
+  ],
+  "search_picked": null
+ },
+ "gbdti_friedman|10.1214/07-AOAS148": {
+  "crossref": {
+   "doi": "10.1214/07-aoas148",
+   "first_author": "Friedman",
+   "journal": "The Annals of Applied Statistics",
+   "n_authors": 2,
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Predictive learning via rule ensembles",
+   "type": "journal-article",
+   "year": 2008
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.1214_07-AOAS148.pdf": {
+   "bytes": 644638,
+   "file": "10.1214_07-AOAS148.pdf",
+   "tried": [
+    "https://projecteuclid.org/journals/annals-of-applied-statistics/volume-2/issue-3/Predictive-learning-via-rule-ensembles/10.1214/07-AOAS148.pdf",
+    "https://arxiv.org/pdf/0811.1679"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://projecteuclid.org/journals/annals-of-applied-statistics/volume-2/issue-3/Predictive-learning-via-rule-ensembles/10.1214/07-AOAS148.pdf",
+    "https://arxiv.org/pdf/0811.1679"
+   ],
+   "pdf_urls": [
+    "https://projecteuclid.org/journals/annals-of-applied-statistics/volume-2/issue-3/Predictive-learning-via-rule-ensembles/10.1214/07-AOAS148.pdf",
+    "https://arxiv.org/pdf/0811.1679"
+   ]
+  }
+ },
+ "heatmap_eisen|10.1073/pnas.95.25.14863": {
+  "crossref": {
+   "doi": "10.1073/pnas.95.25.14863",
+   "first_author": "Eisen",
+   "journal": "Proceedings of the National Academy of Sciences",
+   "n_authors": 4,
+   "publisher": "National Academy of Sciences",
+   "title": "Cluster analysis and display of genome-wide expression patterns",
+   "type": "journal-article",
+   "year": 1998
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC24541",
+   "pmid": "9843981"
+  },
+  "pdf_10.1073_pnas.95.25.14863.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC24541/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "heatmap_wilkinson|None": {
+  "crossref": {
+   "doi": "10.1198/tas.2009.0033",
+   "first_author": "Wilkinson",
+   "journal": "The American Statistician",
+   "n_authors": 2,
+   "publisher": "Informa UK Limited",
+   "title": "The History of the Cluster Heat Map",
+   "type": "journal-article",
+   "year": 2009
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "search": [
+   {
+    "doi": "10.1198/tas.2009.0033",
+    "first_author": "Wilkinson",
+    "journal": "The American Statistician",
+    "title": "The History of the Cluster Heat Map",
+    "type": "journal-article",
+    "year": 2009
+   },
+   {
+    "doi": "10.2307/2683934",
+    "first_author": "Edmonston",
+    "journal": "The American Statistician",
+    "title": "MICRO-CLUSTER: Cluster Analysis Software for Microcomputers",
+    "type": "journal-article",
+    "year": 1985
+   },
+   {
+    "doi": "10.1080/00031305.1999.10474474",
+    "first_author": "Wilkinson",
+    "journal": "The American Statistician",
+    "title": "Dot Plots",
+    "type": "journal-article",
+    "year": 1999
+   },
+   {
+    "doi": "10.1080/00031305.1968.10480496",
+    "first_author": "Wilkinson",
+    "journal": "The American Statistician",
+    "title": "World Series Pools",
+    "type": "journal-article",
+    "year": 1968
+   },
+   {
+    "doi": "10.2307/2684766",
+    "first_author": "Wilkinson",
+    "journal": "The American Statistician",
+    "title": "MYSTAT: A Personal Version of SYSTAT",
+    "type": "journal-article",
+    "year": 1987
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1198/tas.2009.0033",
+   "first_author": "Wilkinson",
+   "journal": "The American Statistician",
+   "title": "The History of the Cluster Heat Map",
+   "type": "journal-article",
+   "year": 2009
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "hmdb4|10.1093/nar/gkx1089": {
+  "crossref": {
+   "doi": "10.1093/nar/gkx1089",
+   "first_author": "Wishart",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 28,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "HMDB 4.0: the human metabolome database for 2018",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5753273",
+   "pmid": "29140435"
+  },
+  "pdf_10.1093_nar_gkx1089.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/nar/article-pdf/46/D1/D608/23162277/gkx1089.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/46/D1/D608/23162277/gkx1089.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/5753273"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/46/D1/D608/23162277/gkx1089.pdf"
+   ]
+  }
+ },
+ "icc_app|None": {
+  "search": [
+   {
+    "doi": "10.2466/pr0.1995.76.1.171",
+    "first_author": "Arena",
+    "journal": "Psychological Reports",
+    "title": "Temporal Stability of Psychophysiological Stress Profiles: A Re-Analysis Using Intraclass Correlation Coefficients",
+    "type": "journal-article",
+    "year": 1995
+   },
+   {
+    "doi": "10.1007/978-3-030-43246-1_6",
+    "first_author": "Flint",
+    "journal": "Fascinating Life Sciences",
+    "title": "Variability and Stability of the Human Gut Microbiome",
+    "type": "book-chapter",
+    "year": 2020
+   },
+   {
+    "doi": "10.1007/springerreference_99081",
+    "first_author": null,
+    "journal": "SpringerReference",
+    "title": "Intraclass Correlation",
+    "type": "reference-entry",
+    "year": null
+   },
+   {
+    "doi": "10.32614/cran.package.intraclass",
+    "first_author": "Girard",
+    "journal": "CRAN: Contributed Packages",
+    "title": "intraclass: Modern Intraclass Correlation Coefficients",
+    "type": "dataset",
+    "year": 2026
+   },
+   {
+    "doi": "10.1186/s13099-026-00912-7",
+    "first_author": "Al-Jabi",
+    "journal": "Gut Pathogens",
+    "title": "Research at the human milk\u2013infant gut microbiome interface: A global bibliometric analysis of trends, knowledge structure, and temporal patterns",
+    "type": "journal-article",
+    "year": 2026
+   }
+  ],
+  "search_picked": null
+ },
+ "icc_paper|10.1037/0033-2909.86.2.420": {
+  "crossref": {
+   "doi": "10.1037/0033-2909.86.2.420",
+   "first_author": "Shrout",
+   "journal": "Psychological Bulletin",
+   "n_authors": 2,
+   "publisher": "American Psychological Association (APA)",
+   "title": "Intraclass correlations: Uses in assessing rater reliability.",
+   "type": "journal-article",
+   "year": 1979
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "imputation_app|10.1038/s41598-017-19120-0": {
+  "crossref": {
+   "doi": "10.1038/s41598-017-19120-0",
+   "first_author": "Wei",
+   "journal": "Scientific Reports",
+   "n_authors": 7,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Missing Value Imputation Approach for Mass Spectrometry-based Metabolomics Data",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5766532",
+   "pmid": "29330539"
+  },
+  "pdf_10.1038_s41598-017-19120-0.pdf": {
+   "bytes": 1560653,
+   "file": "10.1038_s41598-017-19120-0.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41598-017-19120-0.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41598-017-19120-0.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/08/17/171967.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41598-017-19120-0.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/08/17/171967.full.pdf"
+   ]
+  }
+ },
+ "imputation_app|10.3390/metabo8010009": {
+  "crossref": {
+   "doi": "10.3390/metabo8010009",
+   "first_author": "Qiu",
+   "journal": "Metabolites",
+   "n_authors": 6,
+   "publisher": "MDPI AG",
+   "title": "Enhanced Isotopic Ratio Outlier Analysis (IROA) Peak Detection and Identification with Ultra-High Resolution GC-Orbitrap/MS: Potential Application for Investigation of Model Organism Metabolomes",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5875999",
+   "pmid": "29346327"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.mdpi.com/2218-1989/8/1/9/pdf?version=1516946656",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/5875999"
+   ],
+   "pdf_urls": [
+    "https://www.mdpi.com/2218-1989/8/1/9/pdf?version=1516946656"
+   ]
+  }
+ },
+ "imputation_knn|10.1093/bioinformatics/17.6.520": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/17.6.520",
+   "first_author": "Troyanskaya",
+   "journal": "Bioinformatics",
+   "n_authors": 8,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Missing value estimation methods for DNA microarrays",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "11395428"
+  },
+  "pdf_10.1093_bioinformatics_17.6.520.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/bioinformatics/article-pdf/17/6/520/48837104/bioinformatics_17_6_520.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/bioinformatics/article-pdf/17/6/520/48837104/bioinformatics_17_6_520.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/bioinformatics/article-pdf/17/6/520/48837104/bioinformatics_17_6_520.pdf"
+   ]
+  }
+ },
+ "imputation_qrilc|10.1021/acs.jproteome.5b00981": {
+  "crossref": {
+   "doi": "10.1021/acs.jproteome.5b00981",
+   "first_author": "Lazar",
+   "journal": "Journal of Proteome Research",
+   "n_authors": 5,
+   "publisher": "American Chemical Society (ACS)",
+   "title": "Accounting for\nthe Multiple Natures of Missing Values\nin Label-Free Quantitative Proteomics Data Sets to Compare Imputation\nStrategies",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "26906401"
+  },
+  "pdf_10.1021_acs.jproteome.5b00981.pdf": {
+   "bytes": 2058950,
+   "file": "10.1021_acs.jproteome.5b00981.pdf",
+   "tried": [
+    "https://www.repository.cam.ac.uk/bitstreams/1fec51eb-c9c2-47cd-9fce-620e3434719e/download",
+    "https://zenodo.org/record/802973/files/article.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1021/acs.jproteome.5b00981",
+    "https://www.repository.cam.ac.uk/bitstreams/1fec51eb-c9c2-47cd-9fce-620e3434719e/download"
+   ],
+   "pdf_urls": [
+    "https://www.repository.cam.ac.uk/bitstreams/1fec51eb-c9c2-47cd-9fce-620e3434719e/download",
+    "https://zenodo.org/record/802973/files/article.pdf"
+   ]
+  }
+ },
+ "kegg_2000|10.1093/nar/28.1.27": {
+  "crossref": {
+   "doi": "10.1093/nar/28.1.27",
+   "first_author": "Kanehisa",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "KEGG: Kyoto Encyclopedia of Genes and Genomes",
+   "type": "journal-article",
+   "year": 2000
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC102409",
+   "pmid": "10592173"
+  },
+  "pdf_10.1093_nar_28.1.27.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/nar/article-pdf/28/1/27/9895154/280027.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/28/1/27/9895154/280027.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/102409"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/28/1/27/9895154/280027.pdf"
+   ]
+  }
+ },
+ "kegg_2019|10.1093/nar/gky962": {
+  "crossref": {
+   "doi": "10.1093/nar/gky962",
+   "first_author": "Kanehisa",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 5,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "New approach for understanding genome variations in KEGG",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6324070",
+   "pmid": "30321428"
+  },
+  "pdf_10.1093_nar_gky962.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/nar/article-pdf/47/D1/D590/27436321/gky962.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/47/D1/D590/27436321/gky962.pdf",
+    "https://europepmc.org/articles/PMC6324070"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/47/D1/D590/27436321/gky962.pdf"
+   ]
+  }
+ },
+ "maaslin3_software|10.1038/s41592-025-02923-9": {
+  "crossref": {
+   "doi": "10.1038/s41592-025-02923-9",
+   "first_author": "Nickols",
+   "journal": "Nature Methods",
+   "n_authors": 9,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "MaAsLin 3: refining and extending generalized multivariable linear models for meta-omic association discovery",
+   "type": "journal-article",
+   "year": 2026
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC12982127",
+   "pmid": "41540124"
+  },
+  "pdf_10.1038_s41592-025-02923-9.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1038/s41592-025-02923-9",
+    "https://www.biorxiv.org/content/biorxiv/early/2024/12/14/2024.12.13.628459.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2024/12/14/2024.12.13.628459.full.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11661281/pdf/"
+   ]
+  }
+ },
+ "maaslin3_software|None": {
+  "search": [
+   {
+    "doi": "10.7717/peerj.12067/fig-4",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 4: Heatmap depicting the differential abundance of microbial taxa among the samples.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1101/2021.11.02.466987",
+    "first_author": "Wang",
+    "journal": null,
+    "title": "Multi-scale Adaptive Differential Abundance Analysis in Microbial Compositional Data",
+    "type": "posted-content",
+    "year": 2021
+   },
+   {
+    "doi": "10.7717/peerj.21829/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Differential abundance of microbial genera among colorectal cancer (CRC) patients based on spicy food consumption.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.32614/cran.package.locom2",
+    "first_author": "Hu",
+    "journal": "CRAN: Contributed Packages",
+    "title": "LOCOM2: A Logistic Regression Model for Testing Microbial Differential Abundance",
+    "type": "dataset",
+    "year": 2026
+   },
+   {
+    "doi": "10.7717/peerj.21829/supp-1",
+    "first_author": null,
+    "journal": null,
+    "title": "Supplemental Information 1: Differential abundance of microbial genera among colorectal cancer (CRC) patients based on processed chicken consumption",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "maaslin_bh_app|10.1038/s41564-018-0306-4": {
+  "crossref": {
+   "doi": "10.1038/s41564-018-0306-4",
+   "first_author": "Franzosa",
+   "journal": "Nature Microbiology",
+   "n_authors": 27,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Gut microbiome structure and metabolic activity in inflammatory bowel disease",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6342642",
+   "pmid": "30531976"
+  },
+  "pdf_10.1038_s41564-018-0306-4.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342642/pdf/nihms-1510763.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/6342642"
+   ],
+   "pdf_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342642/pdf/nihms-1510763.pdf"
+   ]
+  }
+ },
+ "maaslin_bh_app|10.1038/s41564-018-0330-4": {
+  "crossref": {
+   "doi": "10.1038/s41564-018-0330-4",
+   "first_author": "Saint",
+   "journal": "Nature Microbiology",
+   "n_authors": 9,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Single-cell imaging and RNA sequencing reveal patterns of gene expression heterogeneity during fission yeast growth and adaptation",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "30718845"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/23/306795.full.pdf",
+    "https://discovery.ucl.ac.uk/id/eprint/10068059/"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/23/306795.full.pdf"
+   ]
+  }
+ },
+ "maaslin_bh_app|None": {
+  "search": [
+   {
+    "doi": "10.21203/rs.3.rs-6025483/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "Gut microbiome \u201csuccinotype\u201d is linked to inflammatory bowel disease",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.18699/bgrs/sb-2020-270",
+    "first_author": null,
+    "journal": "Bioinformatics of Genome Regulation and Structure/ Systems Biology",
+    "title": "Gut microbiome and inflammatory bowel disease (IBD) \u2013  is there a link?",
+    "type": "proceedings-article",
+    "year": 2020
+   },
+   {
+    "doi": "10.1007/978-3-030-28703-0_16",
+    "first_author": "Lavelle",
+    "journal": "Molecular Genetics of Inflammatory Bowel Disease",
+    "title": "The Gut Microbiome in Inflammatory Bowel Disease",
+    "type": "book-chapter",
+    "year": 2019
+   },
+   {
+    "doi": "10.21203/rs.3.rs-4901841/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "A vicious cycle of gut inflammation and microbiome imbalance in inflammatory bowel disease",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acsnano.3c11496.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Metabolic Nanoregulator Remodels Gut Microenvironment for Treatment of Inflammatory Bowel Disease",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "maaslin_bh|10.1111/j.2517-6161.1995.tb02031.x": {
+  "crossref": {
+   "doi": "10.1111/j.2517-6161.1995.tb02031.x",
+   "first_author": "Benjamini",
+   "journal": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "n_authors": 2,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing",
+   "type": "journal-article",
+   "year": 1995
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "maaslin_lmm_app|10.1371/journal.pcbi.1009442": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1009442",
+   "first_author": "Mallick",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 20,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Multivariable association discovery in population-scale meta-omics studies",
+   "type": "journal-article",
+   "year": 2021
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC8714082",
+   "pmid": "34784344"
+  },
+  "pdf_10.1371_journal.pcbi.1009442.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1371/journal.pcbi.1009442",
+    "https://www.biorxiv.org/content/biorxiv/early/2021/01/20/2021.01.20.427420.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2021/01/20/2021.01.20.427420.full.pdf"
+   ]
+  }
+ },
+ "maaslin_lmm|10.2307/2529876": {
+  "crossref": {
+   "doi": "10.2307/2529876",
+   "first_author": "Laird",
+   "journal": "Biometrics",
+   "n_authors": 2,
+   "publisher": "JSTOR",
+   "title": "Random-Effects Models for Longitudinal Data",
+   "type": "journal-article",
+   "year": 1982
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "7168798"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "mantel_app|10.1186/s40168-023-01737-1": {
+  "crossref": {
+   "doi": "10.1186/s40168-023-01737-1",
+   "first_author": "Shtossel",
+   "journal": "Microbiome",
+   "n_authors": 5,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Gut microbiome-metabolome interactions predict host condition",
+   "type": "journal-article",
+   "year": 2024
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC10858481",
+   "pmid": "38336867"
+  },
+  "pdf_10.1186_s40168-023-01737-1.pdf": {
+   "bytes": 3258345,
+   "file": "10.1186_s40168-023-01737-1.pdf",
+   "tried": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/s40168-023-01737-1",
+    "https://www.researchsquare.com/article/rs-2352852/latest.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/s40168-023-01737-1",
+    "https://www.researchsquare.com/article/rs-2352852/latest.pdf"
+   ],
+   "pdf_urls": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/s40168-023-01737-1",
+    "https://www.researchsquare.com/article/rs-2352852/latest.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10858481/pdf/40168_2023_Article_1737.pdf"
+   ]
+  }
+ },
+ "mantel_app|None": {
+  "search": [
+   {
+    "doi": "10.7717/peerj.4702/table-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Table 3: Triangular distance matrices (used for computation of Mantel test with 1,000 permutations) among\n                      <i>U. cordatus</i>\n                      sample localities.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1111/1755-0998.13898",
+    "first_author": "Quilodr\u00e1n",
+    "journal": "Molecular Ecology Resources",
+    "title": "Benchmarking the Mantel test and derived methods for testing association between distance matrices",
+    "type": "journal-article",
+    "year": 2023
+   },
+   {
+    "doi": "10.7717/peerj.8825/table-2",
+    "first_author": null,
+    "journal": null,
+    "title": "Table 2: Partial Mantel tests results comparing the floristic distance matrix (Sorensen index) with the other distance matrices calculated.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.17412/fig-7",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 7: Mantel test of functions against geographic distance.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.8038/supp-7",
+    "first_author": null,
+    "journal": null,
+    "title": "Table S5: Genetic distance matrix and geo-environmental distance matrixes used for Mantel test",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "mantel_paper|None": {
+  "crossref": {
+   "doi": "10.1158/0008-5472.can-16-0883",
+   "first_author": "Wynn",
+   "journal": "Cancer Research",
+   "n_authors": 3,
+   "publisher": "American Association for Cancer Research (AACR)",
+   "title": "The Impact of Nathan Mantel's \u201cThe Detection of Disease Clustering and a Generalized Regression Approach\u201d",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "27197259"
+  },
+  "search": [
+   {
+    "doi": "10.1158/0008-5472.can-16-0883",
+    "first_author": "Wynn",
+    "journal": "Cancer Research",
+    "title": "The Impact of Nathan Mantel's \u201cThe Detection of Disease Clustering and a Generalized Regression Approach\u201d",
+    "type": "journal-article",
+    "year": 2016
+   },
+   {
+    "doi": "10.1016/s0140-6736(67)91573-5",
+    "first_author": "Mantel",
+    "journal": "The Lancet",
+    "title": "LEUK\u00c6MIA CLUSTERING IN THE LIVERPOOL AREA ?",
+    "type": "journal-article",
+    "year": 1967
+   },
+   {
+    "doi": "10.1007/978-3-642-45598-8_13",
+    "first_author": "Chen",
+    "journal": "Lecture Notes in Medical Informatics",
+    "title": "Confirmation of Disease Monitoring Results and Disease Clustering",
+    "type": "book-chapter",
+    "year": 1985
+   },
+   {
+    "doi": "10.1093/oxfordjournals.aje.a120725",
+    "first_author": "STARK",
+    "journal": "American Journal of Epidemiology",
+    "title": "LACK OF SEASONAL- OR TEMPORAL-SPATIAL CLUSTERING OF DOWN'S SYNDROME BIRTHS IN MICHIGAN",
+    "type": "journal-article",
+    "year": 1967
+   },
+   {
+    "doi": "10.1177/104438946704800212",
+    "first_author": "Ellerbroek",
+    "journal": "Social Casework",
+    "title": "Book Review: The Psychogenic Theory of Disease: A New Approach to Cancer Research",
+    "type": "journal-article",
+    "year": 1967
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1158/0008-5472.can-16-0883",
+   "first_author": "Wynn",
+   "journal": "Cancer Research",
+   "title": "The Impact of Nathan Mantel's \u201cThe Detection of Disease Clustering and a Generalized Regression Approach\u201d",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "mediation_app|10.1016/j.jff.2026.107287": {
+  "crossref": {
+   "doi": "10.1016/j.jff.2026.107287",
+   "first_author": "Zhang",
+   "journal": "Journal of Functional Foods",
+   "n_authors": 4,
+   "publisher": "Elsevier BV",
+   "title": "Gut microbiota-derived tryptophan metabolites mediate the interplay between dietary bioactive ingredients and host health",
+   "type": "journal-article",
+   "year": 2026
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "no_candidates",
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1016/j.jff.2026.107287"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "mediation_app|None": {
+  "search": [
+   {
+    "doi": "10.3390/biomedicines13030639",
+    "first_author": "Wei",
+    "journal": "Biomedicines",
+    "title": "Evidence for Genetic Causal Association Between the Gut Microbiome, Derived Metabolites, and Age-Related Macular Degeneration: A Mediation Mendelian Randomization Analysis",
+    "type": "journal-article",
+    "year": 2025
+   },
+   {
+    "doi": "10.1097/md.0000000000046936",
+    "first_author": "Wang",
+    "journal": "Medicine",
+    "title": "Effect of gut microbiome and blood metabolites on colorectal cancer: A bidirectional Mendelian randomization and mediation analysis based on STROBE-MR guidelines",
+    "type": "journal-article",
+    "year": 2026
+   },
+   {
+    "doi": "10.2139/ssrn.5207821",
+    "first_author": "Su",
+    "journal": null,
+    "title": "Effect of the Emotional Disorders, Gut Microbiome, Blood Metabolites, Circulating Immune Cells, and Inflammatory Proteins on Knee Osteoarthritis: A Bidirectional Two-Sample Mendelian Randomization Study and Mediation Analysis",
+    "type": "posted-content",
+    "year": 2025
+   },
+   {
+    "doi": "10.21203/rs.3.rs-2818810/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "Gut microbiome\u2013derived metabolites support early neural development in zebrafish",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1016/b978-0-323-91313-3.00008-8",
+    "first_author": "Sangokunle",
+    "journal": "Human-Gut Microbiome",
+    "title": "Gut microbiome-derived metabolites in host health and diseases",
+    "type": "book-chapter",
+    "year": 2022
+   }
+  ],
+  "search_picked": null
+ },
+ "mediation_baron|10.1037/0022-3514.51.6.1173": {
+  "crossref": {
+   "doi": "10.1037/0022-3514.51.6.1173",
+   "first_author": "Baron",
+   "journal": "Journal of Personality and Social Psychology",
+   "n_authors": 2,
+   "publisher": "American Psychological Association (APA)",
+   "title": "The moderator\u2013mediator variable distinction in social psychological research: Conceptual, strategic, and statistical considerations.",
+   "type": "journal-article",
+   "year": 1986
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "mediation_preacher|10.3758/BRM.40.3.879": {
+  "crossref": {
+   "doi": "10.3758/brm.40.3.879",
+   "first_author": "Preacher",
+   "journal": "Behavior Research Methods",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Asymptotic and resampling strategies for assessing and comparing indirect effects in multiple mediator models",
+   "type": "journal-article",
+   "year": 2008
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "18697684"
+  },
+  "pdf_10.3758_BRM.40.3.879.pdf": {
+   "bytes": 191881,
+   "file": "10.3758_BRM.40.3.879.pdf",
+   "tried": [
+    "https://link.springer.com/content/pdf/10.3758/BRM.40.3.879.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://link.springer.com/content/pdf/10.3758/BRM.40.3.879.pdf"
+   ],
+   "pdf_urls": [
+    "https://link.springer.com/content/pdf/10.3758/BRM.40.3.879.pdf"
+   ]
+  }
+ },
+ "mefisto_paper|10.1038/s41592-021-01343-9": {
+  "crossref": {
+   "doi": "10.1038/s41592-021-01343-9",
+   "first_author": "Velten",
+   "journal": "Nature Methods",
+   "n_authors": 8,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Identifying temporal and spatial patterns of variation from multimodal data using MEFISTO",
+   "type": "journal-article",
+   "year": 2022
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC8828471",
+   "pmid": "35027765"
+  },
+  "pdf_10.1038_s41592-021-01343-9.pdf": {
+   "bytes": 17473946,
+   "file": "10.1038_s41592-021-01343-9.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41592-021-01343-9.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41592-021-01343-9.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/11/05/2020.11.03.366674.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41592-021-01343-9.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/11/05/2020.11.03.366674.full.pdf"
+   ]
+  }
+ },
+ "mefisto_paper|None": {
+  "crossref": {
+   "doi": "10.1101/2020.11.03.366674",
+   "first_author": "Velten",
+   "journal": null,
+   "n_authors": 5,
+   "publisher": "openRxiv",
+   "title": "Identifying temporal and spatial patterns of variation from multi-modal data using MEFISTO",
+   "type": "posted-content",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": null
+  },
+  "esearch": null,
+  "search": [
+   {
+    "doi": "10.14293/gof.23.30",
+    "first_author": "Pasias",
+    "journal": "Challenges and considerations of designing multi-modal data workflows for trainable omics models",
+    "title": "Challenges and considerations of designing multi-modal data workflows for trainable omics models",
+    "type": "proceedings-article",
+    "year": 2023
+   },
+   {
+    "doi": "10.1101/2020.11.03.366674",
+    "first_author": "Velten",
+    "journal": null,
+    "title": "Identifying temporal and spatial patterns of variation from multi-modal data using MEFISTO",
+    "type": "posted-content",
+    "year": 2020
+   },
+   {
+    "doi": "10.1038/s41597-025-06495-3",
+    "first_author": "Yadav",
+    "journal": "Scientific Data",
+    "title": "A Multi-Modal, Multi-Temporal, Multi-Resolution Benchmark Dataset for Building Height Estimation",
+    "type": "journal-article",
+    "year": 2025
+   },
+   {
+    "doi": "10.7490/f1000research.1119897.1",
+    "first_author": "Yang",
+    "journal": null,
+    "title": "scCross: Single-cell multi-omics data integration and cross-modal generation",
+    "type": "posted-content",
+    "year": 2024
+   },
+   {
+    "doi": "10.64898/2026.10.12.758631",
+    "first_author": "Krikun",
+    "journal": null,
+    "title": "Latent-Factor Stability Is Not Sufficient: Evaluating SABLE-MO in Simulated and Cancer Multi-Omics Data",
+    "type": "posted-content",
+    "year": 2026
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1101/2020.11.03.366674",
+   "first_author": "Velten",
+   "journal": null,
+   "title": "Identifying temporal and spatial patterns of variation from multi-modal data using MEFISTO",
+   "type": "posted-content",
+   "year": 2020
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41592-021-01343-9.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/11/05/2020.11.03.366674.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41592-021-01343-9.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2020/11/05/2020.11.03.366674.full.pdf"
+   ]
+  }
+ },
+ "meta_marker_metaboanalyst|10.1093/nar/gkp356": {
+  "crossref": {
+   "doi": "10.1093/nar/gkp356",
+   "first_author": "Xia",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 4,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "MetaboAnalyst: a web server for metabolomic data analysis and interpretation",
+   "type": "journal-article",
+   "year": 2009
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2703878",
+   "pmid": "19429898"
+  },
+  "pdf_10.1093_nar_gkp356.pdf": {
+   "bytes": 2826427,
+   "file": "10.1093_nar_gkp356.pdf",
+   "tried": [
+    "https://nrc-publications.canada.ca/eng/view/ft/?id=d067627b-c2ae-4e12-b1fd-48f6bd713067",
+    "https://mcgill.scholaris.ca/bitstreams/6fb323b4-f458-4b4d-8d77-fdab76c78385/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1093/nar/gkp356",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2703878/"
+   ],
+   "pdf_urls": [
+    "https://nrc-publications.canada.ca/eng/view/ft/?id=d067627b-c2ae-4e12-b1fd-48f6bd713067",
+    "https://mcgill.scholaris.ca/bitstreams/6fb323b4-f458-4b4d-8d77-fdab76c78385/download",
+    "https://mcgill.scholaris.ca/bitstreams/8d9b4e32-20a4-4531-b1f7-b278650c0c5b/download",
+    "https://mcgill.scholaris.ca/bitstreams/8c53134d-b82b-4d13-a713-027c6147e909/download"
+   ]
+  }
+ },
+ "meta_marker_welch|10.1093/biomet/34.1-2.28": {
+  "crossref": {
+   "doi": "10.1093/biomet/34.1-2.28",
+   "first_author": "WELCH",
+   "journal": "Biometrika",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "THE GENERALIZATION OF \u2018STUDENT'S\u2019 PROBLEM WHEN SEVERAL DIFFERENT POPULATION VARLANCES ARE INVOLVED",
+   "type": "journal-article",
+   "year": 1947
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "20287819"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "metalpha_app|None": {
+  "search": [
+   {
+    "doi": "10.7717/peerj.13574/fig-5",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 5: Alpha diversity results measured as species richness and Shannon diversity.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.16390/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Richness (A) and Shannon diversity (B) of lakes.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.5661/table-1",
+    "first_author": null,
+    "journal": null,
+    "title": "Table 1: Soil effects on OTU richness and Shannon diversity.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.9122/fig-1",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 1: Chao1 richness indices (A) and Shannon diversity indices (B).",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.21920/supp-9",
+    "first_author": null,
+    "journal": null,
+    "title": "Table S2: Good\u2019s coverage, OTU richness, and alpha diversity indices (Chao1 richness and Shannon diversity) of sample microbiota at (A) phylum and (B) genus levels.",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "metalpha_hill|10.2307/1934351": {
+  "crossref": {
+   "doi": "10.2307/1934351",
+   "first_author": "Boyer",
+   "journal": "Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "Air Temperature, Heat Sums, and Pollen Shedding Phenology of Longleaf Pine",
+   "type": "journal-article",
+   "year": 1973
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "metalpha_hill|10.2307/1934352": {
+  "crossref": {
+   "doi": "10.2307/1934352",
+   "first_author": "Hill",
+   "journal": "Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "Diversity and Evenness: A Unifying Notation and Its Consequences",
+   "type": "journal-article",
+   "year": 1973
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "metalpha_pielou|10.1016/0022-5193(66)90013-0": {
+  "crossref": {
+   "doi": "10.1016/0022-5193(66)90013-0",
+   "first_author": "Pielou",
+   "journal": "Journal of Theoretical Biology",
+   "n_authors": 1,
+   "publisher": "Elsevier BV",
+   "title": "The measurement of diversity in different types of biological collections",
+   "type": "journal-article",
+   "year": 1966
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "metpca_rpca_app|10.1128/msystems.00930-26": {
+  "crossref": {
+   "doi": "10.1128/msystems.00930-26",
+   "first_author": "Schloss",
+   "journal": "mSystems",
+   "n_authors": 1,
+   "publisher": "American Society for Microbiology",
+   "title": "Rarefaction is better than robust Aitchison PCA and other compositional data analysis methods at controlling for uneven sequencing effort",
+   "type": "journal-article",
+   "year": 2026
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC13712867",
+   "pmid": "42813815"
+  },
+  "pdf_10.1128_msystems.00930-26.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1128/msystems.00930-26",
+    "https://www.biorxiv.org/content/biorxiv/early/2026/01/06/2026.01.06.697977.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2026/01/06/2026.01.06.697977.full.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13712867/pdf/msystems.00930-26.pdf"
+   ]
+  }
+ },
+ "metpca_rpca_app|None": {
+  "search": [
+   {
+    "doi": "10.1002/9781119639398.ch4",
+    "first_author": null,
+    "journal": "Data Analysis and Chemometrics for Metabolomics",
+    "title": "Principal Component Analysis",
+    "type": "other",
+    "year": 2024
+   },
+   {
+    "doi": "10.7717/peerj.9878/table-2",
+    "first_author": null,
+    "journal": null,
+    "title": "Table 2: Results from robust principal component analysis (PCA).",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.5772/38267",
+    "first_author": "Guyon",
+    "journal": "Principal Component Analysis",
+    "title": "Robust Principal Component Analysis for Background Subtraction: Systematic Evaluation and Comparative Analysis",
+    "type": "book-chapter",
+    "year": 2012
+   },
+   {
+    "doi": "10.14264/308955",
+    "first_author": null,
+    "journal": null,
+    "title": "Robust discriminative principal component analysis for face recognition",
+    "type": "dissertation",
+    "year": null
+   },
+   {
+    "doi": "10.36227/techrxiv.21743840",
+    "first_author": "Mohammadpour Salut",
+    "journal": null,
+    "title": "Randomized Tensor Robust Principal Component Analysis",
+    "type": "posted-content",
+    "year": 2022
+   }
+  ],
+  "search_picked": null
+ },
+ "metpca_rpca|10.1145/1970392.1970395": {
+  "crossref": {
+   "doi": "10.1145/1970392.1970395",
+   "first_author": "Cand\u00e8s",
+   "journal": "Journal of the ACM",
+   "n_authors": 4,
+   "publisher": "Association for Computing Machinery (ACM)",
+   "title": "Robust principal component analysis?",
+   "type": "journal-article",
+   "year": 2011
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "42839439",
+   "41160736",
+   "40770074"
+  ],
+  "pdf_10.1145_1970392.1970395.pdf": {
+   "bytes": 1097374,
+   "file": "10.1145_1970392.1970395.pdf",
+   "tried": [
+    "https://arxiv.org/pdf/0912.3599"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://arxiv.org/pdf/0912.3599"
+   ],
+   "pdf_urls": [
+    "https://arxiv.org/pdf/0912.3599"
+   ]
+  }
+ },
+ "metpca_wold|10.1016/0169-7439(87)80084-9": {
+  "crossref": {
+   "doi": "10.1016/0169-7439(87)80084-9",
+   "first_author": "Wold",
+   "journal": "Chemometrics and Intelligent Laboratory Systems",
+   "n_authors": 3,
+   "publisher": "Elsevier BV",
+   "title": "Principal component analysis",
+   "type": "journal-article",
+   "year": 1987
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "43117645",
+   "43110909",
+   "43107622"
+  ],
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "mimosa2|10.1093/bioinformatics/btac003": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/btac003",
+   "first_author": "Noecker",
+   "journal": "Bioinformatics",
+   "n_authors": 4,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "MIMOSA2: a metabolic network-based tool for inferring mechanism-supported relationships in microbiome-metabolome data",
+   "type": "journal-article",
+   "year": 2022
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC8896604",
+   "pmid": "34999748"
+  },
+  "pdf_10.1093_bioinformatics_btac003.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/bioinformatics/article-pdf/38/6/1615/49008996/btac003.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/bioinformatics/article-pdf/38/6/1615/49008996/btac003.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2021/09/14/2021.09.14.459910.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/bioinformatics/article-pdf/38/6/1615/49008996/btac003.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2021/09/14/2021.09.14.459910.full.pdf"
+   ]
+  }
+ },
+ "mimosa2|10.1371/journal.pcbi.1009783": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1009783",
+   "first_author": "Szulc",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 4,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "fingeRNAt\u2014A novel tool for high-throughput analysis of nucleic acid-ligand interactions",
+   "type": "journal-article",
+   "year": 2022
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC9197077",
+   "pmid": "35653385"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1009783&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2021/12/24/2021.12.23.474073.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1009783&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2021/12/24/2021.12.23.474073.full.pdf"
+   ]
+  }
+ },
+ "mimosa2|None": {
+  "search": [
+   {
+    "doi": "10.1016/j.ymben.2006.09.001",
+    "first_author": "Antoniewicz",
+    "journal": "Metabolic Engineering",
+    "title": "Elementary metabolite units (EMU): A novel framework for modeling isotopic distributions",
+    "type": "journal-article",
+    "year": 2007
+   },
+   {
+    "doi": "10.32614/cran.package.mminp",
+    "first_author": "Tang",
+    "journal": "CRAN: Contributed Packages",
+    "title": "MMINP: Microbe-Metabolite Interactions-Based Metabolic Profiles Predictor",
+    "type": "dataset",
+    "year": 2022
+   },
+   {
+    "doi": "10.7717/peerj.14647/fig-5",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 5: Relationships among the transcriptomic profiles, microbial community structure, and metabolic profiles by Procrustes analysis and Mantel test.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acs.est.1c01076.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Characterization of the Metabolic Pathways of 4Chlorobiphenyl (PCB3) in HepG2 Cells Using the Metabolite Profiles of Its Hydroxylated Metabolites",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acs.jafc.2c05776.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Ellagitannins-Derived Intestinal Microbial Metabolite Urolithin A Ameliorates Fructose-Driven Hepatosteatosis by Suppressing Hepatic Lipid Metabolic Reprogramming and Inducing Lipophagy",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "mm_app|10.1186/2049-2618-2-15": {
+  "crossref": {
+   "doi": "10.1186/2049-2618-2-15",
+   "first_author": "Fernandes",
+   "journal": "Microbiome",
+   "n_authors": 6,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Unifying the analysis of high-throughput sequencing datasets: characterizing RNA-seq, 16S rRNA gene sequencing and selective growth experiments by compositional data analysis",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4030730",
+   "pmid": "24910773"
+  },
+  "pdf_10.1186_2049-2618-2-15.pdf": {
+   "bytes": 1798663,
+   "file": "10.1186_2049-2618-2-15.pdf",
+   "tried": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://uwo.scholaris.ca/bitstreams/2c62cd4f-1b4a-4d48-b971-58c80f67274d/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/4030730"
+   ],
+   "pdf_urls": [
+    "https://microbiomejournal.biomedcentral.com/counter/pdf/10.1186/2049-2618-2-15",
+    "https://uwo.scholaris.ca/bitstreams/2c62cd4f-1b4a-4d48-b971-58c80f67274d/download"
+   ]
+  }
+ },
+ "mm_wilcoxon|10.2307/3001946": {
+  "crossref": {
+   "doi": "10.2307/3001946",
+   "first_author": "Wilcoxon",
+   "journal": "Biometrics",
+   "n_authors": 1,
+   "publisher": "JSTOR",
+   "title": "Probability Tables for Individual Comparisons by Ranking Methods",
+   "type": "journal-article",
+   "year": 1947
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "18903631"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "mmvec_paper|10.1038/s41592-019-0616-3": {
+  "crossref": {
+   "doi": "10.1038/s41592-019-0616-3",
+   "first_author": "Morton",
+   "journal": "Nature Methods",
+   "n_authors": 17,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Learning representations of microbe\u2013metabolite interactions",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6884698",
+   "pmid": "31686038"
+  },
+  "pdf_10.1038_s41592-019-0616-3.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://escholarship.org/content/qt3wd3p1tm/qt3wd3p1tm.pdf",
+    "https://www.osti.gov/servlets/purl/1582030"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6884698/",
+    "https://escholarship.org/content/qt3wd3p1tm/qt3wd3p1tm.pdf"
+   ],
+   "pdf_urls": [
+    "https://escholarship.org/content/qt3wd3p1tm/qt3wd3p1tm.pdf",
+    "https://www.osti.gov/servlets/purl/1582030"
+   ]
+  }
+ },
+ "mmvec_paper|10.1038/s41592-019-0636-4": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "mofa1|10.15252/msb.20178124": {
+  "crossref": {
+   "doi": "10.15252/msb.20178124",
+   "first_author": "Argelaguet",
+   "journal": "Molecular Systems Biology",
+   "n_authors": 9,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Multi\u2010Omics Factor Analysis\u2014a framework for unsupervised integration of multi\u2010omics data sets",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6010767",
+   "pmid": "29925568"
+  },
+  "pdf_10.15252_msb.20178124.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.15252/msb.20178124"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.15252/msb.20178124",
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/11/217554.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.15252/msb.20178124",
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/11/217554.full.pdf"
+   ]
+  }
+ },
+ "mofa1|10.15252/msb.20178144": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "mofa2|None": {
+  "crossref": {
+   "doi": "10.1186/s13059-020-02015-1",
+   "first_author": "Argelaguet",
+   "journal": "Genome Biology",
+   "n_authors": 7,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "MOFA+: a statistical framework for comprehensive integration of multi-modal single-cell data",
+   "type": "journal-article",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC7212577",
+   "pmid": "32393329"
+  },
+  "pdf_10.1186_s13059-020-02015-1.pdf": {
+   "bytes": 8912650,
+   "file": "10.1186_s13059-020-02015-1.pdf",
+   "tried": [
+    "https://genomebiology.biomedcentral.com/track/pdf/10.1186/s13059-020-02015-1"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.1186/s13059-020-02015-1",
+    "first_author": "Argelaguet",
+    "journal": "Genome Biology",
+    "title": "MOFA+: a statistical framework for comprehensive integration of multi-modal single-cell data",
+    "type": "journal-article",
+    "year": 2020
+   },
+   {
+    "doi": "10.1101/837104",
+    "first_author": "Argelaguet",
+    "journal": null,
+    "title": "MOFA+: a probabilistic framework for comprehensive integration of structured single-cell data",
+    "type": "posted-content",
+    "year": 2019
+   },
+   {
+    "doi": "10.1101/2023.05.15.540808",
+    "first_author": "Xu",
+    "journal": null,
+    "title": "MASIv2 enables standardization and integration of multi-modal single-cell and spatial omics data with one general framework",
+    "type": "posted-content",
+    "year": 2023
+   },
+   {
+    "doi": "10.7490/f1000research.1119897.1",
+    "first_author": "Yang",
+    "journal": null,
+    "title": "scCross: Single-cell multi-omics data integration and cross-modal generation",
+    "type": "posted-content",
+    "year": 2024
+   },
+   {
+    "doi": "10.64898/2026.03.26.714573",
+    "first_author": "Bhattaram",
+    "journal": null,
+    "title": "scSAGA: Single-cell Sampled Gromov Wasserstein Alignment for Scalable and Memory-efficient Integration of Multi-modal Single Cell Data",
+    "type": "posted-content",
+    "year": 2026
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1186/s13059-020-02015-1",
+   "first_author": "Argelaguet",
+   "journal": "Genome Biology",
+   "title": "MOFA+: a statistical framework for comprehensive integration of multi-modal single-cell data",
+   "type": "journal-article",
+   "year": 2020
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://genomebiology.biomedcentral.com/track/pdf/10.1186/s13059-020-02015-1",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/11/09/837104.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://genomebiology.biomedcentral.com/track/pdf/10.1186/s13059-020-02015-1",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/11/09/837104.full.pdf"
+   ]
+  }
+ },
+ "msea_paper|10.1093/nar/gkq329": {
+  "crossref": {
+   "doi": "10.1093/nar/gkq329",
+   "first_author": "Xia",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 2,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "MSEA: a web-based tool to identify biologically meaningful patterns in quantitative metabolomic data",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2896187",
+   "pmid": "20457745"
+  },
+  "pdf_10.1093_nar_gkq329.pdf": {
+   "bytes": 4274704,
+   "file": "10.1093_nar_gkq329.pdf",
+   "tried": [
+    "https://academic.oup.com/nar/article-pdf/38/suppl_2/W71/3845573/gkq329.pdf",
+    "https://mcgill.scholaris.ca/bitstreams/f1ffc491-e56c-4cce-bbf8-99c771e43d43/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/38/suppl_2/W71/3845573/gkq329.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2896187/"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/38/suppl_2/W71/3845573/gkq329.pdf",
+    "https://mcgill.scholaris.ca/bitstreams/f1ffc491-e56c-4cce-bbf8-99c771e43d43/download"
+   ]
+  }
+ },
+ "nmds_app_buttigieg|10.1111/1574-6941.12437": {
+  "crossref": {
+   "doi": "10.1111/1574-6941.12437",
+   "first_author": "Buttigieg",
+   "journal": "FEMS Microbiology Ecology",
+   "n_authors": 2,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "A guide to statistical analysis in microbial ecology: a community-focused, living review of multivariate data analyses",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "25314312"
+  },
+  "pdf_10.1111_1574-6941.12437.pdf": {
+   "bytes": 271047,
+   "file": "10.1111_1574-6941.12437.pdf",
+   "tried": [
+    "https://academic.oup.com/femsec/article-pdf/90/3/543/40977225/femsec_90_3_543.pdf",
+    "https://epic.awi.de/id/eprint/43654/1/90-3-543.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/femsec/article-pdf/90/3/543/40977225/femsec_90_3_543.pdf",
+    "https://epic.awi.de/id/eprint/43654/1/90-3-543.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/femsec/article-pdf/90/3/543/40977225/femsec_90_3_543.pdf",
+    "https://epic.awi.de/id/eprint/43654/1/90-3-543.pdf",
+    "https://hdl.handle.net/21.11116/0000-0006-D9DE-C"
+   ]
+  }
+ },
+ "nmds_app_buttigieg|None": {
+  "crossref": {
+   "doi": "10.7717/peerj.3937/fig-4",
+   "first_author": null,
+   "journal": null,
+   "n_authors": 0,
+   "publisher": "PeerJ",
+   "title": "Figure 4: Non-metric Multidimensional Scaling (NMDS) of microbial communities.",
+   "type": "component",
+   "year": null
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "search": [
+   {
+    "doi": "10.7717/peerj.3937/fig-4",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 4: Non-metric Multidimensional Scaling (NMDS) of microbial communities.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.6609/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Non-metric multidimensional scaling plots of microbial communities colored by habitat.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.17412/fig-4",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 4: Non-metric multidimensional scaling of taxonomic and functional beta diversity of microbial mats.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.12309/fig-5",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 5: Non-metric multidimensional scaling (NMDS) plots of microbial compositions following NCT and straws treatment.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.4793/fig-6",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 6: Non-metric multidimensional scaling (NMDS) ordination of microbial communities associated with\n                      <i>Cephaloleia</i>\n                      beetles.",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": {
+   "doi": "10.7717/peerj.3937/fig-4",
+   "first_author": null,
+   "journal": null,
+   "title": "Figure 4: Non-metric Multidimensional Scaling (NMDS) of microbial communities.",
+   "type": "component",
+   "year": null
+  },
+  "unpaywall": {}
+ },
+ "nmds_app_costello|10.1126/science.1177486": {
+  "crossref": {
+   "doi": "10.1126/science.1177486",
+   "first_author": "Costello",
+   "journal": "Science",
+   "n_authors": 6,
+   "publisher": "American Association for the Advancement of Science (AAAS)",
+   "title": "Bacterial Community Variation in Human Body Habitats Across Space and Time",
+   "type": "journal-article",
+   "year": 2009
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3602444",
+   "pmid": "19892944"
+  },
+  "pdf_10.1126_science.1177486.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3602444",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3602444/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "nmds_app_costello|10.1126/science.1178489": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "nmds_gowerlegendre|10.1007/BF01894190": {
+  "crossref": {
+   "doi": "10.1007/bf01894190",
+   "first_author": "Faith",
+   "journal": "Journal of Classification",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Comparison of classifications using measures intermediate between metric dissimilarity and consensus similarity",
+   "type": "journal-article",
+   "year": 1986
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "nmds_gowerlegendre|10.1007/bf01896809": {
+  "crossref": {
+   "doi": "10.1007/bf01896809",
+   "first_author": "Gower",
+   "journal": "Journal of Classification",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Metric and Euclidean properties of dissimilarity coefficients",
+   "type": "journal-article",
+   "year": 1986
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "nmds_jaccard|10.1111/j.1469-8137.1912.tb05611.x": {
+  "crossref": {
+   "doi": "10.1111/j.1469-8137.1912.tb05611.x",
+   "first_author": "Jaccard",
+   "journal": "New Phytologist",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "THE DISTRIBUTION OF THE FLORA IN THE ALPINE ZONE.\n                    <sup>1</sup>",
+   "type": "journal-article",
+   "year": 1912
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.1111_j.1469-8137.1912.tb05611.x.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-8137.1912.tb05611.x"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-8137.1912.tb05611.x"
+   ],
+   "pdf_urls": [
+    "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-8137.1912.tb05611.x"
+   ]
+  }
+ },
+ "nmds_kruskal|10.1007/BF02289694": {
+  "crossref": {
+   "doi": "10.1007/bf02289694",
+   "first_author": "Kruskal",
+   "journal": "Psychometrika",
+   "n_authors": 1,
+   "publisher": "Cambridge University Press (CUP)",
+   "title": "Nonmetric Multidimensional Scaling: A Numerical Method",
+   "type": "journal-article",
+   "year": 1964
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "normalization_app|10.1371/journal.pcbi.1003531": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1003531",
+   "first_author": "McMurdie",
+   "journal": "PLoS Computational Biology",
+   "n_authors": 2,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Waste Not, Want Not: Why Rarefying Microbiome Data Is Inadmissible",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3974642",
+   "pmid": "24699258"
+  },
+  "pdf_10.1371_journal.pcbi.1003531.pdf": {
+   "bytes": 2012589,
+   "file": "10.1371_journal.pcbi.1003531.pdf",
+   "tried": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1003531&type=printable",
+    "https://arxiv.org/pdf/1310.0424"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1003531&type=printable",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3974642"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1003531&type=printable",
+    "https://arxiv.org/pdf/1310.0424"
+   ]
+  }
+ },
+ "normalization_clr_app|10.3389/fmicb.2017.02224": {
+  "crossref": {
+   "doi": "10.3389/fmicb.2017.02224",
+   "first_author": "Gloor",
+   "journal": "Frontiers in Microbiology",
+   "n_authors": 4,
+   "publisher": "Frontiers Media SA",
+   "title": "Microbiome Datasets Are Compositional: And This Is Not Optional",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5695134",
+   "pmid": "29187837"
+  },
+  "pdf_10.3389_fmicb.2017.02224.pdf": {
+   "bytes": 999288,
+   "file": "10.3389_fmicb.2017.02224.pdf",
+   "tried": [
+    "https://www.frontiersin.org/articles/10.3389/fmicb.2017.02224/pdf",
+    "https://dugi-doc.udg.edu/bitstream/10256/25193/1/fmicb-08-02224.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.frontiersin.org/articles/10.3389/fmicb.2017.02224/pdf",
+    "https://dugi-doc.udg.edu/bitstream/10256/25193/1/fmicb-08-02224.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.frontiersin.org/articles/10.3389/fmicb.2017.02224/pdf",
+    "https://dugi-doc.udg.edu/bitstream/10256/25193/1/fmicb-08-02224.pdf"
+   ]
+  }
+ },
+ "normalization_clr|10.1111/j.2517-6161.1982.tb01195.x": {
+  "crossref": {
+   "doi": "10.1111/j.2517-6161.1982.tb01195.x",
+   "first_author": "Aitchison",
+   "journal": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "The Statistical Analysis of Compositional Data",
+   "type": "journal-article",
+   "year": 1982
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "normalization_clr|10.2307/2345823": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "normalization_css|10.1038/nmeth.2658": {
+  "crossref": {
+   "doi": "10.1038/nmeth.2658",
+   "first_author": "Paulson",
+   "journal": "Nature Methods",
+   "n_authors": 4,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Differential abundance analysis for microbial marker-gene surveys",
+   "type": "journal-article",
+   "year": 2013
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4010126",
+   "pmid": "24076764"
+  },
+  "pdf_10.1038_nmeth.2658.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4010126/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "normalization_tmm|10.1186/gb-2010-11-3-r25": {
+  "crossref": {
+   "doi": "10.1186/gb-2010-11-3-r25",
+   "first_author": "Robinson",
+   "journal": "Genome Biology",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "A scaling normalization method for differential expression analysis of RNA-seq data",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2864565",
+   "pmid": "20196867"
+  },
+  "pdf_10.1186_gb-2010-11-3-r25.pdf": {
+   "bytes": 798190,
+   "file": "10.1186_gb-2010-11-3-r25.pdf",
+   "tried": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/gb-2010-11-3-r25"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/gb-2010-11-3-r25",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/2864565"
+   ],
+   "pdf_urls": [
+    "https://genomebiology.biomedcentral.com/counter/pdf/10.1186/gb-2010-11-3-r25"
+   ]
+  }
+ },
+ "o2pls_app|None": {
+  "crossref": {
+   "doi": "10.1186/s12859-015-0854-z",
+   "first_author": "Bouhaddani",
+   "journal": "BMC Bioinformatics",
+   "n_authors": 6,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Evaluation of O2PLS in Omics data integration",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4959391",
+   "pmid": "26822911"
+  },
+  "pdf_10.1186_s12859-015-0854-z.pdf": {
+   "bytes": 8125158,
+   "file": "10.1186_s12859-015-0854-z.pdf",
+   "tried": [
+    "https://bmcbioinformatics.biomedcentral.com/track/pdf/10.1186/s12859-015-0854-z"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.1186/s12859-015-0854-z",
+    "first_author": "Bouhaddani",
+    "journal": "BMC Bioinformatics",
+    "title": "Evaluation of O2PLS in Omics data integration",
+    "type": "journal-article",
+    "year": 2016
+   },
+   {
+    "doi": "10.1371/journal.pcbi.1011809",
+    "first_author": "el Bouhaddani",
+    "journal": "PLOS Computational Biology",
+    "title": "Statistical integration of multi-omics and drug screening data from cell lines",
+    "type": "journal-article",
+    "year": 2024
+   },
+   {
+    "doi": "10.1101/2022.08.10.503452",
+    "first_author": "el Bouhaddani",
+    "journal": null,
+    "title": "Statistical integration of multi-omics and drug screening data from cell lines",
+    "type": "posted-content",
+    "year": 2022
+   },
+   {
+    "doi": "10.1007/978-3-031-36502-7_2",
+    "first_author": "El-Hassan",
+    "journal": "Machine Learning Methods for Multi-Omics Data Integration",
+    "title": "Machine Learning from Multi-omics: Applications and Data Integration",
+    "type": "book-chapter",
+    "year": 2023
+   },
+   {
+    "doi": "10.1101/2020.08.31.274175",
+    "first_author": "Gu",
+    "journal": null,
+    "title": "Statistical Integration of Two Omics Datasets Using GO2PLS",
+    "type": "posted-content",
+    "year": 2020
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1186/s12859-015-0854-z",
+   "first_author": "Bouhaddani",
+   "journal": "BMC Bioinformatics",
+   "title": "Evaluation of O2PLS in Omics data integration",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://bmcbioinformatics.biomedcentral.com/track/pdf/10.1186/s12859-015-0854-z",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/4959391"
+   ],
+   "pdf_urls": [
+    "https://bmcbioinformatics.biomedcentral.com/track/pdf/10.1186/s12859-015-0854-z"
+   ]
+  }
+ },
+ "o2pls_paper|10.1002/cem.775": {
+  "crossref": {
+   "doi": "10.1002/cem.775",
+   "first_author": "Trygg",
+   "journal": "Journal of Chemometrics",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "O2\u2010PLS, a two\u2010block (X\u2013Y) latent variable regression (LVR) method with an integral OSC filter",
+   "type": "journal-article",
+   "year": 2003
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "oplsda_paper|10.1002/cem.695": {
+  "crossref": {
+   "doi": "10.1002/cem.695",
+   "first_author": "Trygg",
+   "journal": "Journal of Chemometrics",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "Orthogonal projections to latent structures (O\u2010PLS)",
+   "type": "journal-article",
+   "year": 2002
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "oplsda_ropls|10.1021/acs.jproteome.5b00354": {
+  "crossref": {
+   "doi": "10.1021/acs.jproteome.5b00354",
+   "first_author": "Th\u00e9venot",
+   "journal": "Journal of Proteome Research",
+   "n_authors": 5,
+   "publisher": "American Chemical Society (ACS)",
+   "title": "Analysis of the Human Adult Urinary Metabolome Variations with Age, Body Mass Index, and Gender by Implementing a Comprehensive Workflow for Univariate and OPLS Statistical Analyses",
+   "type": "journal-article",
+   "year": 2015
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "26088811"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "outlier_app|10.1038/nprot.2011.335": {
+  "crossref": {
+   "doi": "10.1038/nprot.2011.335",
+   "first_author": "The Human Serum Metabolome (HUSERMET) Consortium",
+   "journal": "Nature Protocols",
+   "n_authors": 15,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Procedures for large-scale metabolic profiling of serum and plasma using gas chromatography and liquid chromatography coupled to mass spectrometry",
+   "type": "journal-article",
+   "year": 2011
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "21720319"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "outlier_cook|10.1080/00401706.1977.10489474": {
+  "crossref": {
+   "doi": "10.1080/00401706.1977.10489493",
+   "first_author": "Cook",
+   "journal": "Technometrics",
+   "n_authors": 1,
+   "publisher": "Informa UK Limited",
+   "title": "Detection of Influential Observation in Linear Regression",
+   "type": "journal-article",
+   "year": 1977
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "search": [
+   {
+    "doi": "10.1080/00401706.1977.10489493",
+    "first_author": "Cook",
+    "journal": "Technometrics",
+    "title": "Detection of Influential Observation in Linear Regression",
+    "type": "journal-article",
+    "year": 1977
+   },
+   {
+    "doi": "10.1080/00401706.2000.10485981",
+    "first_author": "Cook",
+    "journal": "Technometrics",
+    "title": "Detection of Influential Observation in Linear Regression",
+    "type": "journal-article",
+    "year": 2000
+   },
+   {
+    "doi": "10.2307/1269109",
+    "first_author": "Schall",
+    "journal": "Technometrics",
+    "title": "Influential Variables in Linear Regression",
+    "type": "journal-article",
+    "year": 1990
+   },
+   {
+    "doi": "10.1080/00401706.1983.10487896",
+    "first_author": "Cook",
+    "journal": "Technometrics",
+    "title": "Transformations and Influential Cases in Regression",
+    "type": "journal-article",
+    "year": 1983
+   },
+   {
+    "doi": "10.1080/00401706.1990.10484685",
+    "first_author": "Schall",
+    "journal": "Technometrics",
+    "title": "influential Variables in Linear Regression",
+    "type": "journal-article",
+    "year": 1990
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1080/00401706.1977.10489493",
+   "first_author": "Cook",
+   "journal": "Technometrics",
+   "title": "Detection of Influential Observation in Linear Regression",
+   "type": "journal-article",
+   "year": 1977
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "outlier_if|10.1109/ICDM.2008.17": {
+  "crossref": {
+   "doi": "10.1109/icdm.2008.17",
+   "first_author": "Liu",
+   "journal": "2008 Eighth IEEE International Conference on Data Mining",
+   "n_authors": 3,
+   "publisher": "IEEE",
+   "title": "Isolation Forest",
+   "type": "proceedings-article",
+   "year": 2008
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "42891004",
+   "42715663",
+   "42511419"
+  ],
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "paired_app|None": {
+  "crossref": {
+   "doi": "10.1073/pnas.1000087107",
+   "first_author": "Dethlefsen",
+   "journal": "Proceedings of the National Academy of Sciences",
+   "n_authors": 2,
+   "publisher": "National Academy of Sciences",
+   "title": "Incomplete recovery and individualized responses of the human distal gut microbiota to repeated antibiotic perturbation",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "20847294"
+  },
+  "pdf_skip": "no_candidates",
+  "search": [
+   {
+    "doi": "10.1073/pnas.1000087107",
+    "first_author": "Dethlefsen",
+    "journal": "Proceedings of the National Academy of Sciences",
+    "title": "Incomplete recovery and individualized responses of the human distal gut microbiota to repeated antibiotic perturbation",
+    "type": "journal-article",
+    "year": 2010
+   },
+   {
+    "doi": "10.1371/journal.pbio.0060280",
+    "first_author": "Dethlefsen",
+    "journal": "PLoS Biology",
+    "title": "The Pervasive Effects of an Antibiotic on the Human Gut Microbiota, as Revealed by Deep 16S rRNA Sequencing",
+    "type": "journal-article",
+    "year": 2008
+   },
+   {
+    "doi": "10.1021/acs.jafc.5c01911.s002",
+    "first_author": null,
+    "journal": null,
+    "title": "Human Milk Oligosaccharide LactoNNeotetraose Promotes Gut Microbiota Recovery in the Context of Antibiotic-Induced Dysbiosis",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1038/s41586-025-08781-x",
+    "first_author": "Yaffe",
+    "journal": "Nature",
+    "title": "Brief antibiotic use drives human gut bacteria towards low-cost resistance",
+    "type": "journal-article",
+    "year": 2025
+   },
+   {
+    "doi": "10.1021/acs.jafc.5c01911.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Human Milk Oligosaccharide LactoNNeotetraose Promotes Gut Microbiota Recovery in the Context of Antibiotic-Induced Dysbiosis",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1073/pnas.1000087107",
+   "first_author": "Dethlefsen",
+   "journal": "Proceedings of the National Academy of Sciences",
+   "title": "Incomplete recovery and individualized responses of the human distal gut microbiota to repeated antibiotic perturbation",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3063582",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3063582/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "paired_wilcoxon|10.2307/3001946": {
+  "crossref": {
+   "doi": "10.2307/3001946",
+   "first_author": "Wilcoxon",
+   "journal": "Biometrics",
+   "n_authors": 1,
+   "publisher": "JSTOR",
+   "title": "Probability Tables for Individual Comparisons by Ranking Methods",
+   "type": "journal-article",
+   "year": 1947
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "18903631"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "pathway_metacyc|10.1093/nar/gkz862": {
+  "crossref": {
+   "doi": "10.1093/nar/gkz862",
+   "first_author": "Caspi",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 10,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "The MetaCyc database of metabolic pathways and enzymes - a 2019 update",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6943030",
+   "pmid": "31586394"
+  },
+  "pdf_10.1093_nar_gkz862.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/nar/article-pdf/48/D1/D445/31697668/gkz862.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/48/D1/D445/31697668/gkz862.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/6943030"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/48/D1/D445/31697668/gkz862.pdf"
+   ]
+  }
+ },
+ "pathway_metacyc|10.1093/nar/gkz875": {
+  "crossref": {
+   "doi": "10.1093/nar/gkz875",
+   "first_author": "Sudheesh",
+   "journal": "Nucleic Acids Research",
+   "n_authors": 5,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Star-PAP controlled alternative polyadenylation coupled poly(A) tail length regulates protein expression in hypertrophic heart",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6847588",
+   "pmid": "31598705"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/nar/article-pdf/47/20/10771/31507526/gkz875.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/6847588"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/nar/article-pdf/47/20/10771/31507526/gkz875.pdf"
+   ]
+  }
+ },
+ "pcoa_app|10.1073/pnas.1000080107": {
+  "crossref": {
+   "doi": "10.1073/pnas.1000080107",
+   "first_author": "Caporaso",
+   "journal": "Proceedings of the National Academy of Sciences",
+   "n_authors": 8,
+   "publisher": "National Academy of Sciences",
+   "title": "Global patterns of 16S rRNA diversity at a depth of millions of sequences per sample",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3063599",
+   "pmid": "20534432"
+  },
+  "pdf_10.1073_pnas.1000080107.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3063599",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3063599/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "pcoa_braycurtis|10.2307/1942268": {
+  "crossref": {
+   "doi": "10.2307/1942268",
+   "first_author": "Bray",
+   "journal": "Ecological Monographs",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "An Ordination of the Upland Forest Communities of Southern Wisconsin",
+   "type": "journal-article",
+   "year": 1957
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "pcoa_gower|10.1093/biomet/53.3-4.325": {
+  "crossref": {
+   "doi": "10.1093/biomet/53.3-4.325",
+   "first_author": "GOWER",
+   "journal": "Biometrika",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Some distance properties of latent root and vector methods used in multivariate analysis",
+   "type": "journal-article",
+   "year": 1966
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "pcoa_unifrac_app|10.1128/AEM.01996-06": {
+  "crossref": {
+   "doi": "10.1128/aem.01996-06",
+   "first_author": "Lozupone",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 4,
+   "publisher": "American Society for Microbiology",
+   "title": "Quantitative and Qualitative \u03b2 Diversity Measures Lead to Different Insights into Factors That Structure Microbial Communities",
+   "type": "journal-article",
+   "year": 2007
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC1828774",
+   "pmid": "17220268"
+  },
+  "pdf_10.1128_AEM.01996-06.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC1828774/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "permanova_anderson|10.1046/j.1442-9993.2001.01070.x": {
+  "crossref": {
+   "doi": "10.1111/j.1442-9993.2001.01070.pp.x",
+   "first_author": "Anderson",
+   "journal": "Austral Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "A new method for non\u2010parametric multivariate analysis of variance",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "permanova_permutation_app|10.1128/AEM.71.12.8228-8235.2005": {
+  "crossref": {
+   "doi": "10.1128/aem.71.12.8228-8235.2005",
+   "first_author": "Lozupone",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 2,
+   "publisher": "American Society for Microbiology",
+   "title": "UniFrac: a New Phylogenetic Method for Comparing Microbial Communities",
+   "type": "journal-article",
+   "year": 2005
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC1317376",
+   "pmid": "16332807"
+  },
+  "pdf_10.1128_AEM.71.12.8228-8235.2005.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC1317376/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "permanova_permutation|10.1214/088342304000000396": {
+  "crossref": {
+   "doi": "10.1214/088342304000000396",
+   "first_author": "Ernst",
+   "journal": "Statistical Science",
+   "n_authors": 1,
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Permutation Methods: A Basis for Exact Inference",
+   "type": "journal-article",
+   "year": 2004
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.1214_088342304000000396.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://projecteuclid.org/journals/statistical-science/volume-19/issue-4/Permutation-Methods-A-Basis-for-Exact-Inference/10.1214/088342304000000396.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://projecteuclid.org/journals/statistical-science/volume-19/issue-4/Permutation-Methods-A-Basis-for-Exact-Inference/10.1214/088342304000000396.pdf"
+   ],
+   "pdf_urls": [
+    "https://projecteuclid.org/journals/statistical-science/volume-19/issue-4/Permutation-Methods-A-Basis-for-Exact-Inference/10.1214/088342304000000396.pdf"
+   ]
+  }
+ },
+ "permstrata_mcardle|10.1890/0012-9658(2001)082[0290:FMMTCD]2.0.CO;2": {
+  "crossref": {
+   "doi": "10.1890/0012-9658(2001)082[0290:fmmtcd]2.0.co;2",
+   "first_author": "McArdle",
+   "journal": "Ecology",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "FITTING MULTIVARIATE MODELS TO COMMUNITY DATA: A COMMENT ON DISTANCE-BASED REDUNDANCY ANALYSIS",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": null
+  },
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "permstrata_vegan|None": {
+  "crossref": {
+   "doi": "10.5281/zenodo.24850937",
+   "first_author": null,
+   "journal": "Zenodo",
+   "n_authors": 0,
+   "title": "SemanticPriming/semanticprimeR: Data v1.7",
+   "type": "arXiv/Zenodo",
+   "year": 2026
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "search_picked": {
+   "conceptdoi": "10.5281/zenodo.10697999",
+   "doi": "10.5281/zenodo.24850937",
+   "title": "SemanticPriming/semanticprimeR: Data v1.7",
+   "year": "2026"
+  },
+  "unpaywall": {},
+  "zenodo": [
+   {
+    "conceptdoi": "10.5281/zenodo.10697999",
+    "doi": "10.5281/zenodo.24850937",
+    "title": "SemanticPriming/semanticprimeR: Data v1.7",
+    "year": "2026"
+   },
+   {
+    "conceptdoi": "10.5281/zenodo.24850543",
+    "doi": "10.5281/zenodo.24850544",
+    "title": "Lessons from Robie Street, Halifax: An Equity and Anti-Displacement Framework for Federally Supported Infrastructure",
+    "year": "2026"
+   },
+   {
+    "conceptdoi": "10.5281/zenodo.23814894",
+    "doi": "10.5281/zenodo.24850448",
+    "title": "MonitorEO",
+    "year": "2026"
+   }
+  ]
+ },
+ "picrust1|10.1038/nbt.2636": {
+  "crossref": {
+   "doi": "10.1038/nbt.2636",
+   "first_author": "Mazarrasa",
+   "journal": "Nature Biotechnology",
+   "n_authors": 5,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Rapid growth of seaweed biotechnology provides opportunities for developing nations",
+   "type": "journal-article",
+   "year": 2013
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "23839140"
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "picrust1|10.1038/nbt.2676": {
+  "crossref": {
+   "doi": "10.1038/nbt.2676",
+   "first_author": "Langille",
+   "journal": "Nature Biotechnology",
+   "n_authors": 12,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Predictive functional profiling of microbial communities using 16S rRNA marker gene sequences",
+   "type": "journal-article",
+   "year": 2013
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3819121",
+   "pmid": "23975157"
+  },
+  "pdf_10.1038_nbt.2676.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://escholarship.org/content/qt6576r3f3/qt6576r3f3.pdf?t=phrpkw"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "http://europepmc.org/articles/PMC3819121",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3819121/"
+   ],
+   "pdf_urls": [
+    "https://escholarship.org/content/qt6576r3f3/qt6576r3f3.pdf?t=phrpkw"
+   ]
+  }
+ },
+ "picrust2|10.1038/s41587-020-0548-6": {
+  "crossref": {
+   "doi": "10.1038/s41587-020-0548-6",
+   "first_author": "Douglas",
+   "journal": "Nature Biotechnology",
+   "n_authors": 8,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "PICRUSt2 for prediction of metagenome functions",
+   "type": "journal-article",
+   "year": 2020
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC7365738",
+   "pmid": "32483366"
+  },
+  "pdf_10.1038_s41587-020-0548-6.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7365738/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "picrust2|10.1371/journal.pcbi.1007729": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "power_app|10.1371/journal.pone.0052078": {
+  "crossref": {
+   "doi": "10.1371/journal.pone.0052078",
+   "first_author": "La Rosa",
+   "journal": "PLoS ONE",
+   "n_authors": 9,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Hypothesis Testing and Power Calculations for Taxonomic-Based Human Microbiome Data",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3527355",
+   "pmid": "23284876"
+  },
+  "pdf_10.1371_journal.pone.0052078.pdf": {
+   "bytes": 1305853,
+   "file": "10.1371_journal.pone.0052078.pdf",
+   "tried": [
+    "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0052078&type=printable"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0052078&type=printable",
+    "http://europepmc.org/articles/PMC3527355"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0052078&type=printable"
+   ]
+  }
+ },
+ "power_cohen|10.1037/0033-2909.112.1.155": {
+  "crossref": {
+   "doi": "10.1037/0033-2909.112.1.155",
+   "first_author": "Cohen",
+   "journal": "Psychological Bulletin",
+   "n_authors": 1,
+   "publisher": "American Psychological Association (APA)",
+   "title": "A power primer.",
+   "type": "journal-article",
+   "year": 1992
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "prev_dipper|10.1093/bioinformatics/btab012": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/btab012",
+   "first_author": "Hu",
+   "journal": "Bioinformatics",
+   "n_authors": 3,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "A rarefaction-based extension of the LDM for testing presence\u2013absence associations in the microbiome",
+   "type": "journal-article",
+   "year": 2021
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC8289387",
+   "pmid": "33479757"
+  },
+  "pdf_10.1093_bioinformatics_btab012.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.biorxiv.org/content/biorxiv/early/2020/09/01/2020.05.26.117879.full.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8289387/"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2020/09/01/2020.05.26.117879.full.pdf"
+   ]
+  }
+ },
+ "prev_dipper|None": {
+  "search": [
+   {
+    "doi": "10.52171/herald.483",
+    "first_author": "Huseynli",
+    "journal": "Herald of Azerbaijan Engineering Academy",
+    "title": "Differential Fault Analysis of Dipper: The Role of Modular Addition",
+    "type": "journal-article",
+    "year": 2026
+   },
+   {
+    "doi": "10.34071/jmp.2011.2.7",
+    "first_author": "Le",
+    "journal": "Journal of Medicine and Pharmacy",
+    "title": "A STUDY ON THE PREVALENCE OF DIPPER AND NON-DIPPER BLOOD PRESSURE BY USING 24 HOUR AMBULATORY BLOOD PRESSURE MONITORING (ABPM) IN HUE UNIVERSITY HOSPITAL",
+    "type": "journal-article",
+    "year": 2011
+   },
+   {
+    "doi": "10.1093/gao/9781884446054.article.t022861",
+    "first_author": null,
+    "journal": "Oxford Art Online",
+    "title": "Dipper",
+    "type": "reference-entry",
+    "year": 2003
+   },
+   {
+    "doi": "10.7717/peerj.16213/fig-9",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 9: Core microbiome base on the phylum prevalence.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1291/hypres.18.125",
+    "first_author": "Ebata",
+    "journal": "Hypertension Research",
+    "title": "Differential Effects of an .ALPHA.1-Blocker(Doxazosin) on Diurnal Blood Pressure Variation in Dipper and Non-Dipper Type Hypertension.",
+    "type": "journal-article",
+    "year": 1995
+   }
+  ],
+  "search_picked": null
+ },
+ "prev_jeffreys|10.1098/rspa.1946.0056": {
+  "crossref": {
+   "doi": "10.1098/rspa.1946.0056",
+   "first_author": "Jeffreys",
+   "journal": "Proceedings of the Royal Society of London. Series A. Mathematical and Physical Sciences",
+   "n_authors": 1,
+   "publisher": "The Royal Society",
+   "title": "An invariant form for the prior probability in estimation problems",
+   "type": "journal-article",
+   "year": 1946
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "20998741"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "procrustes_app|10.1186/s40168-021-01149-z": {
+  "crossref": {
+   "doi": "10.1186/s40168-021-01149-z",
+   "first_author": "Muller",
+   "journal": "Microbiome",
+   "n_authors": 3,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "A meta-analysis study of the robustness and universality of gut microbiome-metabolome associations",
+   "type": "journal-article",
+   "year": 2021
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC8507343",
+   "pmid": "34641974"
+  },
+  "pdf_10.1186_s40168-021-01149-z.pdf": {
+   "bytes": 2735087,
+   "file": "10.1186_s40168-021-01149-z.pdf",
+   "tried": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-021-01149-z"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-021-01149-z",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8507343/"
+   ],
+   "pdf_urls": [
+    "https://microbiomejournal.biomedcentral.com/track/pdf/10.1186/s40168-021-01149-z"
+   ]
+  }
+ },
+ "procrustes_app|None": {
+  "search": [
+   {
+    "doi": "10.7554/elife.13195.009",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 4. Procrustes analysis of ARD content (filled circles) and species composition (open circles) at arrival (A) and exit (B) using Hellinger transformation and NMDS ordination (Legendre and Gallagher, 2001).",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.21203/rs.3.rs-967538/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "Meta-analysis of the robustness and universality of gut microbiome-metabolome associations",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.20205/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Comparison of mite community composition using Procrustes analysis of PCoA ordinations.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.15487/table-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Table 3: Procrustes analysis for each scenario, using F-P as a reference for comparison.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acs.analchem.6c04275.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Large language model-enhanced MFSSG enables effective and accurate integration analysis for microbiome-metabolome data",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "procrustes_gower|10.1007/BF02291478": {
+  "crossref": {
+   "doi": "10.1007/bf02291478",
+   "first_author": "Gower",
+   "journal": "Psychometrika",
+   "n_authors": 1,
+   "publisher": "Cambridge University Press (CUP)",
+   "title": "Generalized Procrustes Analysis",
+   "type": "journal-article",
+   "year": 1975
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "33953453",
+   "29399780",
+   "28874278"
+  ],
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_bootstrap_app|10.1128/AEM.67.10.4399-4406.2001": {
+  "crossref": {
+   "doi": "10.1128/aem.67.10.4399-4406.2001",
+   "first_author": "Hughes",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 4,
+   "publisher": "American Society for Microbiology",
+   "title": "Counting the Uncountable: Statistical Approaches to Estimating Microbial Diversity",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC93182",
+   "pmid": "11571135"
+  },
+  "pdf_10.1128_AEM.67.10.4399-4406.2001.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://europepmc.org/articles/PMC93182",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC93182/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_bootstrap|10.1214/aos/1176344552": {
+  "crossref": {
+   "doi": "10.1214/aos/1176344552",
+   "first_author": "Efron",
+   "journal": "The Annals of Statistics",
+   "n_authors": 1,
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Bootstrap Methods: Another Look at the Jackknife",
+   "type": "journal-article",
+   "year": 1979
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.1214_aos_1176344552.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://projecteuclid.org/journals/annals-of-statistics/volume-7/issue-1/Bootstrap-Methods-Another-Look-at-the-Jackknife/10.1214/aos/1176344552.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://projecteuclid.org/journals/annals-of-statistics/volume-7/issue-1/Bootstrap-Methods-Another-Look-at-the-Jackknife/10.1214/aos/1176344552.pdf"
+   ],
+   "pdf_urls": [
+    "https://projecteuclid.org/journals/annals-of-statistics/volume-7/issue-1/Bootstrap-Methods-Another-Look-at-the-Jackknife/10.1214/aos/1176344552.pdf"
+   ]
+  }
+ },
+ "rarefaction_gotelli|None": {
+  "crossref": {
+   "doi": "10.1046/j.1461-0248.2001.00230.x",
+   "first_author": "Gotelli",
+   "journal": "Ecology Letters",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "Quantifying biodiversity: procedures and pitfalls in the measurement and comparison of species richness",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "no_candidates",
+  "search": [
+   {
+    "doi": "10.1046/j.1461-0248.2001.00230.x",
+    "first_author": "Gotelli",
+    "journal": "Ecology Letters",
+    "title": "Quantifying biodiversity: procedures and pitfalls in the measurement and comparison of species richness",
+    "type": "journal-article",
+    "year": 2001
+   },
+   {
+    "doi": "10.3410/f.1103878.561014",
+    "first_author": "Mumby",
+    "journal": "Faculty Opinions \u2013 Post-Publication Peer Review of the Biomedical Literature",
+    "title": "Faculty Opinions recommendation of Quantifying biodiversity: procedures and pitfalls in the measurement and comparison of species richness.",
+    "type": "dataset",
+    "year": 2008
+   },
+   {
+    "doi": "10.1016/b978-0-12-822562-2.00104-3",
+    "first_author": "Gotelli",
+    "journal": "Encyclopedia of Biodiversity",
+    "title": "Measuring and Estimating Species Richness, Taxonomic and Phylogenetic Diversity, and Related Biotic (Dis)similarity Indices From Sampling Data",
+    "type": "book-chapter",
+    "year": 2024
+   },
+   {
+    "doi": "10.1016/b978-0-12-384719-5.00424-x",
+    "first_author": "Gotelli",
+    "journal": "Encyclopedia of Biodiversity",
+    "title": "Measuring and Estimating Species Richness, Species Diversity, and Biotic Similarity from Sampling Data",
+    "type": "book-chapter",
+    "year": 2013
+   },
+   {
+    "doi": "10.1890/07-2147.1",
+    "first_author": "Chao",
+    "journal": "Ecology",
+    "title": "Sufficient sampling for asymptotic minimum species richness estimators",
+    "type": "journal-article",
+    "year": 2009
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1046/j.1461-0248.2001.00230.x",
+   "first_author": "Gotelli",
+   "journal": "Ecology Letters",
+   "title": "Quantifying biodiversity: procedures and pitfalls in the measurement and comparison of species richness",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.5281/zenodo.19668267"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_hurlbert|10.2307/1934145": {
+  "crossref": {
+   "doi": "10.2307/1934145",
+   "first_author": "Hurlbert",
+   "journal": "Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "The Nonconcept of Species Diversity: A Critique and Alternative Parameters",
+   "type": "journal-article",
+   "year": 1971
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "28973811"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_hurlbert|10.2307/1934149": {
+  "crossref": {
+   "doi": "10.2307/1934149",
+   "first_author": "Venrick",
+   "journal": "Ecology",
+   "n_authors": 1,
+   "publisher": "Wiley",
+   "title": "Recurrent Groups of Diatom Species in the North Pacific",
+   "type": "journal-article",
+   "year": 1971
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "28973808"
+  },
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_qiime|10.1038/nbt.1636": {
+  "crossref": {
+   "doi": "10.1038/nbt.1636",
+   "first_author": "Mueller",
+   "journal": "Nature Biotechnology",
+   "n_authors": 8,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Live attenuated influenza virus vaccines by computer-aided rational design",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2902615",
+   "pmid": "20543832"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2902615/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "rarefaction_qiime|10.1038/nmeth.f.303": {
+  "crossref": {
+   "doi": "10.1038/nmeth.f.303",
+   "first_author": "Caporaso",
+   "journal": "Nature Methods",
+   "n_authors": 27,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "QIIME allows analysis of high-throughput community sequencing data",
+   "type": "journal-article",
+   "year": 2010
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3156573",
+   "pmid": "20383131"
+  },
+  "pdf_10.1038_nmeth.f.303.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3156573",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3156573/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "rda_app|None": {
+  "search": [
+   {
+    "doi": "10.7717/peerj.14310/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Distance-based Redundancy Analysis (db-RDA) ordination plot (constrained by fire exposure) and (B) Mutlidimensional scaling (MDS) ordination plot (unconstrained) for cover abundance data of dune thicket architectural guilds.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.14310/fig-2",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 2: (A) Partial distance-based redundancy analysis (db-RDA) ordination plot (constrained by fire exposure) and (B) mutlidimensional scaling (MDS) ordination plot (uconstrained) for cover abundance data of dune thicket species.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.9976/fig-7",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 7: The redundancy analysis (RDA) ordination: (A) samples, (B) species.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.19761/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Ordination diagram ofthe redundancy analysis (RDA) results of environmental factors.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj.9751/fig-4",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 4: Ordination diagram of double-constrained correspondence analysis.",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": null
+ },
+ "rda_wollenberg|10.1007/BF02294050": {
+  "crossref": {
+   "doi": "10.1007/bf02294050",
+   "first_author": "van den Wollenberg",
+   "journal": "Psychometrika",
+   "n_authors": 1,
+   "publisher": "Cambridge University Press (CUP)",
+   "title": "Redundancy Analysis an Alternative for Canonical Correlation Analysis",
+   "type": "journal-article",
+   "year": 1977
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "report_jupyter|None": {
+  "crossref": {
+   "doi": "10.3233/978-1-61499-649-1-87",
+   "first_author": "Kluyver Thomas",
+   "journal": "Positioning and Power in Academic Publishing: Players, Agents and Agendas",
+   "n_authors": 15,
+   "publisher": "IOS Press",
+   "title": "Jupyter Notebooks &amp;ndash; a publishing format for reproducible computational workflows",
+   "type": "book-chapter",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.3233_978-1-61499-649-1-87.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://eprints.soton.ac.uk/403913/1/STAL9781614996491-0087.pdf"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.3233/978-1-61499-649-1-87",
+    "first_author": "Kluyver Thomas",
+    "journal": "Positioning and Power in Academic Publishing: Players, Agents and Agendas",
+    "title": "Jupyter Notebooks &amp;ndash; a publishing format for reproducible computational workflows",
+    "type": "book-chapter",
+    "year": 2016
+   },
+   {
+    "doi": "10.22541/au.151460905.57485984",
+    "first_author": "Basu",
+    "journal": null,
+    "title": "Reproducible research with jupyter notebooks",
+    "type": "posted-content",
+    "year": 2017
+   },
+   {
+    "doi": "10.1371/journal.pcbi.1012173",
+    "first_author": "Bayarri",
+    "journal": "PLOS Computational Biology",
+    "title": "Using interactive Jupyter Notebooks and BioConda for FAIR and reproducible biomolecular simulation workflows",
+    "type": "journal-article",
+    "year": 2024
+   },
+   {
+    "doi": "10.21428/1192f2f8.7b6d2ad0",
+    "first_author": "Barzegari",
+    "journal": "KU Leuven Open Science Day",
+    "title": "Reproducible research in computational sciences: A use case for uncertainty quantification using Jupyter Notebooks",
+    "type": "journal-article",
+    "year": 2021
+   },
+   {
+    "doi": "10.1109/mcse.2021.3052101",
+    "first_author": "Beg",
+    "journal": "Computing in Science &amp; Engineering",
+    "title": "Using Jupyter for Reproducible Scientific Workflows",
+    "type": "journal-article",
+    "year": 2021
+   }
+  ],
+  "search_picked": {
+   "doi": "10.3233/978-1-61499-649-1-87",
+   "first_author": "Kluyver Thomas",
+   "journal": "Positioning and Power in Academic Publishing: Players, Agents and Agendas",
+   "title": "Jupyter Notebooks &amp;ndash; a publishing format for reproducible computational workflows",
+   "type": "book-chapter",
+   "year": 2016
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.3233/978-1-61499-649-1-87",
+    "https://eprints.soton.ac.uk/403913/1/STAL9781614996491-0087.pdf"
+   ],
+   "pdf_urls": [
+    "https://eprints.soton.ac.uk/403913/1/STAL9781614996491-0087.pdf"
+   ]
+  }
+ },
+ "rf_app|10.1371/journal.pcbi.1004778": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1004778",
+   "first_author": "Angulo-Garcia",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 3,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Cell Assembly Dynamics of Sparsely-Connected Inhibitory Networks: A Simple Model for the Collective Activity of Striatal Projection Neurons",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4767417",
+   "pmid": "26915024"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1004778&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2016/01/13/036608.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1004778&type=printable",
+    "https://www.biorxiv.org/content/biorxiv/early/2016/01/13/036608.full.pdf",
+    "https://arxiv.org/pdf/1511.06920",
+    "https://hal.archives-ouvertes.fr/hal-01264592/document",
+    "https://flore.unifi.it/bitstream/2158/1009409/1/Paper.pdf"
+   ]
+  }
+ },
+ "rf_app|10.1371/journal.pcbi.1004977": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1004977",
+   "first_author": "Pasolli",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 5,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Machine Learning Meta-analysis of Large Metagenomic Datasets: Tools and Biological Insights",
+   "type": "journal-article",
+   "year": 2016
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4939962",
+   "pmid": "27400279"
+  },
+  "pdf_10.1371_journal.pcbi.1004977.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academicworks.cuny.edu/cgi/viewcontent.cgi?article=1249&context=sph_pubs",
+    "https://iris.unitn.it/bitstream/11572/147871/2/journal.pcbi.1004977.PDF"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.1371/journal.pcbi.1004977",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4939962/"
+   ],
+   "pdf_urls": [
+    "https://academicworks.cuny.edu/cgi/viewcontent.cgi?article=1249&context=sph_pubs",
+    "https://iris.unitn.it/bitstream/11572/147871/2/journal.pcbi.1004977.PDF"
+   ]
+  }
+ },
+ "rf_breiman|10.1023/A:1010933404324": {
+  "crossref": {
+   "doi": "10.1023/a:1010933404324",
+   "first_author": "Breiman",
+   "journal": "Machine Learning",
+   "n_authors": 1,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Random Forests",
+   "type": "journal-article",
+   "year": 2001
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": [
+   "43082975",
+   "42989813",
+   "42791246"
+  ],
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "rgcca_hotelling|10.1093/biomet/28.3-4.321": {
+  "crossref": {
+   "doi": "10.1093/biomet/28.3-4.321",
+   "first_author": "HOTELLING",
+   "journal": "Biometrika",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "RELATIONS BETWEEN TWO SETS OF VARIATES",
+   "type": "journal-article",
+   "year": 1936
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "rgcca_paper|None": {
+  "crossref": {
+   "doi": "10.32614/cran.package.rgcca",
+   "first_author": "Girka",
+   "journal": "CRAN: Contributed Packages",
+   "n_authors": 6,
+   "publisher": "The R Foundation",
+   "title": "RGCCA: Regularized and Sparse Generalized Canonical Correlation Analysis for Multiblock Data",
+   "type": "dataset",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.32614_cran.package.rgcca.pdf": {
+   "bytes": 247857,
+   "file": "10.32614_cran.package.rgcca.pdf",
+   "tried": [
+    "https://cran.r-project.org/web/packages/RGCCA/RGCCA.pdf"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.32614/cran.package.rgcca",
+    "first_author": "Girka",
+    "journal": "CRAN: Contributed Packages",
+    "title": "RGCCA: Regularized and Sparse Generalized Canonical Correlation Analysis for Multiblock Data",
+    "type": "dataset",
+    "year": 2012
+   },
+   {
+    "doi": "10.1007/s11336-011-9206-8",
+    "first_author": "Tenenhaus",
+    "journal": "Psychometrika",
+    "title": "Regularized Generalized Canonical Correlation Analysis",
+    "type": "journal-article",
+    "year": 2011
+   },
+   {
+    "doi": "10.1016/j.ejor.2014.01.008",
+    "first_author": "Tenenhaus",
+    "journal": "European Journal of Operational Research",
+    "title": "Regularized generalized canonical correlation analysis for multiblock or multigroup data analysis",
+    "type": "journal-article",
+    "year": 2014
+   },
+   {
+    "doi": "10.1007/s11336-017-9573-x",
+    "first_author": "Tenenhaus",
+    "journal": "Psychometrika",
+    "title": "Regularized Generalized Canonical Correlation Analysis: A Framework for Sequential Multiblock Component Methods",
+    "type": "journal-article",
+    "year": 2017
+   },
+   {
+    "doi": "10.1016/j.csda.2015.04.004",
+    "first_author": "Tenenhaus",
+    "journal": "Computational Statistics &amp; Data Analysis",
+    "title": "Kernel Generalized Canonical Correlation Analysis",
+    "type": "journal-article",
+    "year": 2015
+   }
+  ],
+  "search_picked": {
+   "doi": "10.32614/cran.package.rgcca",
+   "first_author": "Girka",
+   "journal": "CRAN: Contributed Packages",
+   "title": "RGCCA: Regularized and Sparse Generalized Canonical Correlation Analysis for Multiblock Data",
+   "type": "dataset",
+   "year": 2012
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://cran.r-project.org/web/packages/RGCCA/RGCCA.pdf"
+   ],
+   "pdf_urls": [
+    "https://cran.r-project.org/web/packages/RGCCA/RGCCA.pdf"
+   ]
+  }
+ },
+ "scca_app|None": {
+  "search": [
+   {
+    "doi": "10.2139/ssrn.2548959",
+    "first_author": "Wilms",
+    "journal": null,
+    "title": "Robust Sparse Canonical Correlation Analysis",
+    "type": "posted-content",
+    "year": 2015
+   },
+   {
+    "doi": "10.1109/tkde.2025.3625818/mm1",
+    "first_author": "Miri Rekavandi",
+    "journal": null,
+    "title": "Sparse Canonical Correlation Analysis With Preserved Sparsity_supp1-3625818.pdf",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.70675/cb47074czd9c2z4037za900z9733651f429d",
+    "first_author": "Boetto",
+    "journal": null,
+    "title": "A novel statistical approach to evaluate effects on covariance/correlation and its application in human gut microbiome and metabolomics",
+    "type": "dissertation",
+    "year": null
+   },
+   {
+    "doi": "10.1002/cjce.25124/v1/review2",
+    "first_author": null,
+    "journal": null,
+    "title": "Review for \"A fault detection method based on sparse dynamic canonical correlation analysis\"",
+    "type": "peer-review",
+    "year": 2023
+   },
+   {
+    "doi": "10.1002/cjce.25124/v1/review3",
+    "first_author": null,
+    "journal": null,
+    "title": "Review for \"A fault detection method based on sparse dynamic canonical correlation analysis\"",
+    "type": "peer-review",
+    "year": 2023
+   }
+  ],
+  "search_picked": null
+ },
+ "scca_witten|10.1093/biostatistics/kxp008": {
+  "crossref": {
+   "doi": "10.1093/biostatistics/kxp008",
+   "first_author": "Witten",
+   "journal": "Biostatistics",
+   "n_authors": 3,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "A penalized matrix decomposition, with applications to sparse principal components and canonical correlation analysis",
+   "type": "journal-article",
+   "year": 2009
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC2697346",
+   "pmid": "19377034"
+  },
+  "pdf_10.1093_biostatistics_kxp008.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2697346/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "songbird_paper|10.1038/s41467-019-10656-5": {
+  "crossref": {
+   "doi": "10.1038/s41467-019-10656-5",
+   "first_author": "Morton",
+   "journal": "Nature Communications",
+   "n_authors": 8,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Establishing microbial composition measurement standards with reference frames",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6586903",
+   "pmid": "31222023"
+  },
+  "pdf_10.1038_s41467-019-10656-5.pdf": {
+   "bytes": 1631400,
+   "file": "10.1038_s41467-019-10656-5.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41467-019-10656-5.pdf",
+    "https://escholarship.org/content/qt5cw4g4v2/qt5cw4g4v2.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41467-019-10656-5.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6586903/"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41467-019-10656-5.pdf",
+    "https://escholarship.org/content/qt5cw4g4v2/qt5cw4g4v2.pdf"
+   ]
+  }
+ },
+ "source_feast|10.1038/s41592-018-0296-4": {
+  "crossref": {
+   "doi": "10.1038/s41592-018-0296-4",
+   "first_author": "Wu",
+   "journal": "Nature Methods",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Author Correction: Faster, sharper, and deeper: structured illumination microscopy for biological imaging",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "30594947"
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41592-018-0296-4.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41592-018-0296-4.pdf"
+   ]
+  }
+ },
+ "source_feast|10.1038/s41592-019-0431-x": {
+  "crossref": {
+   "doi": "10.1038/s41592-019-0431-x",
+   "first_author": "Shenhav",
+   "journal": "Nature Methods",
+   "n_authors": 9,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "FEAST: fast expectation-maximization for microbial source tracking",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC8535041",
+   "pmid": "31182859"
+  },
+  "pdf_10.1038_s41592-019-0431-x.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8535041/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "source_knights|10.1038/nmeth.1650": {
+  "crossref": {
+   "doi": "10.1038/nmeth.1650",
+   "first_author": "Knights",
+   "journal": "Nature Methods",
+   "n_authors": 9,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Bayesian community-wide culture-independent microbial source tracking",
+   "type": "journal-article",
+   "year": 2011
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC3791591",
+   "pmid": "21765408"
+  },
+  "pdf_10.1038_nmeth.1650.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3791591",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3791591/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "sparcc_paper|10.1371/journal.pcbi.1002687": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1002687",
+   "first_author": "Friedman",
+   "journal": "PLoS Computational Biology",
+   "n_authors": 2,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Inferring Correlation Networks from Genomic Survey Data",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3447976",
+   "pmid": "23028285"
+  },
+  "pdf_10.1371_journal.pcbi.1002687.pdf": {
+   "bytes": 1632205,
+   "file": "10.1371_journal.pcbi.1002687.pdf",
+   "tried": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1002687&type=printable",
+    "https://dspace.mit.edu/bitstreams/c67f408b-ecd7-489f-8adc-2356f2be9855/download"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1002687&type=printable",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3447976/"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1002687&type=printable",
+    "https://dspace.mit.edu/bitstreams/c67f408b-ecd7-489f-8adc-2356f2be9855/download",
+    "https://www.osti.gov/servlets/purl/2469676"
+   ]
+  }
+ },
+ "spatial_distance_decay|10.1046/j.1365-2699.1999.00305.x": {
+  "crossref": {
+   "doi": "10.1046/j.1365-2699.1999.00305.x",
+   "first_author": "Nekola",
+   "journal": "Journal of Biogeography",
+   "n_authors": 2,
+   "publisher": "Wiley",
+   "title": "The distance decay of similarity in biogeography and ecology",
+   "type": "journal-article",
+   "year": 1999
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "spatial_gradientforest|10.18637/jss.v050.i02": {
+  "crossref": {
+   "doi": "10.18637/jss.v050.i02",
+   "first_author": "Gerber",
+   "journal": "Journal of Statistical Software",
+   "n_authors": 2,
+   "publisher": "Foundation for Open Access Statistic",
+   "title": "Data Analysis with the Morse-Smale Complex: The<b>msr</b>Package for<i>R</i>",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://doi.org/10.18637/jss.v050.i02",
+    "https://www.jstatsoft.org/index.php/jss/article/view/v050i02/v50i02.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.jstatsoft.org/index.php/jss/article/view/v050i02/v50i02.pdf"
+   ]
+  }
+ },
+ "spatial_gradientforest|10.1890/11-0252.1": {
+  "crossref": {
+   "doi": "10.1890/11-0252.1",
+   "first_author": "Ellis",
+   "journal": "Ecology",
+   "n_authors": 3,
+   "publisher": "Wiley",
+   "title": "Gradient forests: calculating importance gradients on physical predictors",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "22486096"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "spieceasi_paper|10.1371/journal.pcbi.1004226": {
+  "crossref": {
+   "doi": "10.1371/journal.pcbi.1004226",
+   "first_author": "Kurtz",
+   "journal": "PLOS Computational Biology",
+   "n_authors": 6,
+   "publisher": "Public Library of Science (PLoS)",
+   "title": "Sparse and Compositionally Robust Inference of Microbial Ecological Networks",
+   "type": "journal-article",
+   "year": 2015
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC4423992",
+   "pmid": "25950956"
+  },
+  "pdf_10.1371_journal.pcbi.1004226.pdf": {
+   "bytes": 1734565,
+   "file": "10.1371_journal.pcbi.1004226.pdf",
+   "tried": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1004226&type=printable",
+    "https://arxiv.org/pdf/1408.4158"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1004226&type=printable",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4423992/pdf/"
+   ],
+   "pdf_urls": [
+    "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1004226&type=printable",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4423992/pdf/",
+    "https://arxiv.org/pdf/1408.4158"
+   ]
+  }
+ },
+ "strain_instrain|None": {
+  "crossref": {
+   "doi": "10.1038/s41587-020-00797-0",
+   "first_author": "Olm",
+   "journal": "Nature Biotechnology",
+   "n_authors": 6,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "inStrain profiles population microdiversity from metagenomic data and sensitively detects shared microbial strains",
+   "type": "journal-article",
+   "year": 2021
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC9223867",
+   "pmid": "33462508"
+  },
+  "pdf_10.1038_s41587-020-00797-0.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "search": [
+   {
+    "doi": "10.1038/s41587-020-00797-0",
+    "first_author": "Olm",
+    "journal": "Nature Biotechnology",
+    "title": "inStrain profiles population microdiversity from metagenomic data and sensitively detects shared microbial strains",
+    "type": "journal-article",
+    "year": 2021
+   },
+   {
+    "doi": "10.1101/2020.01.22.915579",
+    "first_author": "Olm",
+    "journal": null,
+    "title": "InStrain enables population genomic analysis from metagenomic data and rigorous detection of identical microbial strains",
+    "type": "posted-content",
+    "year": 2020
+   },
+   {
+    "doi": "10.17504/protocols.io.5jyl8pk6dg2w/v1",
+    "first_author": "R Olm",
+    "journal": null,
+    "title": "IgA Metagenomic Immunoglobulin Sequencing (MIG-Seq) v1",
+    "type": "posted-content",
+    "year": 2023
+   },
+   {
+    "doi": "10.1021/acsestwater.6c00095.s002",
+    "first_author": null,
+    "journal": null,
+    "title": "Chemical Mixture Toxicity and Metagenomic Profiles Temporally Covary in Wastewater from a Municipal Sewer",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1021/acsestwater.6c00095.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Chemical Mixture Toxicity and Metagenomic Profiles Temporally Covary in Wastewater from a Municipal Sewer",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1038/s41587-020-00797-0",
+   "first_author": "Olm",
+   "journal": "Nature Biotechnology",
+   "title": "inStrain profiles population microdiversity from metagenomic data and sensitively detects shared microbial strains",
+   "type": "journal-article",
+   "year": 2021
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.biorxiv.org/content/biorxiv/early/2020/01/23/2020.01.22.915579.full.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9223867/"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2020/01/23/2020.01.22.915579.full.pdf"
+   ]
+  }
+ },
+ "strain_strainphlan|10.1101/gr.216242.116": {
+  "crossref": {
+   "doi": "10.1101/gr.216242.116",
+   "first_author": "Truong",
+   "journal": "Genome Research",
+   "n_authors": 5,
+   "publisher": "Cold Spring Harbor Laboratory",
+   "title": "Microbial strain-level population structure and genetic diversity from metagenomes",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "28167665"
+  },
+  "pdf_10.1101_gr.216242.116.pdf": {
+   "bytes": 1850676,
+   "file": "10.1101_gr.216242.116.pdf",
+   "tried": [
+    "http://genome.cshlp.org/content/27/4/626.full.pdf",
+    "https://iris.unitn.it/bitstream/11572/171428/1/Genome%20Res.-2017-Truong-gr.216242.116.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "http://genome.cshlp.org/content/27/4/626.full.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5378180/"
+   ],
+   "pdf_urls": [
+    "http://genome.cshlp.org/content/27/4/626.full.pdf",
+    "https://iris.unitn.it/bitstream/11572/171428/1/Genome%20Res.-2017-Truong-gr.216242.116.pdf"
+   ]
+  }
+ },
+ "taxbar_aitchison|10.1111/j.2517-6161.1982.tb01195.x": {
+  "crossref": {
+   "doi": "10.1111/j.2517-6161.1982.tb01195.x",
+   "first_author": "Aitchison",
+   "journal": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "n_authors": 1,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "The Statistical Analysis of Compositional Data",
+   "type": "journal-article",
+   "year": 1982
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "taxbar_aitchison|10.2307/2345823": {
+  "crossref": null,
+  "crossref_err": "404"
+ },
+ "taxbar_app|10.1038/nature11234": {
+  "crossref": {
+   "doi": "10.1038/nature11234",
+   "first_author": "The Human Microbiome Project Consortium",
+   "journal": "Nature",
+   "n_authors": 1,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Structure, function and diversity of the healthy human microbiome",
+   "type": "journal-article",
+   "year": 2012
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC3564958",
+   "pmid": "22699609"
+  },
+  "pdf_10.1038_nature11234.pdf": {
+   "bytes": 1804408,
+   "file": "10.1038_nature11234.pdf",
+   "tried": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://escholarship.org/content/qt0126f84t/qt0126f84t.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/3564958"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/nature11234.pdf",
+    "https://escholarship.org/content/qt0126f84t/qt0126f84t.pdf",
+    "https://iris.unitn.it/bitstream/11572/34850/4/nihms378076.pdf"
+   ]
+  }
+ },
+ "taxbar_qiime2|10.1038/s41587-019-0209-9": {
+  "crossref": {
+   "doi": "10.1038/s41587-019-0209-9",
+   "first_author": "Bolyen",
+   "journal": "Nature Biotechnology",
+   "n_authors": 112,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Reproducible, interactive, scalable and extensible microbiome data science using QIIME 2",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC7015180",
+   "pmid": "31341288"
+  },
+  "pdf_10.1038_s41587-019-0209-9.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://iris.unitn.it/bitstream/11572/249373/1/54865_3_merged_1562080464.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/7015180",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7015180/"
+   ],
+   "pdf_urls": [
+    "https://iris.unitn.it/bitstream/11572/249373/1/54865_3_merged_1562080464.pdf"
+   ]
+  }
+ },
+ "tsne_kobak|10.1038/s41467-019-13056-x": {
+  "crossref": {
+   "doi": "10.1038/s41467-019-13056-x",
+   "first_author": "Kobak",
+   "journal": "Nature Communications",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "The art of using t-SNE for single-cell transcriptomics",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC6882829",
+   "pmid": "31780648"
+  },
+  "pdf_10.1038_s41467-019-13056-x.pdf": {
+   "bytes": 3746215,
+   "file": "10.1038_s41467-019-13056-x.pdf",
+   "tried": [
+    "https://www.nature.com/articles/s41467-019-13056-x.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.nature.com/articles/s41467-019-13056-x.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/05/20/453449.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.nature.com/articles/s41467-019-13056-x.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/05/20/453449.full.pdf"
+   ]
+  }
+ },
+ "tsne_opentsne|None": {
+  "crossref": {
+   "doi": "10.18637/jss.v109.i03",
+   "first_author": "Policar",
+   "journal": "Journal of Statistical Software",
+   "n_authors": 3,
+   "publisher": "Foundation for Open Access Statistic",
+   "title": "<b>openTSNE</b>\n                    : A Modular\n                    <i>Python</i>\n                    Library for t-SNE Dimensionality Reduction and Embedding",
+   "type": "journal-article",
+   "year": 2024
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.18637_jss.v109.i03.pdf": {
+   "bytes": 3253307,
+   "file": "10.18637_jss.v109.i03.pdf",
+   "tried": [
+    "https://www.jstatsoft.org/index.php/jss/article/download/v109i03/4565"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.18637/jss.v109.i03",
+    "first_author": "Policar",
+    "journal": "Journal of Statistical Software",
+    "title": "<b>openTSNE</b>\n                    : A Modular\n                    <i>Python</i>\n                    Library for t-SNE Dimensionality Reduction and Embedding",
+    "type": "journal-article",
+    "year": 2024
+   },
+   {
+    "doi": "10.1101/731877",
+    "first_author": "Poli\u010dar",
+    "journal": null,
+    "title": "openTSNE: a modular Python library for t-SNE dimensionality reduction and embedding",
+    "type": "posted-content",
+    "year": 2019
+   },
+   {
+    "doi": "10.11128/sne.19.tn.09923",
+    "first_author": "Nilsson",
+    "journal": "SNE Simulation Notes Europe",
+    "title": "Type-Based Structural Analysis for Modular Systems of Equations",
+    "type": "journal-article",
+    "year": 2009
+   },
+   {
+    "doi": "10.11128/sne.34.tn.10686",
+    "first_author": "Bergmann",
+    "journal": "SNE Simulation Notes Europe",
+    "title": "Basic Layouts for Modular Assembly Systems \u2013 a Simulation-based Comparison",
+    "type": "journal-article",
+    "year": 2024
+   },
+   {
+    "doi": "10.11128/sne.28.tn.10414",
+    "first_author": "Annigh\u00f6fer",
+    "journal": "SNE Simulation Notes Europe",
+    "title": "Model-driven Development and Simulation of Integrated Modular Avionics (IMA) Architectures",
+    "type": "journal-article",
+    "year": 2018
+   }
+  ],
+  "search_picked": {
+   "doi": "10.18637/jss.v109.i03",
+   "first_author": "Policar",
+   "journal": "Journal of Statistical Software",
+   "title": "<b>openTSNE</b>\n                    : A Modular\n                    <i>Python</i>\n                    Library for t-SNE Dimensionality Reduction and Embedding",
+   "type": "journal-article",
+   "year": 2024
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.jstatsoft.org/index.php/jss/article/download/v109i03/4565",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/08/13/731877.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.jstatsoft.org/index.php/jss/article/download/v109i03/4565",
+    "https://www.biorxiv.org/content/biorxiv/early/2019/08/13/731877.full.pdf"
+   ]
+  }
+ },
+ "umap_app|10.1038/s41587-019-0376-x": {
+  "crossref": {
+   "doi": "10.1038/nbt.4314",
+   "first_author": "Becht",
+   "journal": "Nature Biotechnology",
+   "n_authors": 8,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Dimensionality reduction for visualizing single-cell data using UMAP",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "30531897"
+  },
+  "pdf_10.1038_s41587-019-0376-x.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "search": [
+   {
+    "doi": "10.1038/nbt.4314",
+    "first_author": "Becht",
+    "journal": "Nature Biotechnology",
+    "title": "Dimensionality reduction for visualizing single-cell data using UMAP",
+    "type": "journal-article",
+    "year": 2018
+   },
+   {
+    "doi": "10.7717/peerj-cs.3424/fig-2",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 2: Controlled experiments: original data (left) and UMAP dimensionality reduction (right) of neat data and spiral data.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.7717/peerj-cs.3424/fig-3",
+    "first_author": null,
+    "journal": null,
+    "title": "Figure 3: Controlled experiments: original data (left) and UMAP dimensionality reduction (right) of multishapes data and chameleon data.",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1016/j.isci.2022.105142",
+    "first_author": "Stolarek",
+    "journal": "iScience",
+    "title": "Dimensionality reduction by UMAP for visualizing and aiding in classification of imaging flow cytometry data",
+    "type": "journal-article",
+    "year": 2022
+   },
+   {
+    "doi": "10.1109/fareastcon50210.2020.9271656",
+    "first_author": "Myasnikov",
+    "journal": "2020 International Multi-Conference on Industrial Engineering and Modern Technologies (FarEastCon)",
+    "title": "Using UMAP for Dimensionality Reduction of Hyperspectral Data",
+    "type": "proceedings-article",
+    "year": 2020
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1038/nbt.4314",
+   "first_author": "Becht",
+   "journal": "Nature Biotechnology",
+   "title": "Dimensionality reduction for visualizing single-cell data using UMAP",
+   "type": "journal-article",
+   "year": 2018
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/10/298430.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://www.biorxiv.org/content/biorxiv/early/2018/04/10/298430.full.pdf"
+   ]
+  }
+ },
+ "umap_mcinnes|10.48550/arXiv.1802.03426": {
+  "crossref": {
+   "doi": "10.48550/arxiv.1802.03426",
+   "first_author": null,
+   "journal": "arXiv",
+   "n_authors": 0,
+   "title": "UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction",
+   "type": "arXiv/arXiv",
+   "year": 2018
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "pdf_10.48550_arXiv.1802.03426.pdf": {
+   "bytes": 7880321,
+   "file": "10.48550_arXiv.1802.03426.pdf",
+   "tried": [
+    "https://arxiv.org/pdf/1802.03426"
+   ]
+  }
+ },
+ "unifrac_2005|10.1128/AEM.71.12.8228-8235.2005": {
+  "crossref": {
+   "doi": "10.1128/aem.71.12.8228-8235.2005",
+   "first_author": "Lozupone",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 2,
+   "publisher": "American Society for Microbiology",
+   "title": "UniFrac: a New Phylogenetic Method for Comparing Microbial Communities",
+   "type": "journal-article",
+   "year": 2005
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC1317376",
+   "pmid": "16332807"
+  },
+  "pdf_10.1128_AEM.71.12.8228-8235.2005.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC1317376/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "unifrac_2007|10.1128/AEM.01996-06": {
+  "crossref": {
+   "doi": "10.1128/aem.01996-06",
+   "first_author": "Lozupone",
+   "journal": "Applied and Environmental Microbiology",
+   "n_authors": 4,
+   "publisher": "American Society for Microbiology",
+   "title": "Quantitative and Qualitative \u03b2 Diversity Measures Lead to Different Insights into Factors That Structure Microbial Communities",
+   "type": "journal-article",
+   "year": 2007
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC1828774",
+   "pmid": "17220268"
+  },
+  "pdf_10.1128_AEM.01996-06.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": []
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC1828774/"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "unifrac_faith|10.1016/0006-3207(92)91201-3": {
+  "crossref": {
+   "doi": "10.1016/0006-3207(92)91201-3",
+   "first_author": "Faith",
+   "journal": "Biological Conservation",
+   "n_authors": 1,
+   "publisher": "Elsevier BV",
+   "title": "Conservation evaluation and phylogenetic diversity",
+   "type": "journal-article",
+   "year": 1992
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "upset_paper|10.1109/TVCG.2014.2346248": {
+  "crossref": {
+   "doi": "10.1109/tvcg.2014.2346248",
+   "first_author": "Lex",
+   "journal": "IEEE Transactions on Visualization and Computer Graphics",
+   "n_authors": 5,
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "UpSet: Visualization of Intersecting Sets",
+   "type": "journal-article",
+   "year": 2014
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": "PMC4720993",
+   "pmid": "26356912"
+  },
+  "pdf_10.1109_TVCG.2014.2346248.pdf": {
+   "bytes": 689165,
+   "file": "10.1109_TVCG.2014.2346248.pdf",
+   "tried": [
+    "https://ieeexplore.ieee.org/ielx7/2945/6935054/06876017.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://ieeexplore.ieee.org/ielx7/2945/6935054/06876017.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4720993/"
+   ],
+   "pdf_urls": [
+    "https://ieeexplore.ieee.org/ielx7/2945/6935054/06876017.pdf"
+   ]
+  }
+ },
+ "upsetr_paper|None": {
+  "crossref": {
+   "doi": "10.1093/bioinformatics/btx364",
+   "first_author": "Conway",
+   "journal": "Bioinformatics",
+   "n_authors": 3,
+   "publisher": "Oxford University Press (OUP)",
+   "title": "UpSetR: an R package for the visualization of intersecting sets and their properties",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC5870712",
+   "pmid": "28645171"
+  },
+  "pdf_10.1093_bioinformatics_btx364.pdf": {
+   "bytes": 0,
+   "file": null,
+   "tried": [
+    "https://academic.oup.com/bioinformatics/article-pdf/33/18/2938/49040767/bioinformatics_33_18_2938.pdf"
+   ]
+  },
+  "search": [
+   {
+    "doi": "10.1093/bioinformatics/btx364",
+    "first_author": "Conway",
+    "journal": "Bioinformatics",
+    "title": "UpSetR: an R package for the visualization of intersecting sets and their properties",
+    "type": "journal-article",
+    "year": 2017
+   },
+   {
+    "doi": "10.1101/120600",
+    "first_author": "Conway",
+    "journal": null,
+    "title": "UpSetR: An R Package for the Visualization of Intersecting Sets and their Properties",
+    "type": "posted-content",
+    "year": 2017
+   },
+   {
+    "doi": "10.32614/cran.package.upsetr",
+    "first_author": "Conway",
+    "journal": "CRAN: Contributed Packages",
+    "title": "UpSetR: A More Scalable Alternative to Venn and Euler Diagrams for Visualizing Intersecting Sets",
+    "type": "dataset",
+    "year": 2015
+   },
+   {
+    "doi": "10.1093/bioadv/vbac073",
+    "first_author": "Zhao",
+    "journal": "Bioinformatics Advances",
+    "title": "<i>EnrichIntersect</i>: an R package for custom set enrichment analysis and interactive visualization of intersecting sets",
+    "type": "journal-article",
+    "year": 2022
+   },
+   {
+    "doi": "10.1021/acs.analchem.6b02394.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "compMS2Miner: An Automatable Metabolite Identification, Visualization, and Data-Sharing R Package for High-Resolution LCMS Data Sets",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1093/bioinformatics/btx364",
+   "first_author": "Conway",
+   "journal": "Bioinformatics",
+   "title": "UpSetR: an R package for the visualization of intersecting sets and their properties",
+   "type": "journal-article",
+   "year": 2017
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://academic.oup.com/bioinformatics/article-pdf/33/18/2938/49040767/bioinformatics_33_18_2938.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/03/25/120600.full.pdf"
+   ],
+   "pdf_urls": [
+    "https://academic.oup.com/bioinformatics/article-pdf/33/18/2938/49040767/bioinformatics_33_18_2938.pdf",
+    "https://www.biorxiv.org/content/biorxiv/early/2017/03/25/120600.full.pdf"
+   ]
+  }
+ },
+ "volcano_limma|10.2202/1544-6115.1027": {
+  "crossref": {
+   "doi": "10.2202/1544-6115.1027",
+   "first_author": "Smyth",
+   "journal": "Statistical Applications in Genetics and Molecular Biology",
+   "n_authors": 1,
+   "publisher": "Walter de Gruyter GmbH",
+   "title": "Linear Models and Empirical Bayes Methods for Assessing Differential Expression in Microarray Experiments",
+   "type": "journal-article",
+   "year": 2004
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "16646809"
+  },
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "wgcna_paper|10.1186/1471-2105-9-559": {
+  "crossref": {
+   "doi": "10.1186/1471-2105-9-559",
+   "first_author": "Langfelder",
+   "journal": "BMC Bioinformatics",
+   "n_authors": 2,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "WGCNA: an R package for weighted correlation network analysis",
+   "type": "journal-article",
+   "year": 2008
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": true,
+   "pdf_urls": [],
+   "pmcid": "PMC2631488",
+   "pmid": "19114008"
+  },
+  "pdf_10.1186_1471-2105-9-559.pdf": {
+   "bytes": 1700131,
+   "file": "10.1186_1471-2105-9-559.pdf",
+   "tried": [
+    "https://bmcbioinformatics.biomedcentral.com/counter/pdf/10.1186/1471-2105-9-559"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://bmcbioinformatics.biomedcentral.com/counter/pdf/10.1186/1471-2105-9-559",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2631488/"
+   ],
+   "pdf_urls": [
+    "https://bmcbioinformatics.biomedcentral.com/counter/pdf/10.1186/1471-2105-9-559"
+   ]
+  }
+ },
+ "xcorr_app|None": {
+  "crossref": {
+   "doi": "10.1038/s41586-019-1443-5",
+   "first_author": "Blacher",
+   "journal": "Nature",
+   "n_authors": 33,
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Potential roles of gut microbiome and metabolites in modulating ALS in mice",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "crossref_err": null,
+  "epmc": {
+   "is_oa": false,
+   "pdf_urls": [],
+   "pmcid": null,
+   "pmid": "31330533"
+  },
+  "pdf_skip": "no_candidates",
+  "search": [
+   {
+    "doi": "10.1038/s41598-021-99052-y",
+    "first_author": "Ito",
+    "journal": "Scientific Reports",
+    "title": "Potential roles of 1,5-anhydro-d-fructose in modulating gut microbiome in mice",
+    "type": "journal-article",
+    "year": 2021
+   },
+   {
+    "doi": "10.21203/rs.3.rs-4804995/v1",
+    "first_author": null,
+    "journal": null,
+    "title": "Carbon-13 labeling reveals the fate of gut microbiome metabolites in mice",
+    "type": "component",
+    "year": null
+   },
+   {
+    "doi": "10.1038/s41586-019-1443-5",
+    "first_author": "Blacher",
+    "journal": "Nature",
+    "title": "Potential roles of gut microbiome and metabolites in modulating ALS in mice",
+    "type": "journal-article",
+    "year": 2019
+   },
+   {
+    "doi": "10.1002/1873-3468.70324",
+    "first_author": "Mehl",
+    "journal": "FEBS Letters",
+    "title": "Gut microbiome and aging\u2014A dynamic interplay of microbes, metabolites, and the immune system",
+    "type": "journal-article",
+    "year": 2026
+   },
+   {
+    "doi": "10.1021/acs.jafc.1c00430.s001",
+    "first_author": null,
+    "journal": null,
+    "title": "Gut Microbiota Composition Affects Procyanidin A2-Attenuated Atherosclerosis in ApoE/ Mice by Modulating the Bioavailability of Its Microbial Metabolites",
+    "type": "component",
+    "year": null
+   }
+  ],
+  "search_picked": {
+   "doi": "10.1038/s41586-019-1443-5",
+   "first_author": "Blacher",
+   "journal": "Nature",
+   "title": "Potential roles of gut microbiome and metabolites in modulating ALS in mice",
+   "type": "journal-article",
+   "year": 2019
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://zenodo.org/records/5747629"
+   ],
+   "pdf_urls": []
+  }
+ },
+ "xcorr_pearson|10.1098/rsta.1896.0007": {
+  "crossref": {
+   "doi": "10.1098/rsta.1896.0007",
+   "first_author": "Pearson",
+   "journal": "Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character",
+   "n_authors": 1,
+   "publisher": "The Royal Society",
+   "title": "VII. Mathematical contributions to the theory of evolution.\u2014III. Regression, heredity, and panmixia",
+   "type": "journal-article",
+   "year": 1896
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_skip": "not_oa",
+  "unpaywall": {
+   "is_oa": false,
+   "oa_urls_nopdf": [],
+   "pdf_urls": []
+  }
+ },
+ "xcorr_spearman|10.2307/1412159": {
+  "crossref": {
+   "doi": "10.2307/1412159",
+   "first_author": "Spearman",
+   "journal": "The American Journal of Psychology",
+   "n_authors": 1,
+   "publisher": "University of Illinois Press",
+   "title": "The Proof and Measurement of Association between Two Things",
+   "type": "journal-article",
+   "year": 1904
+  },
+  "crossref_err": null,
+  "epmc": {},
+  "esearch": null,
+  "pdf_10.2307_1412159.pdf": {
+   "bytes": 3264470,
+   "file": "10.2307_1412159.pdf",
+   "tried": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ]
+  },
+  "unpaywall": {
+   "is_oa": true,
+   "oa_urls_nopdf": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ],
+   "pdf_urls": [
+    "https://archive.org/download/jstor-1412159/1412159.pdf"
+   ]
+  }
+ }
+}

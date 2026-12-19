@@ -1,0 +1,996 @@
+{
+  "id": "multiomics_muller2026",
+  "version": "1.1",
+  "title": "宏基因组 + 代谢组：八步分析协议",
+  "title_en": "Metagenome + metabolome: the eight-step analysis protocol",
+  "summary": "先判断不同数据层是否关联，再定位具体特征；随后评估疾病预测或患者分型价值，最后结合代谢通路、基因表达和实验去检验机制。",
+  "summary_en": "First establish whether the omic layers are associated, then locate the specific features; then evaluate disease prediction or patient stratification; finally bring in pathways, gene expression and experiments to test the mechanism.",
+  "source": {
+    "paper": {
+      "citation": "Muller E, Bamberger T, Borenstein E. Navigating multi-omic integration methods for human microbiome research. Nature Microbiology 11, 1153-1167 (2026).",
+      "doi": "10.1038/s41564-026-02328-0"
+    },
+    "guide": {
+      "title": "Nature Microbiology：宏基因组、代谢组、转录组如何放在一起分析？一篇综述讲清多组学整合的四条路线",
+      "url": "https://mp.weixin.qq.com/s/-89lybaKBenXYIemeAZeiQ",
+      "note_zh": "八步顺序、四个研究问题、方法选择速查表与五类误判均取自这篇中文导读（对综述的阅读解读）。需要说明：综述本身按四个研究问题组织方法，正文没有编号的“协议”；八步顺序是导读作者结合综述给出的分析安排，不是综述原文的一节。每一行对应的平台模块、保真度与“未提供”说明由 Meta2bAnalyst 补充。中文字段为导读原文或平台说明；英文字段是平台作者的翻译。",
+      "note_en": "The eight-step order, the four research questions, the quick-reference table and the five pitfalls are taken from this Chinese reading guide to the review. The review itself organises methods by four research questions and contains no numbered protocol; the eight-step order is the guide author's arrangement. The platform mapping (modules, fidelity, what is not provided) is Meta2bAnalyst's own. English fields are the platform authors' translation."
+    }
+  },
+  "scope": {
+    "layers": [
+      "microbiome",
+      "metabolome"
+    ],
+    "zh": "平台端到端支持的组学层是微生物组与代谢组。导读与综述中涉及宿主转录组、宏转录组、蛋白组的方法（MIntO、宏蛋白质基因组学等）需要平台之外的输入层。",
+    "en": "The platform supports microbiome and metabolome layers end to end. Methods that need host transcriptome, metatranscriptome or proteome data lie outside its input contract."
+  },
+  "tailoring_zh": "这套流程还可以根据研究目的删减。只想得到稳定预测标志物的项目，不一定需要开展完整代谢网络；主要探索机制的项目，则应该更重视基因组功能与实验验证。",
+  "longitudinal_zh": "同一人的重复测量具有相关性，不能简单当作多个互相独立的样本。",
+  "questions": [
+    {
+      "id": "association",
+      "label_zh": "关联",
+      "zh": "菌群变化与代谢物、蛋白或宿主基因表达是否同步？",
+      "en": "Do shifts in the microbiome go together with metabolites, proteins or host gene expression?"
+    },
+    {
+      "id": "disease",
+      "label_zh": "疾病",
+      "zh": "哪些数据层与疾病最相关，多组学一起用能否提高预测效果？",
+      "en": "Which data layers relate most to disease, and does combining omics improve prediction?"
+    },
+    {
+      "id": "stratification",
+      "label_zh": "分型",
+      "zh": "能否根据多组学信息识别具有不同特征的患者群体？",
+      "en": "Can patients be grouped on the basis of variation across multiple molecular layers?"
+    },
+    {
+      "id": "mechanism",
+      "label_zh": "机制",
+      "zh": "能否找到“微生物基因—酶—代谢物—宿主反应”之间可信的联系？",
+      "en": "Is there a credible link from microbial genes and enzymes to metabolites and host responses?"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "id": "sample_linkage",
+      "zh": "核对样本对应关系",
+      "en": "Check sample correspondence",
+      "goal_zh": "每一层数据是否来自同一个人、同一时间点、相同或明确对应的样本类型？不同时间或不同组织的数据需要单独标注。",
+      "goal_en": "Does every layer come from the same person, the same timepoint and the same (or an explicitly matched) sample type? Samples from different times or tissues must be labelled separately.",
+      "modules": [
+        "sample_linkage"
+      ],
+      "decision_zh": "平台上：先看配对比例和无法配对的样本清单。两层样本 ID 不一致时（例如 HMP2 按被试 + 周配对、ID 不同），用元数据里的设计键（个体、时间点、部位）配对，并把同一组设计键传给后面所有整合步骤（link_by）。重复的设计键（同一个体 + 时间点出现多次）和样本类型不符都要先弄清。配不上就是配不上，不要硬配。",
+      "pitfalls_zh": [
+        "只按 ID 字符串精确匹配，两层 ID 不同的数据会被全部丢掉",
+        "同一个体的不同时间点被当成同一个样本配对"
+      ],
+      "skip_when_zh": "只有一层组学时无需配对（此时该模块只报告元数据覆盖情况）。",
+      "outputs_zh": [
+        "样本配对表（每个样本的匹配类型与标记）",
+        "配对比例与无法配对的样本清单"
+      ]
+    },
+    {
+      "n": 2,
+      "id": "omics_qc",
+      "zh": "分别做每种组学的质量控制",
+      "en": "Quality-control each omics layer separately",
+      "goal_zh": "微生物数据检查测序深度、宿主污染、低丰度特征；代谢组检查缺失值、仪器漂移、批次差异；宿主表达检查组织类型和测序批次。",
+      "goal_en": "Microbiome: sequencing depth, host contamination, low-abundance features. Metabolome: missing values, instrument drift, batch differences. Host expression: tissue type and sequencing batch.",
+      "scope_zh": "平台的组学层是微生物组与代谢组；“宿主表达”一项在平台之外完成。",
+      "modules": [
+        "omics_qc",
+        "data_validator",
+        "outlier_detection"
+      ],
+      "decision_zh": "平台上：有批次列时查看每层的批次关联（PERMANOVA R²）。两层被同一批次强烈影响时，后面的跨组学关联可能只是共同的批次差异——第 4、5 步要把这个批次作为协变量。阈值是启发式的：警告不是丢弃样本的规则。",
+      "pitfalls_zh": [
+        "只对一层做质控",
+        "把低丰度特征的噪声当成生物学信号"
+      ],
+      "skip_when_zh": "不建议跳过；样本量很小时至少检查深度与缺失值。",
+      "outputs_zh": [
+        "逐层质控表（检查项、数值、状态）",
+        "批次关联（PERMANOVA R² 与 p 值）"
+      ]
+    },
+    {
+      "n": 3,
+      "id": "basic_results",
+      "zh": "做各组学的基础结果",
+      "en": "Basic results for each omics layer",
+      "goal_zh": "分别展示菌群组成、代谢物变化、宿主相关变化及其与疾病的关系。这一步能判断哪一层最有信息量。",
+      "goal_en": "Show community composition and metabolite changes separately, each against the disease grouping; this tells which layer carries the most information.",
+      "scope_zh": "“宿主相关变化”在平台之外完成。",
+      "modules": [
+        "microbiome_alpha",
+        "microbiome_pcoa",
+        "metabolome_pca",
+        "permanova",
+        "microbiome_marker",
+        "metabolome_marker",
+        "layer_association"
+      ],
+      "decision_zh": "导读在“问题二”里的提醒：先分别评价每套数据与疾病状态的关系，会比直接把所有变量拼在一起更容易解释；不同数据层对同一疾病的敏感程度可以不同。平台上：先看每层的 PERMANOVA R² 和单组学交叉验证得分（layer_association）。只有一层与分组有关时，整合模型多半不会超过这一层；两层都无关时，先不要做多组学建模。",
+      "pitfalls_zh": [
+        "跳过单组学基线，直接上整合模型",
+        "把 PERMANOVA 显著当成预测能力"
+      ],
+      "skip_when_zh": "没有分组变量时，只做组成与排序展示。",
+      "outputs_zh": [
+        "Alpha 多样性、PCoA / PCA",
+        "每层的 PERMANOVA R² 与单组学交叉验证得分",
+        "差异菌与差异代谢物表"
+      ]
+    },
+    {
+      "n": 4,
+      "id": "global_association",
+      "zh": "检查整体跨组学关联",
+      "en": "Check the overall cross-omics association",
+      "goal_zh": "先用 Mantel、Procrustes 或 MOFA+ 等方法判断不同数据层是否存在共同变化。",
+      "goal_en": "Use Mantel, Procrustes or MOFA+ to decide whether the two layers change together at all.",
+      "modules": [
+        "mantel_test",
+        "partial_mantel",
+        "procrustes",
+        "mofa",
+        "spls",
+        "sparse_cca"
+      ],
+      "decision_zh": "导读的说法：如果只是想判断“菌群和代谢组有没有整体关系”，优先考虑距离矩阵、Procrustes 或简单的多变量方法，没有必要第一步就训练复杂的神经网络。平台上：整体关联不显著时，逐对相关很难解释，应回到质控或考虑两层本就不同步；整体关联显著、加入批次协变量后消失，说明它可能是批次造成的（partial_mantel）。MOFA+ 的因子要结合每层解释的方差来读。",
+      "pitfalls_zh": [
+        "相对丰度带来的组成性相关",
+        "批次在两层间造成的共同偏差"
+      ],
+      "skip_when_zh": "研究目的只是预测时可以跳过，但仍然建议做一次。",
+      "outputs_zh": [
+        "Mantel r 与置换 p（含协变量校正前后）",
+        "Procrustes 一致性",
+        "MOFA+ 因子及每层解释的方差"
+      ]
+    },
+    {
+      "n": 5,
+      "id": "specific_pairs",
+      "zh": "定位具体菌和代谢物",
+      "en": "Locate the specific microbe-metabolite pairs",
+      "goal_zh": "用合适的回归和关联方法筛选候选关系，控制年龄、性别、药物、饮食、研究批次等因素，并做多重检验校正。",
+      "goal_en": "Screen candidate pairs with association or regression models that control age, sex, drugs, diet and study batch, with multiple-testing correction.",
+      "modules": [
+        "cross_correlation",
+        "adjusted_association",
+        "halla",
+        "wgcna",
+        "mmvec",
+        "melonnpan",
+        "mimenet"
+      ],
+      "decision_zh": "导读的提醒：测了 300 个菌和 1000 个代谢物，就可能产生 30 万组两两比较，即使完全没有真实生物学关系，也会出现不少看似显著的结果；因此需要关注多重检验校正，并在解释前过滤低检出率、低可靠度特征。相关性网络只能帮助筛选值得研究的联系。平台上：先看校正协变量后还剩多少对（adjusted_association）；HAllA 减少检验次数；WGCNA 先把一起变化的代谢物归成模块再找跟踪它的菌；mmvec 给出的是条件概率秩表而不是 p 值。预测类模块（MelonnPan、MiMeNet）回答的是“能否预测”——导读特别指出不能把预测值当成真正的实验测量值。",
+      "pitfalls_zh": [
+        "几十万对两两比较带来的假阳性",
+        "药物、饮食、疾病严重程度同时影响两层",
+        "把统计关联直接读成“菌生产代谢物”"
+      ],
+      "skip_when_zh": "只想做整体关联时可以停在第 4 步。",
+      "outputs_zh": [
+        "校正协变量后的关联表（效应量、p、BH q）",
+        "HAllA 的显著特征对",
+        "mmvec 的 P(代谢物 | 微生物) 秩表",
+        "代谢物模块与跟踪它的菌"
+      ]
+    },
+    {
+      "n": 6,
+      "id": "prediction_or_stratification",
+      "zh": "决定是否做疾病预测或患者分型",
+      "en": "Decide on disease prediction or patient stratification",
+      "goal_zh": "预测疾病可比较单组学与整合模型；寻找亚群可考虑 SNF 或 iCluster。必须保留独立测试或稳定性验证。",
+      "goal_en": "For prediction, compare single-omics and integrated models; for subgroups, consider SNF or iCluster. An independent test set or a stability check must be kept.",
+      "modules": [
+        "integration_strategy",
+        "diablo",
+        "mofa",
+        "snf",
+        "icluster"
+      ],
+      "decision_zh": "导读的原话：实际分析时，最重要的对照是：多组学模型是否真的超过表现最好的单组学模型。不能只比较“整合模型”与随机猜测，更不能在全部样本上筛完特征，再用同一批样本报告预测准确率。分型方面：同样的数据，变换归一化方法或随机种子后，如果原来的 4 组突然变成 7 组，就需要谨慎；还应该检查是否有独立临床指标支持这些分组，而不是仅凭一张漂亮的聚类图宣布发现新疾病亚型。平台上：integration_strategy 只在整合模型超过最好的单组学模型时才报告“有增益”；snf / icluster 输出 bootstrap 稳定性表。",
+      "pitfalls_zh": [
+        "维度远多于样本数导致的过拟合",
+        "在没有独立验证的情况下宣布新亚型"
+      ],
+      "skip_when_zh": "样本量不足以做交叉验证，或研究问题不涉及预测与分型时跳过。",
+      "outputs_zh": [
+        "早期 / 晚期 / 中间整合与各单组学模型的得分及配对检验",
+        "DIABLO 选出的跨组学特征",
+        "亚群分配、稳定性表与临床交叉表"
+      ]
+    },
+    {
+      "n": 7,
+      "id": "biological_knowledge",
+      "zh": "加入生物学知识",
+      "en": "Add biological knowledge",
+      "goal_zh": "把候选菌的基因、代谢反应与实测代谢物连接起来，使用 MIMOSA、Anansi、通路数据库等提高解释深度。",
+      "goal_en": "Connect candidate microbes' genes and metabolic reactions to the measured metabolites with MIMOSA, Anansi, pathway databases and the like.",
+      "modules": [
+        "knowledge_linked_association",
+        "metabolic_contribution",
+        "pathway_kegg",
+        "metabolite_class_enrichment",
+        "wgcna"
+      ],
+      "decision_zh": "导读的说法：这些工具依赖 KEGG、BioCyc、HMDB 等数据库；数据库中的知识覆盖有限，但可以显著提高假设的可解释性。平台上：不内置生化链接数据库——Anansi 式分析需要你提供菌—代谢物链接表（knowledge_linked_association）；KEGG 通路富集需要 KO 索引的功能表（如 HUMAnN3），分类单元表会如实报错；完整的 MIMOSA2 需要 AGORA 参考模型，目前只有结果里明示的近似（metabolic_contribution）。知识约束只是让假设更可解释，不是证据本身。",
+      "pitfalls_zh": [
+        "把数据库里“可能”的反应当作已经发生",
+        "数据库覆盖有限"
+      ],
+      "skip_when_zh": "没有功能表或链接表时，如实说明这一步做不了。",
+      "outputs_zh": [
+        "知识约束下的关联表（与背景比较）",
+        "差异 KO 的 KEGG 通路富集",
+        "代谢物类别富集"
+      ]
+    },
+    {
+      "n": 8,
+      "id": "validation_plan",
+      "zh": "安排验证实验",
+      "en": "Plan the validation experiments",
+      "goal_zh": "重点候选可通过分离培养、代谢物定量、菌株接种、基因功能实验或动物模型验证。",
+      "goal_en": "Leading candidates can be tested by isolate culture, metabolite quantification, strain inoculation, gene-function experiments or animal models.",
+      "modules": [
+        "validation_plan",
+        "report_generator"
+      ],
+      "decision_zh": "计算不能替代实验。平台的 validation_plan 从已完成步骤的结果里汇总候选，为每个候选写出建议的验证方法和能推翻它的观察；独立队列的重复也是验证的一种。",
+      "pitfalls_zh": [
+        "只报告支持性证据",
+        "没有写出什么结果会推翻假设"
+      ],
+      "skip_when_zh": "不建议跳过；即使暂不做实验，也应列出验证方案。",
+      "outputs_zh": [
+        "按证据类型排序的候选清单",
+        "每个候选的验证建议与证伪条件",
+        "综合报告"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "id": "compositionality",
+      "zh": "丰度是相对值",
+      "en": "Abundances are relative",
+      "text_zh": "某一种菌占比上升，有时来自其他菌减少。相对丰度的相关性需要特别谨慎；有绝对定量或菌量数据时应结合解释。",
+      "check_zh": "微生物组一律先做 CLR 变换；对条件概率用 mmvec 而不是普通相关；有绝对定量时结合绝对定量解释。",
+      "modules": [
+        "mmvec",
+        "adjusted_association"
+      ]
+    },
+    {
+      "id": "high_dimensionality",
+      "zh": "数据维度远多于样本数",
+      "en": "Far more features than samples",
+      "text_zh": "几十个样本却同时检测几万个基因和几千个代谢物，很容易在训练集上得到漂亮结果。应该进行降维、适当特征筛选，并在独立样本检查稳定性。",
+      "check_zh": "所有预测类模块都使用嵌套交叉验证；特征筛选只在训练折内进行；用 integration_strategy 与最好的单组学模型比较。",
+      "modules": [
+        "integration_strategy",
+        "melonnpan",
+        "mimenet",
+        "diablo"
+      ]
+    },
+    {
+      "id": "batch",
+      "zh": "多组学批次不一定相同",
+      "en": "Batches are not necessarily shared across omics",
+      "text_zh": "某些患者样本在同一批次提取或测序，可能产生跨数据层的共同偏差。需要检查并控制批次。",
+      "check_zh": "omics_qc 检查每层的批次关联；partial_mantel 与 adjusted_association 把批次作为协变量。",
+      "modules": [
+        "omics_qc",
+        "partial_mantel",
+        "adjusted_association"
+      ]
+    },
+    {
+      "id": "confounding",
+      "zh": "药物、饮食和疾病严重程度可能同时影响多层数据",
+      "en": "Drugs, diet and disease severity act on every layer at once",
+      "text_zh": "综述引用的 5-氨基水杨酸（5-ASA）研究中，受药物影响的代谢物差异约 29% 可由药物水平解释，约 19% 由菌群特征解释。这说明将变化直接归因于菌群，可能遗漏了更直接的药物因素。",
+      "check_zh": "在关联分析里校正用药、饮食与严重程度；用 adjusted_association 的方差分配比较“药物解释多少、菌群解释多少”。",
+      "modules": [
+        "adjusted_association",
+        "layer_association"
+      ]
+    },
+    {
+      "id": "mediation",
+      "zh": "统计中介分析仍需因果假设",
+      "en": "Statistical mediation still needs causal assumptions",
+      "text_zh": "即使模型估计了“饮食—菌群—代谢物—疾病”的间接效应，仍要确认变量的时间顺序、潜在混杂以及生物学合理性。实验干预通常是进一步确认机制的重要步骤。",
+      "check_zh": "bidirectional_mediation 的输出只是关联模型；中介结论需要时间顺序、混杂控制与实验验证。",
+      "modules": [
+        "bidirectional_mediation",
+        "validation_plan"
+      ]
+    }
+  ],
+  "method_table": {
+    "columns_zh": [
+      "想回答的问题",
+      "可以优先考虑的工具或方法",
+      "主要产出"
+    ],
+    "columns_en": [
+      "Question",
+      "Methods to consider first",
+      "Main output"
+    ],
+    "rows": [
+      {
+        "question_zh": "两组学整体相关吗？",
+        "question_en": "Are the two omics globally associated?",
+        "methods": [
+          "Mantel",
+          "Procrustes"
+        ],
+        "output_zh": "整体一致性与显著性",
+        "output_en": "Overall concordance and its significance",
+        "step": 4,
+        "tags": [
+          "整体相关",
+          "整体关联",
+          "两组学",
+          "两层数据",
+          "跨组学关联",
+          "共同变化",
+          "mantel",
+          "procrustes",
+          "global",
+          "overall",
+          "associated",
+          "association"
+        ],
+        "platform": [
+          {
+            "method": "Mantel",
+            "module": "mantel_test"
+          },
+          {
+            "method": "Mantel controlling for covariate distances (batch, drugs ...)",
+            "module": "partial_mantel"
+          },
+          {
+            "method": "Procrustes",
+            "module": "procrustes"
+          },
+          {
+            "method": "MOFA+ (shared latent factors)",
+            "module": "mofa"
+          }
+        ],
+        "not_provided": []
+      },
+      {
+        "question_zh": "哪些菌与哪些代谢物相关？",
+        "question_en": "Which microbes are associated with which metabolites?",
+        "methods": [
+          "Spearman",
+          "HAllA",
+          "WGCNA"
+        ],
+        "output_zh": "候选关联与网络模块",
+        "output_en": "Candidate associations and network modules",
+        "step": 5,
+        "tags": [
+          "哪些菌",
+          "菌与代谢物",
+          "菌—代谢物",
+          "菌-代谢物",
+          "特征对",
+          "相关",
+          "共现",
+          "模块",
+          "校正",
+          "协变量",
+          "spearman",
+          "kendall",
+          "halla",
+          "wgcna",
+          "mmvec",
+          "co-occurrence",
+          "network",
+          "adjusted",
+          "covariate",
+          "代谢物的关联",
+          "代谢物关联",
+          "菌和代谢物",
+          "菌群与代谢物",
+          "关联",
+          "correlat",
+          "correlation"
+        ],
+        "platform": [
+          {
+            "method": "Spearman",
+            "module": "cross_correlation"
+          },
+          {
+            "method": "Spearman / Kendall adjusted for covariates, BH FDR",
+            "module": "adjusted_association"
+          },
+          {
+            "method": "HAllA",
+            "module": "halla"
+          },
+          {
+            "method": "WGCNA (modules on one layer, correlated with the other layer)",
+            "module": "wgcna"
+          },
+          {
+            "method": "mmvec (conditional probabilities P(metabolite | microbe))",
+            "module": "mmvec"
+          }
+        ],
+        "not_provided": []
+      },
+      {
+        "question_zh": "多组学共享什么变化？",
+        "question_en": "What changes are shared across omics?",
+        "methods": [
+          "sPLS",
+          "CCA",
+          "MOFA+"
+        ],
+        "output_zh": "共同变化因素",
+        "output_en": "Factors of joint variation",
+        "step": 4,
+        "tags": [
+          "共享",
+          "共同变化因素",
+          "共同变化",
+          "潜变量",
+          "潜在因子",
+          "spls",
+          "cca",
+          "mofa",
+          "latent",
+          "share",
+          "shared",
+          "common",
+          "共同"
+        ],
+        "platform": [
+          {
+            "method": "sPLS",
+            "module": "spls"
+          },
+          {
+            "method": "sparse CCA",
+            "module": "sparse_cca"
+          },
+          {
+            "method": "MOFA+",
+            "module": "mofa"
+          },
+          {
+            "method": "O2PLS (joint and orthogonal variation; the nearest available relative of JIVE)",
+            "module": "o2pls"
+          }
+        ],
+        "not_provided": [
+          {
+            "method": "JIVE",
+            "needs_zh": "把每个组学的方差分解为联合与个体部分；需要 R 包，平台未提供。"
+          }
+        ]
+      },
+      {
+        "question_zh": "能用菌群预测代谢物吗？",
+        "question_en": "Can the microbiome predict metabolite levels?",
+        "methods": [
+          "MelonnPan",
+          "mmvec",
+          "MiMeNet"
+        ],
+        "output_zh": "预测代谢物水平",
+        "output_en": "Predicted metabolite levels",
+        "step": 5,
+        "tags": [
+          "预测代谢物",
+          "用菌群预测",
+          "代谢物预测",
+          "填补",
+          "melonnpan",
+          "mimenet",
+          "mmvec",
+          "predict metabolite",
+          "metabolite prediction",
+          "impute",
+          "predict",
+          "prediction",
+          "预测"
+        ],
+        "platform": [
+          {
+            "method": "MelonnPan (elastic net, nested cross-validation)",
+            "module": "melonnpan"
+          },
+          {
+            "method": "mmvec",
+            "module": "mmvec"
+          },
+          {
+            "method": "MiMeNet (neural network, nested cross-validation)",
+            "module": "mimenet"
+          }
+        ],
+        "not_provided": [],
+        "caution_zh": "预测效果存在明显差异，尤其不能把预测值当成真正的实验测量值。"
+      },
+      {
+        "question_zh": "哪类数据最能区分疾病？",
+        "question_en": "Which data layer separates disease best?",
+        "methods": [
+          "PERMANOVA",
+          "单组学预测模型"
+        ],
+        "output_zh": "数据层贡献与对照",
+        "output_en": "Contribution of each layer and the single-omics baseline",
+        "step": 3,
+        "tags": [
+          "哪类数据",
+          "哪一层",
+          "最能区分",
+          "最有信息量",
+          "数据层贡献",
+          "区分疾病",
+          "permanova",
+          "adonis",
+          "which omic",
+          "baseline",
+          "layer",
+          "data type",
+          "数据层",
+          "区分",
+          "informative"
+        ],
+        "platform": [
+          {
+            "method": "PERMANOVA per layer",
+            "module": "permanova"
+          },
+          {
+            "method": "PERMANOVA with strata for repeated samples",
+            "module": "permanova_strata"
+          },
+          {
+            "method": "Per-layer PERMANOVA R2 plus single-omics cross-validated prediction",
+            "module": "layer_association"
+          }
+        ],
+        "not_provided": []
+      },
+      {
+        "question_zh": "合并数据能提高疾病预测吗？",
+        "question_en": "Does combining data improve disease prediction?",
+        "methods": [
+          "早期/晚期整合",
+          "DIABLO"
+        ],
+        "output_zh": "多组学模型与标志物",
+        "output_en": "Multi-omics models and markers",
+        "step": 6,
+        "tags": [
+          "合并数据",
+          "提高预测",
+          "疾病预测",
+          "整合模型",
+          "早期整合",
+          "晚期整合",
+          "中间整合",
+          "多组学模型",
+          "标志物",
+          "diablo",
+          "early",
+          "late",
+          "intermediate",
+          "integration",
+          "biomarker",
+          "minttea",
+          "predict",
+          "prediction",
+          "预测",
+          "disease",
+          "疾病",
+          "diagnos",
+          "combine",
+          "合并"
+        ],
+        "platform": [
+          {
+            "method": "Early / late / intermediate integration versus the best single omics",
+            "module": "integration_strategy"
+          },
+          {
+            "method": "DIABLO",
+            "module": "diablo"
+          },
+          {
+            "method": "MOFA+ factors as intermediate-integration features",
+            "module": "mofa"
+          }
+        ],
+        "not_provided": [
+          {
+            "method": "MintTea",
+            "needs_zh": "重复抽样寻找对噪声和异常值较稳定的小型多组学模块（R 包）；平台未提供。"
+          },
+          {
+            "method": "Cooperative learning",
+            "needs_zh": "多视图协同学习回归；平台未提供。"
+          }
+        ]
+      },
+      {
+        "question_zh": "患者能分成不同亚型吗？",
+        "question_en": "Can patients be divided into subtypes?",
+        "methods": [
+          "SNF",
+          "iCluster",
+          "MOGONET"
+        ],
+        "output_zh": "样本亚群",
+        "output_en": "Sample subgroups",
+        "step": 6,
+        "tags": [
+          "亚型",
+          "分型",
+          "亚群",
+          "患者分组",
+          "聚类",
+          "snf",
+          "icluster",
+          "mogonet",
+          "subtype",
+          "stratification",
+          "stratify",
+          "cluster"
+        ],
+        "platform": [
+          {
+            "method": "Similarity network fusion, with bootstrap stability",
+            "module": "snf"
+          },
+          {
+            "method": "iCluster",
+            "module": "icluster"
+          }
+        ],
+        "not_provided": [
+          {
+            "method": "MOGONET",
+            "needs_zh": "需要 PyTorch 与 GPU 训练的图卷积多组学分类器；平台未提供。"
+          },
+          {
+            "method": "iCluster+ / iClusterBayes",
+            "needs_zh": "iCluster 的两个扩展；平台的 icluster 复现的是原始 iCluster 联合潜变量模型。"
+          }
+        ]
+      },
+      {
+        "question_zh": "微生物可能生产哪种代谢物？",
+        "question_en": "Which metabolites might microbes produce?",
+        "methods": [
+          "MIMOSA",
+          "AMON",
+          "Anansi"
+        ],
+        "output_zh": "有代谢知识支持的候选联系",
+        "output_en": "Candidate links supported by metabolic knowledge",
+        "step": 7,
+        "tags": [
+          "生产",
+          "产生",
+          "消耗",
+          "机制",
+          "代谢知识",
+          "生化",
+          "基因",
+          "酶",
+          "mimosa",
+          "amon",
+          "anansi",
+          "kegg",
+          "通路",
+          "pathway",
+          "mechanism",
+          "produce",
+          "synthesize",
+          "produc",
+          "origin",
+          "来源",
+          "metabolic"
+        ],
+        "platform": [
+          {
+            "method": "MIMOSA2-style contribution (disclosed approximation)",
+            "module": "metabolic_contribution"
+          },
+          {
+            "method": "Anansi-style analysis with user-supplied links (no built-in database)",
+            "module": "knowledge_linked_association"
+          },
+          {
+            "method": "KEGG pathway over-representation of differential KOs",
+            "module": "pathway_kegg"
+          },
+          {
+            "method": "Chemical-class over-representation of differential metabolites",
+            "module": "metabolite_class_enrichment"
+          }
+        ],
+        "not_provided": [
+          {
+            "method": "MIMOSA2 (full)",
+            "needs_zh": "需要 AGORA 参考模型及其许可证决定、种级 profile 与 KEGG 补缺；平台只提供明示的近似。"
+          },
+          {
+            "method": "AMON",
+            "needs_zh": "判断代谢物更可能来自宿主还是微生物的酶；需要基因组与代谢参考信息，平台未提供。"
+          },
+          {
+            "method": "Anansi 内置数据库",
+            "needs_zh": "平台不内置生化链接数据库；请提供 Anansi 导出或人工整理的链接表。"
+          },
+          {
+            "method": "MMETHANE",
+            "needs_zh": "结合微生物亲缘关系与代谢物化学结构的前馈神经网络；平台未提供。"
+          }
+        ]
+      },
+      {
+        "question_zh": "DNA与RNA反映的活性有什么差别？",
+        "question_en": "How does DNA differ from RNA in the activity they reflect?",
+        "methods": [
+          "MIntO",
+          "匹配基因目录分析"
+        ],
+        "output_zh": "校正后的微生物表达变化",
+        "output_en": "Microbial expression change after DNA-based correction",
+        "step": 7,
+        "tags": [
+          "dna",
+          "rna",
+          "转录组",
+          "活性",
+          "表达",
+          "基因目录",
+          "minto",
+          "metatranscript",
+          "expression",
+          "transcriptome",
+          "activity"
+        ],
+        "platform": [],
+        "not_provided": [
+          {
+            "method": "MIntO",
+            "needs_zh": "需要匹配的基因目录以及宏基因组 / 宏转录组的基因表；平台的组学层目前只有微生物组与代谢组。"
+          },
+          {
+            "method": "宏蛋白质基因组学",
+            "needs_zh": "需要同一批样本的宏基因组与宏蛋白质组；平台未提供。"
+          }
+        ]
+      },
+      {
+        "question_zh": "有多年或多时间点数据怎么办？",
+        "question_en": "What about data from several years or timepoints?",
+        "methods": [
+          "timeOmics",
+          "MEFISTO"
+        ],
+        "output_zh": "时间动态与共同变化模式",
+        "output_en": "Temporal dynamics and patterns of joint change",
+        "step": 6,
+        "tags": [
+          "时间",
+          "纵向",
+          "随访",
+          "多年",
+          "时间点",
+          "重复测量",
+          "时间序列",
+          "timeomics",
+          "mefisto",
+          "palm",
+          "longitudinal",
+          "timepoint",
+          "time",
+          "time course",
+          "years",
+          "repeated",
+          "follow-up"
+        ],
+        "platform": [
+          {
+            "method": "MEFISTO (a disclosed PCA + GAM approximation unless R MOFA2 is installed)",
+            "module": "mefisto"
+          },
+          {
+            "method": "ICC stability across time",
+            "module": "icc_stability"
+          },
+          {
+            "method": "PERMANOVA with strata for repeated samples",
+            "module": "permanova_strata"
+          },
+          {
+            "method": "Longitudinal multi-omics playbook (subject-aware PERMANOVA, paired tests, ICC)",
+            "playbook": "longitudinal_multiomics"
+          }
+        ],
+        "not_provided": [
+          {
+            "method": "timeOmics",
+            "needs_zh": "纵向多组学整合的 R 包；不在平台镜像内。"
+          },
+          {
+            "method": "PALM",
+            "needs_zh": "纵向多组学分析流程（动态贝叶斯网络）；平台未提供。"
+          }
+        ]
+      }
+    ],
+    "note_zh": "上述工具的适用条件还取决于样本量、缺失值、数据分布、计算资源和研究设计。表格是一个选型起点，不能替代实际的软件文档与方法验证。",
+    "note_en": "Whether a tool fits also depends on sample size, missing values, data distribution, compute resources and study design. The table is a starting point for choosing methods; it does not replace the software documentation and method validation."
+  },
+  "unavailable": [
+    {
+      "method": "MOGONET",
+      "where_zh": "综述 Fig. 5；速查表第 7 行",
+      "zh": "需要 PyTorch 与 GPU 训练的图卷积多组学分类器；平台未提供。",
+      "en": "Graph-convolution multi-omics classifier; needs PyTorch and GPU training. Not provided.",
+      "reference": "Wang T, Shao W, Huang J, et al. MOGONET integrates multi-omics data using graph convolutional networks allowing patient classification and biomarker identification. Nat Commun 12:3445 (2021). doi:10.1038/s41467-021-23774-w"
+    },
+    {
+      "method": "MintTea",
+      "where_zh": "综述 Fig. 4",
+      "zh": "重复抽样寻找对噪声和异常值较稳定的小型多组学模块（R 包）；平台未提供。",
+      "en": "Repeated-subsampling search for small robust multi-omic modules (R package). Not provided.",
+      "reference": "Muller E, Shiryan I, Borenstein E. Multi-omic integration of microbiome data for identifying disease-associated modules. Nat Commun 15:2621 (2024). doi:10.1038/s41467-024-46888-3"
+    },
+    {
+      "method": "Cooperative learning",
+      "where_zh": "综述 Fig. 4",
+      "zh": "多视图协同学习回归；平台未提供。",
+      "en": "Multiview cooperative-learning regression. Not provided.",
+      "reference": "Ding DY, Li S, Narasimhan B, Tibshirani R. Cooperative learning for multiview analysis. PNAS 119:e2202113119 (2022). doi:10.1073/pnas.2202113119"
+    },
+    {
+      "method": "JIVE",
+      "where_zh": "综述 Fig. 3",
+      "zh": "把每个组学的方差分解为联合与个体部分；需要 R 包，平台未提供。",
+      "en": "Joint and individual variation explained. Needs an R package. Not provided.",
+      "reference": "Lock EF, Hoadley KA, Marron JS, Nobel AB. Joint and individual variation explained (JIVE) for integrated analysis of multiple data types. Ann Appl Stat 7:523-542 (2013). doi:10.1214/12-AOAS597"
+    },
+    {
+      "method": "CIA",
+      "where_zh": "综述 Fig. 3",
+      "zh": "协惯量分析；平台未提供。",
+      "en": "Co-inertia analysis. Not provided.",
+      "reference": "Dolédec S, Chessel D. Co-inertia analysis: an alternative method for studying species-environment relationships. Freshw Biol 31:277-294 (1994). doi:10.1111/j.1365-2427.1994.tb01741.x"
+    },
+    {
+      "method": "MIMOSA2 (full)",
+      "where_zh": "综述 Fig. 6；速查表第 8 行",
+      "zh": "需要 AGORA 参考模型及其许可证决定、种级 profile 与 KEGG 补缺；平台只提供明示的近似。",
+      "en": "Needs the AGORA reference models (licence decision), species-level profiles and KEGG gap-filling; only a disclosed approximation is provided.",
+      "reference": "Noecker C, Eng A, Muller E, Borenstein E. MIMOSA2: a metabolic network-based tool for inferring mechanism-supported relationships in microbiome-metabolome data. Bioinformatics 38:1615-1623 (2022). doi:10.1093/bioinformatics/btac003"
+    },
+    {
+      "method": "AMON",
+      "where_zh": "综述 Fig. 6；速查表第 8 行",
+      "zh": "判断代谢物更可能来自宿主还是微生物的酶；需要基因组与代谢参考信息，平台未提供。",
+      "en": "Predicts whether a metabolite is of host or microbial origin; needs genomic and metabolic reference information. Not provided.",
+      "reference": "Shaffer M, Thurimella K, Quinn TP, et al. AMON: annotation of metabolite origins via networks to integrate microbiome and metabolome data. BMC Bioinformatics 20:614 (2019). doi:10.1186/s12859-019-3176-8"
+    },
+    {
+      "method": "Anansi database",
+      "where_zh": "综述 Fig. 6；速查表第 8 行",
+      "zh": "平台不内置生化链接数据库；Anansi 式分析需要用户提供链接表。",
+      "en": "No biochemical link database ships with the platform; the Anansi-style module needs a user-supplied link table.",
+      "reference": "Bastiaanssen TFS, Quinn TP, Cryan JF. Knowledge-based integration of multi-omic datasets with Anansi: annotation-based analysis of specific interactions. Preprint arXiv:2305.10832 (2023), cited by the review as a preprint. doi:10.48550/arXiv.2305.10832 (DataCite)"
+    },
+    {
+      "method": "MMETHANE",
+      "where_zh": "综述 Fig. 6",
+      "zh": "结合微生物亲缘关系与代谢物化学结构的前馈神经网络；平台未提供。",
+      "en": "Feed-forward neural network using phylogenetic and chemical-structure similarities. Not provided.",
+      "reference": "Dawkins JJ, Gerber GK. MMETHANE: interpretable AI for predicting host status from microbial composition and metabolomics data. Microbiome 14:21 (2026; published online 8 December 2025). doi:10.1186/s40168-025-02270-z"
+    },
+    {
+      "method": "MIntO",
+      "where_zh": "综述 Fig. 6；速查表第 9 行",
+      "zh": "需要匹配的基因目录以及宏基因组 / 宏转录组的基因表；平台未提供。",
+      "en": "Needs a matched gene catalogue and metagenome / metatranscriptome gene tables. Not provided.",
+      "reference": "Saenz C, Nigro E, Gunalan V, Arumugam M. MIntO: a modular and scalable pipeline for microbiome metagenomic and metatranscriptomic data integration. Front Bioinform 2:846922 (2022). doi:10.3389/fbinf.2022.846922"
+    },
+    {
+      "method": "Metaproteogenomics",
+      "where_zh": "综述 Fig. 6",
+      "zh": "需要同一批样本的宏基因组与宏蛋白质组；平台未提供。",
+      "en": "Needs matched metagenome and metaproteome tables. Not provided."
+    },
+    {
+      "method": "iCluster+ / iClusterBayes",
+      "where_zh": "综述“患者分型”一节",
+      "zh": "iCluster 的两个扩展；平台的 icluster 复现的是原始 iCluster 联合潜变量模型。",
+      "en": "Extensions of iCluster; the platform's icluster reimplements the original joint latent variable model.",
+      "reference": "Mo Q, Wang S, Seshan VE, et al. Pattern discovery and cancer gene identification in integrated cancer genomic data. PNAS 110:4245-4250 (2013). doi:10.1073/pnas.1208949110; Mo Q, Shen R, Guo C, et al. A fully Bayesian latent variable model for integrative clustering analysis of multi-type omics data. Biostatistics 19:71-86 (2018). doi:10.1093/biostatistics/kxx017"
+    },
+    {
+      "method": "Spectrum / I-SVVS / MANAclust / SNMF / NMFGOT",
+      "where_zh": "综述“患者分型”一节",
+      "zh": "综述提到的其他多视图聚类方法；平台未提供。",
+      "en": "Further multiview clustering methods named in the review. Not provided.",
+      "reference": "John CR, Watson D, Barnes MR, Pitzalis C, Lewis MJ. Spectrum: fast density-aware spectral clustering for single and multi-omic data. Bioinformatics 36:1159-1166 (2020). doi:10.1093/bioinformatics/btz704; Dang T, Fuji Y, Kumaishi K, et al. I-SVVS: integrative stochastic variational variable selection to explore joint patterns of multi-omics microbiome data. Brief Bioinform 26(3):bbaf132 (2025). doi:10.1093/bib/bbaf132; Tyler SR, Chun Y, Ribeiro VM, et al. Merged affinity network association clustering: joint multi-omic/clinical clustering to identify disease endotypes. Cell Rep 35:108975 (2021). doi:10.1016/j.celrep.2021.108975; the SNMF and NMFGOT papers are the review's refs 135, 136 and 146 (no DOI recorded here)"
+    },
+    {
+      "method": "timeOmics",
+      "where_zh": "综述展望；速查表第 10 行",
+      "zh": "纵向多组学整合的 R 包；不在平台镜像内。",
+      "en": "R package for longitudinal multi-omics integration; not in the platform image. Not provided.",
+      "reference": "Bodein A, Scott-Boyer MP, Perin O, et al. timeOmics: an R package for longitudinal multi-omics data integration. Bioinformatics 38:577-579 (2022). doi:10.1093/bioinformatics/btab664"
+    },
+    {
+      "method": "PALM",
+      "where_zh": "综述展望",
+      "zh": "纵向多组学分析流程（动态贝叶斯网络）；平台未提供。",
+      "en": "Pipeline for the analysis of longitudinal multi-omics (dynamic Bayesian networks). Not provided.",
+      "reference": "Ruiz-Perez D, Lugo-Martinez J, Bourguignon N, et al. Dynamic Bayesian networks for integrating multi-omics time series microbiome data. mSystems 6(2):e01105-20 (2021). doi:10.1128/msystems.01105-20"
+    }
+  ],
+  "playbooks": [
+    {
+      "id": "multiomics_protocol_core",
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "zh": "第 1–5 步：样本对应、质控、基础结果、整体关联、定位具体菌与代谢物"
+    },
+    {
+      "id": "multiomics_protocol_prediction",
+      "steps": [
+        6
+      ],
+      "zh": "第 6 步（预测）：整合策略比较与 DIABLO、MOFA+"
+    },
+    {
+      "id": "multiomics_protocol_subtyping",
+      "steps": [
+        6
+      ],
+      "zh": "第 6 步（分型）：SNF 与 iCluster，含稳定性验证"
+    },
+    {
+      "id": "multiomics_protocol_knowledge",
+      "steps": [
+        7,
+        8
+      ],
+      "zh": "第 7–8 步：生物学知识（代谢物模块、类别富集、代谢贡献）与验证计划"
+    }
+  ]
+}

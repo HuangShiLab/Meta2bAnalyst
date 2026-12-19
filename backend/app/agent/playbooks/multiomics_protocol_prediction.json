@@ -1,0 +1,134 @@
+{
+  "id": "multiomics_protocol_prediction",
+  "title": "多组学八步协议（第 6 步·预测）：合并数据能否超过最好的单组学模型",
+  "title_en": "Multi-omics eight-step protocol (step 6, prediction)",
+  "study_type": "multiomics_protocol_prediction",
+  "article_archetype": "Eight-step analysis order from the reading guide to Muller, Bamberger & Borenstein (Nat. Microbiol. 2026); see GET /agent/protocols/multiomics_muller2026",
+  "protocol": "multiomics_muller2026",
+  "protocol_steps": [
+    6
+  ],
+  "role_synonyms": {
+    "group_column": [
+      "group",
+      "condition",
+      "disease",
+      "disease_status",
+      "diagnosis",
+      "phenotype",
+      "treatment",
+      "status",
+      "case",
+      "control",
+      "分组",
+      "疾病",
+      "诊断",
+      "处理",
+      "病例"
+    ]
+  },
+  "description": "回答“合并微生物组与代谢组能否提高疾病预测”。同一套交叉验证折上比较：单组学模型、早期整合（拼接特征）、晚期整合（各层预测分数融合）、中间整合（MOFA+ 因子）；只有整合模型超过最好的单组学模型时才报告“有增益”。DIABLO（mixOmics block.splsda）给出跨组学的稀疏标志物。建议先跑第 1–5 步剧本，并用独立队列或留出样本验证。",
+  "required_data": [
+    "microbiome",
+    "metabolome",
+    "metadata"
+  ],
+  "required_columns": {
+    "group_column": "要预测的疾病分组或二分类表型（如 Group / Disease / diagnosis）"
+  },
+  "optional_columns": {
+    "covariate_columns": "需要校正或在模型中作为协变量的列，可多选（如年龄、性别、BMI、批次）；缺省时自动识别，识别不到则不用",
+    "link_by": "两层样本 ID 不同时的配对设计键（由个体 + 时间点 / 部位列组合而成）；两层 ID 相同时不需要",
+    "subject_column": "个体 ID；重复测量数据时按个体分组交叉验证，避免同一个体的样本同时进入训练与测试",
+    "time_column": "采样时间点；纵向数据时参与配对",
+    "site_column": "采样部位或样本类型（如 Site / Sample_type）；多部位数据时参与配对"
+  },
+  "expected_outputs": [
+    "每层的 PERMANOVA R² 与单组学交叉验证得分（对照基线）",
+    "早期 / 晚期 / 中间整合与各单组学模型的 AUC、平衡准确率及配对检验",
+    "“整合是否有增益”的明确结论（以最好的单组学模型为对照）",
+    "DIABLO 选出的跨组学特征与分类错误率",
+    "MOFA+ 因子（按分组比较）",
+    "综合 PDF 报告"
+  ],
+  "steps": [
+    {
+      "id": "step1_validate",
+      "module": "data_validator",
+      "params": {},
+      "depends_on": [],
+      "description": "校验两张表与元数据"
+    },
+    {
+      "id": "step2_layer_assoc",
+      "module": "layer_association",
+      "params": {
+        "group_column": "{group_column}",
+        "covariates": "{covariate_columns}",
+        "subject_column": "{subject_column}",
+        "link_by": "{link_by}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "单组学对照：每层与分组的关系及交叉验证得分"
+    },
+    {
+      "id": "step3_integration",
+      "module": "integration_strategy",
+      "params": {
+        "group_column": "{group_column}",
+        "covariates": "{covariate_columns}",
+        "subject_column": "{subject_column}",
+        "link_by": "{link_by}"
+      },
+      "depends_on": [
+        "step2_layer_assoc"
+      ],
+      "description": "早期 / 晚期 / 中间整合对比最好的单组学模型"
+    },
+    {
+      "id": "step4_diablo",
+      "module": "diablo",
+      "params": {
+        "group_column": "{group_column}",
+        "n_components": 2,
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "DIABLO：跨组学稀疏标志物（mixOmics block.splsda）"
+    },
+    {
+      "id": "step5_mofa",
+      "module": "mofa",
+      "params": {
+        "n_factors": 5,
+        "group_column": "{group_column}",
+        "link_by": "{link_by}",
+        "subject_column": "{subject_column}"
+      },
+      "depends_on": [
+        "step1_validate"
+      ],
+      "description": "MOFA+ 因子（中间整合的特征来源）"
+    },
+    {
+      "id": "step6_report",
+      "module": "report_generator",
+      "params": {
+        "format": "pdf",
+        "title": "多组学八步协议报告（第 6 步·疾病预测）"
+      },
+      "depends_on": [
+        "step2_layer_assoc",
+        "step3_integration",
+        "step4_diablo",
+        "step5_mofa"
+      ],
+      "description": "汇总全部结果为 PDF 报告"
+    }
+  ]
+}

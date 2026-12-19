@@ -371,16 +371,587 @@ procrustes:
 mofa:
   category: integration
   assumptions:
-    - "Multi-omic feature tables with matched samples"
-    - "Feature tables have been preprocessed and normalized"
+    - "Multi-omic feature tables with matched samples (pair by design key with link_by when sample IDs differ)"
+    - "At least 15-20 samples per layer; more samples give more stable factors"
   cautions:
+    - "Runs MOFA+ through mofapy2; without mofapy2 the result is a disclosed joint-PCA approximation, not MOFA+"
+    - "Factors that explain under about 1% of the variance in a layer should not be interpreted"
     - "Factor interpretation is subjective; requires domain knowledge"
-    - "Sparse data can lead to unstable factor loadings"
     - "Number of factors must be chosen carefully"
   follow_up:
     - "Correlate factors with metadata for biological interpretation"
     - "Investigate top-loading features per factor"
+    - "Use the factors as intermediate-integration features in integration_strategy"
   prerequisites:
     - "feature_tables_multi_omics"
     - "sample_metadata"
-  typical_runtime: minutes to hours
+  typical_runtime: seconds to a minute (mofapy2)
+mantel_test:
+  category: integration
+  assumptions:
+    - "Two distance matrices from the same samples (pair by design key with link_by when sample IDs differ)"
+    - "Distance metrics suit each layer (Bray-Curtis for composition, Euclidean for transformed metabolites)"
+  cautions:
+    - "A significant Mantel test says the layers change together, not which features are involved"
+    - "Compositionality can induce correlation between relative abundances; check with partial_mantel controlling for batch"
+    - "Relative abundances carry no absolute load"
+  follow_up:
+    - "If significant, locate the specific pairs with adjusted_association, halla or mmvec"
+    - "If not significant, revisit omics_qc before interpreting pairwise correlations"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+partial_mantel:
+  category: integration
+  assumptions:
+    - "Covariates are measured for every sample used"
+    - "Covariate distances (Gower) capture the confounding structure"
+  cautions:
+    - "An association that disappears after adjustment may be a batch or drug effect, not a microbe-metabolite link"
+    - "MRM coefficient p-values permute one predictor matrix at a time; with collinear predictors this differs from response permutation"
+  follow_up:
+    - "Compare with the unadjusted mantel_test result"
+    - "Carry the same covariates into adjusted_association"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+    - "sample_metadata_with_covariates"
+  typical_runtime: seconds to a minute
+
+sample_linkage:
+  category: preprocessing
+  assumptions:
+    - "Metadata lists the sample IDs of both layers (and the design columns when IDs differ)"
+  cautions:
+    - "Exact sample-ID matching drops every sample when the two assays name the same sample differently"
+    - "A design key that occurs twice inside one layer is ambiguous and is never paired"
+  follow_up:
+    - "Pass the same link_by to every integration step"
+    - "Label samples from different times or tissues separately"
+  prerequisites:
+    - "feature_tables"
+    - "sample_metadata"
+  typical_runtime: seconds
+
+omics_qc:
+  category: preprocessing
+  assumptions:
+    - "Feature tables are in their raw scale (counts or intensities)"
+  cautions:
+    - "Thresholds are heuristics: a warning is not a rule to drop samples"
+    - "A batch that drives both layers creates a cross-omics association that is not biological"
+    - "All-zero or duplicated samples make distance-based tests undefined"
+  follow_up:
+    - "Carry any batch column into partial_mantel and adjusted_association as a covariate"
+    - "Review low-prevalence features before association testing"
+  prerequisites:
+    - "feature_tables"
+    - "sample_metadata"
+  typical_runtime: seconds
+
+layer_association:
+  category: integration
+  assumptions:
+    - "A grouping variable and enough samples per group for cross-validation"
+  cautions:
+    - "A significant PERMANOVA is not predictive accuracy"
+    - "If only one layer relates to the grouping, an integrated model rarely beats that layer"
+    - "Covariate residualisation and metabolome imputation are fitted on all model samples before cross-validation (unsupervised)"
+  follow_up:
+    - "Use the best single-omics score as the baseline for integration_strategy"
+    - "If neither layer shows signal, do not build a multi-omics model yet"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata_with_group"
+  typical_runtime: seconds
+
+adjusted_association:
+  category: integration
+  assumptions:
+    - "Covariates (age, sex, batch, drugs, diet) are relevant to both layers"
+    - "Partial correlation captures linear adjustment; interactions are not modelled"
+  cautions:
+    - "Hundreds of thousands of pairwise tests produce apparently significant results even without biology; read the BH q-values"
+    - "A pair significant before but not after adjustment cannot be attributed to the microbiome"
+    - "Partial-Kendall p-values are scipy's asymptotic approximation"
+    - "An association does not show that the microbe produces or consumes the metabolite"
+  follow_up:
+    - "Compare unadjusted and adjusted results for the same pairs"
+    - "Test knowledge-supported pairs with knowledge_linked_association"
+    - "Plan validation experiments with validation_plan"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+    - "sample_metadata_with_covariates"
+  typical_runtime: seconds
+
+halla:
+  category: integration
+  assumptions:
+    - "Features cluster into groups of co-varying features"
+    - "At least a few dozen samples for stable hierarchical clustering"
+  cautions:
+    - "Reimplementation of HAllA in NumPy, not the published software package"
+    - "Permutation p-values have a floor of 1/(n_permutations + 1)"
+    - "Cluster representatives stand for whole modules; significant pairs are cluster-level evidence"
+  follow_up:
+    - "Inspect the features inside significant clusters"
+    - "Confirm leading pairs with adjusted_association"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+melonnpan:
+  category: integration
+  assumptions:
+    - "Metabolites were measured on a sample large enough for repeated cross-validation"
+    - "Microbiome features carry information about the metabolite"
+  cautions:
+    - "In the style of MelonnPan with scikit-learn ElasticNetCV; the published R package is not run"
+    - "Predicted values are not measurements and must not replace assayed metabolites"
+    - "Predictability varies widely between metabolites"
+    - "Microbes are capped to the highest-variance 500 and the l1_ratio grid to (0.1, 0.5, 0.9) by default"
+  follow_up:
+    - "Report the fraction of predictable metabolites, not individual predictions"
+    - "Validate predicted metabolites in an independent cohort"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: minutes
+
+mimenet:
+  category: integration
+  assumptions:
+    - "Same data contract as melonnpan"
+  cautions:
+    - "In the style of MiMeNet with the scikit-learn MLPRegressor; the published Keras/TensorFlow network is not run"
+    - "Predicted values are not measurements"
+    - "Neural networks overfit small samples; only held-out scores count"
+  follow_up:
+    - "Compare with melonnpan on the same folds"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+mmvec:
+  category: integration
+  assumptions:
+    - "Non-negative abundances or intensities in both layers"
+    - "Samples are paired across layers"
+  cautions:
+    - "Reimplementation of the biocore/mmvec model in NumPy; the published TensorFlow package is not run"
+    - "Outputs are conditional co-occurrence probabilities and their ranks, not p-values"
+    - "Compositionality: a high conditional probability reflects co-occurrence in relative abundances"
+    - "When the wall-clock budget binds, training is reported as not converged"
+  follow_up:
+    - "Compare the rank table with the empirical co-occurrence agreement reported in the result"
+    - "Test top-ranked pairs with adjusted_association controlling for covariates"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds to a few minutes
+
+integration_strategy:
+  category: integration
+  assumptions:
+    - "A binary or categorical outcome with enough samples per class for repeated cross-validation"
+  cautions:
+    - "Integration helps only if it beats the best single-omics model on the same folds"
+    - "Never select features on all samples and report accuracy on the same samples"
+    - "Covariate design is fitted once on the full cohort, not per fold"
+  follow_up:
+    - "If integration improves, extract markers with diablo"
+    - "Validate in an independent cohort or hold-out samples"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata_with_group"
+  typical_runtime: seconds to a minute
+
+diablo:
+  category: integration
+  assumptions:
+    - "A grouping variable with enough samples per class for cross-validation"
+    - "At least a few features per block"
+  cautions:
+    - "Runs mixOmics block.splsda; without R the result is a disclosed concatenation PLS-DA"
+    - "Selected features are supervised and need external validation"
+    - "Missing values are mean-imputed and the count is reported"
+  follow_up:
+    - "Validate the selected features in an independent cohort"
+    - "Compare with the single-omics baselines from layer_association"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata_with_group"
+  typical_runtime: seconds (R + mixOmics)
+
+spls:
+  category: integration
+  assumptions:
+    - "Both layers numeric; paired samples"
+  cautions:
+    - "Runs mixOmics spls; without R the step fails honestly (no approximation)"
+    - "Components are linear combinations; keep the number of components small"
+  follow_up:
+    - "Inspect the selected features on each component"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds (R + mixOmics)
+
+wgcna:
+  category: individual_omics
+  assumptions:
+    - "At least 15 samples"
+    - "Features co-vary in modules"
+  cautions:
+    - "Runs R WGCNA blockwiseModules; without R, or below 15 samples, the result is a disclosed simplified clustering"
+    - "Module detection is unsupervised; module-trait correlations need correction for multiple testing"
+    - "Grey features are not assigned to any module"
+  follow_up:
+    - "Correlate module eigengenes with the other layer's features"
+    - "Use module membership to prioritize features for validation"
+  prerequisites:
+    - "feature_table"
+    - "sample_metadata"
+  typical_runtime: seconds to a minute (R + WGCNA)
+
+snf:
+  category: integration
+  assumptions:
+    - "Sample-similarity structure is shared across layers"
+  cautions:
+    - "Reimplementation of similarity network fusion in NumPy"
+    - "Bootstrap stability re-clusters a fixed fused representation and is an optimistic bound"
+    - "Clusters found without independent clinical support are not disease subtypes"
+    - "Changing normalisation or the random seed can change the number of clusters"
+  follow_up:
+    - "Cross-tabulate clusters with clinical variables"
+    - "Compare with icluster"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata"
+  typical_runtime: seconds to a minute
+
+icluster:
+  category: integration
+  assumptions:
+    - "A joint latent space captures shared variation across layers"
+  cautions:
+    - "Reimplementation of the original iCluster model; the iCluster+ and iClusterBayes extensions are not implemented"
+    - "The latent dimension rule is an RSS-based BIC analogue, not the published iCluster+ likelihood BIC"
+    - "Bootstrap stability is an optimistic bound"
+  follow_up:
+    - "Cross-tabulate clusters with clinical variables"
+    - "Compare with snf"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata"
+  typical_runtime: seconds to a minute
+
+knowledge_linked_association:
+  category: integration
+  assumptions:
+    - "A user-supplied microbe-metabolite link table (Anansi export or curated)"
+  cautions:
+    - "In the style of Anansi; no biochemical database ships with the platform"
+    - "Knowledge-constrained associations are better interpretable hypotheses, not evidence"
+  follow_up:
+    - "Plan validation for the linked pairs that associate"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+    - "microbe_metabolite_links"
+  typical_runtime: seconds
+
+pathway_kegg:
+  category: individual_omics
+  assumptions:
+    - "A KO-indexed functional table (for example HUMAnN3 output)"
+  cautions:
+    - "Taxon tables cannot be mapped to KOs honestly; the module refuses instead of inventing annotations"
+    - "Over-representation ignores pathway size and direction; complement with abundance-level tests"
+  follow_up:
+    - "Inspect the KOs driving each enriched pathway"
+  prerequisites:
+    - "functional_table_ko"
+  typical_runtime: seconds
+
+metabolic_contribution:
+  category: integration
+  assumptions:
+    - "Taxon-level or KO-level microbiome features"
+  cautions:
+    - "Disclosed v1 approximation, not genome-scale metabolic modelling; full MIMOSA2 needs AGORA reference models"
+    - "Contribution potential is inferred capacity, not measured production"
+  follow_up:
+    - "Test candidate producers in culture or with isotope tracing"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+mefisto:
+  category: integration
+  assumptions:
+    - "A time or space covariate measured for every sample"
+  cautions:
+    - "Approximation: PCA + GAM fallback; R MOFA2/MEFISTO is not in the platform image"
+  follow_up:
+    - "Use icc_stability to quantify temporal stability of features"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata_with_time"
+  typical_runtime: seconds
+
+rgcca:
+  category: integration
+  assumptions:
+    - "More than two omics blocks with paired samples"
+  cautions:
+    - "Approximation: Python multi-block CCA; R RGCCA is not in the platform image"
+  follow_up:
+    - "Keep the number of components small relative to the sample size"
+  prerequisites:
+    - "feature_tables_multi_omics"
+  typical_runtime: seconds
+
+validation_plan:
+  category: visualization
+  assumptions:
+    - "Upstream steps produced candidates"
+  cautions:
+    - "A validation plan lists experiments; it cannot perform them or replace them"
+    - "Candidates come only from what earlier steps reported; no candidate is invented"
+  follow_up:
+    - "Run the suggested experiments and report observations that refute the hypothesis"
+  prerequisites:
+    - "completed_analysis_steps"
+  typical_runtime: seconds
+
+data_validator:
+  category: preprocessing
+  assumptions: []
+  cautions:
+    - "Passing validation means the tables are well formed, not that they are analysis-ready"
+    - "Review the missing-value and sample-alignment counts before any statistics"
+  follow_up:
+    - "Run omics_qc for per-layer quality control"
+    - "Run sample_linkage to confirm how the layers pair"
+  prerequisites:
+    - "feature_tables"
+  typical_runtime: seconds
+
+outlier_detection:
+  category: preprocessing
+  assumptions:
+    - "A distance-based or model-based outlier score is meaningful for the table"
+  cautions:
+    - "Flags are candidates for review, not a rule to delete samples"
+    - "Removing outliers changes composition; report any removal"
+  follow_up:
+    - "Inspect flagged samples in the ordination before deciding"
+  prerequisites:
+    - "feature_table"
+  typical_runtime: seconds
+
+microbiome_alpha:
+  category: diversity
+  assumptions:
+    - "Feature table has been normalized (rarefied or CSS/TSS)"
+    - "Group variable is discrete with >= 2 levels"
+  cautions:
+    - "Richness and diversity depend on sequencing depth unless rarefied"
+    - "With n < 20 per group, non-parametric tests are preferred"
+  follow_up:
+    - "If significant, run beta-diversity to confirm compositional shifts"
+    - "Test metadata effects with PERMANOVA"
+  prerequisites:
+    - "feature_table"
+    - "sample_metadata"
+  typical_runtime: seconds
+
+microbiome_pcoa:
+  category: diversity
+  assumptions:
+    - "Feature table normalized; distance metric suits the data (Bray-Curtis for composition)"
+  cautions:
+    - "UniFrac-style distances are a disclosed approximation when no tree is supplied"
+    - "Axis percentages are relative; a visual split needs a PERMANOVA test"
+    - "Beta diversity of relative abundances says nothing about absolute load"
+  follow_up:
+    - "Test group differences with PERMANOVA (permanova_strata for repeated samples)"
+    - "Align with the metabolome ordination with procrustes"
+  prerequisites:
+    - "feature_table"
+    - "sample_metadata"
+  typical_runtime: seconds
+
+metabolome_pca:
+  category: diversity
+  assumptions:
+    - "Metabolite intensities transformed (z-score, log or CLR) before PCA"
+  cautions:
+    - "Scaling choice changes the result; z-score gives each metabolite equal weight"
+    - "A few high-variance metabolites can dominate unscaled PCs"
+  follow_up:
+    - "Test group differences with PERMANOVA on the metabolome"
+    - "Align with the microbiome ordination with procrustes"
+  prerequisites:
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+microbiome_marker:
+  category: differential
+  assumptions:
+    - "CLR transform with zeros replaced multiplicatively at half the smallest non-zero share"
+    - "Group variable with a reference level"
+  cautions:
+    - "Wilcoxon on CLR values is compositional: a taxon 'up' can mean others are 'down'"
+    - "Fold change is computed on the original scale and is thresholded separately from the p-value"
+    - "With many taxa read the BH-adjusted p-values, not the raw ones"
+  follow_up:
+    - "Confirm leading taxa with ancom_bc or maaslin3 with covariates"
+    - "Carry significant taxa into adjusted_association against metabolites"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "sample_metadata_with_group"
+  typical_runtime: seconds
+
+metabolome_marker:
+  category: differential
+  assumptions:
+    - "Non-negative intensities (log1p transform)"
+    - "Group variable with a reference level"
+  cautions:
+    - "Welch t-test assumes roughly normal log-intensities; check for batch effects first"
+    - "Missing values are compared as given; impute deliberately (imputation) rather than silently"
+  follow_up:
+    - "Run metabolite_class_enrichment on the significant metabolites"
+    - "Carry significant metabolites into adjusted_association against microbes"
+  prerequisites:
+    - "feature_table_metabolome"
+    - "sample_metadata_with_group"
+  typical_runtime: seconds
+
+permanova_strata:
+  category: diversity
+  assumptions:
+    - "A strata column (e.g. subject) whose levels each hold enough samples to permute within"
+    - "Group variable and optional covariates"
+  cautions:
+    - "Permutations restricted within strata answer 'within subject' questions"
+    - "PERMANOVA can be significant because of dispersion differences, not location shifts"
+  follow_up:
+    - "Check dispersion homogeneity before claiming group separation"
+    - "Use the same strata in paired_differential_test"
+  prerequisites:
+    - "feature_table"
+    - "sample_metadata_with_strata"
+  typical_runtime: seconds
+
+icc_stability:
+  category: longitudinal
+  assumptions:
+    - "At least two timepoints per subject for enough subjects"
+  cautions:
+    - "ICC estimates are unstable with few subjects or timepoints"
+    - "High ICC means stable ranking over time, not high abundance"
+  follow_up:
+    - "Use stable features as candidates for host or genetic control"
+  prerequisites:
+    - "feature_table"
+    - "sample_metadata_with_subject_and_time"
+  typical_runtime: seconds
+
+cross_correlation:
+  category: integration
+  assumptions:
+    - "Paired microbiome and metabolome samples"
+  cautions:
+    - "Plain Spearman correlation with no covariate adjustment: batch, drugs and diet can drive both layers"
+    - "Many taxa x many metabolites means many apparently significant pairs; read the FDR"
+    - "Relative abundances induce compositional correlations"
+  follow_up:
+    - "Re-test the leading pairs with adjusted_association"
+    - "Rank conditional probabilities with mmvec"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+sparse_cca:
+  category: integration
+  assumptions:
+    - "Paired samples; numeric features"
+  cautions:
+    - "Reimplementation by iterative soft-thresholding, not the published Witten-Tibshirani-Hastie package"
+    - "Canonical correlations inflate when features outnumber samples; the first component can look perfect by chance"
+  follow_up:
+    - "Inspect the selected features on each component"
+    - "Prefer spls (mixOmics) or mofa for cross-validated latent factors"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+o2pls:
+  category: integration
+  assumptions:
+    - "Paired samples; numeric features"
+  cautions:
+    - "Reimplementation; the number of joint and orthogonal components is not chosen by cross-validation here"
+    - "Joint variation is shared covariance, not causation"
+  follow_up:
+    - "Compare the joint components with mofa factors"
+  prerequisites:
+    - "feature_table_microbiome"
+    - "feature_table_metabolome"
+  typical_runtime: seconds
+
+bidirectional_mediation:
+  category: integration
+  assumptions:
+    - "A numeric outcome and a triplet (exposure, mediator, outcome) per hypothesis"
+    - "Temporal order, no unmeasured confounding, correct model form"
+  cautions:
+    - "Cross-sectional mediation is an association model; the indirect effect needs causal assumptions that the data cannot check"
+    - "Bootstrap confidence intervals reflect sampling variability only"
+  follow_up:
+    - "Validate the mediating pair experimentally (validation_plan)"
+  prerequisites:
+    - "feature_tables_multi_omics"
+    - "sample_metadata_with_outcome"
+  typical_runtime: seconds
+
+metabolite_class_enrichment:
+  category: enrichment
+  assumptions:
+    - "Significant metabolites from a differential step, or a supplied list"
+    - "Background is the experiment's detected metabolite universe"
+  cautions:
+    - "Class assignment uses a built-in name classifier unless an annotation is supplied"
+    - "Over-representation ignores effect size and direction"
+    - "With no significant metabolite there is nothing to enrich; the module says so"
+  follow_up:
+    - "Supply curated HMDB class annotations for curated platforms"
+  prerequisites:
+    - "feature_table_metabolome"
+    - "differential_metabolites"
+  typical_runtime: seconds
+
+report_generator:
+  category: visualization
+  assumptions:
+    - "At least one completed analysis step"
+  cautions:
+    - "The report summarises what ran; failed steps are disclosed but not repaired"
+    - "A generated report is not validation of the findings"
+  follow_up:
+    - "Plan validation experiments (validation_plan)"
+  prerequisites:
+    - "completed_analysis_steps"
+  typical_runtime: seconds

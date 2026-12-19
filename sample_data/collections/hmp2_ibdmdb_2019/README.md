@@ -12,11 +12,17 @@ IBD（CD/UC）与非 IBD 对照约 132 名受试者，一年纵向随访，粪�
 
 | 文件 | 内容 | 来源 |
 |---|---|---|
-| `taxonomic_profiles_3.tsv.gz` | MetaPhlAn3 物种谱（features×samples，1638 MGX 样本） | ibdmdb.org Globus `products/HMP2/MGX/2018-05-04/` |
+| `taxonomic_profiles_3.tsv.gz` | MetaPhlAn3 分类谱（features×samples，1638 MGX 样本；932 行 = 界 3（另有 1 行 UNKNOWN）/ 门 15 / 纲 28 / 目 43 / 科 77 / 属 187 / 种 578，行名是完整谱系，**每个级各合计 100%**，故每列合计 700） | ibdmdb.org Globus `products/HMP2/MGX/2018-05-04/` |
 | `HMP2_metabolomics_top2000.tsv.gz` | 代谢组丰度表（已鉴定代谢物按总丰度前 2000，546 MBX 样本） | 由 `HMP2_metabolomics.biom`（JSON biom 1.0）转换 |
 | `hmp2_metadata_mgx_mbx.tsv` | MGX/MBX 样本元数据精简版（2184 行：diagnosis、week_num、Participant ID 等） | 由 `hmp2_metadata_2018-08-20.csv` 裁剪 |
 
-- MGX 与 MBX 共同样本：92 例（按 Participant ID + week_num 配对，可直接做多组学关联分析）。
+- MGX 与 MBX 共同样本：**473 个 (Participant ID, week_num) 键、来自 106 名受试者**，其中 448 个键在两层各对应
+  唯一一个样本（可直接配对）；另 25 个键同时对应两个 MGX 样本（技术重复），按设计键配对时被判为歧义而剔除
+  （2026-12-19 按元数据实测更正，此前写作“92 例”是错的）。448 对样本来自 106 名受试者（每人 1–8 次，
+  中位 4 次）：**这是重复测量数据**，分组列 `diagnosis` 在个体内不变；交叉关联类步骤应按个体合并
+  （八步协议剧本在给出个体列时自动这样做），或使用按个体限制置换 / 按个体留出的模块。
+- 物种级分析请只取带 `|s__` 的 578 行；上传表里各级并存，若不筛选，丰度会被逐级重复计入
+  （`omics_qc` 会以“每个样本合计相同 = 700”提示）。另有 11 个样本只有界级读数（列合计 100）。
 - 全量代谢组表（81k features × 546 样本，80MB gz）与原始 CSV 在 `../_raw/`。
 
 ## 上传前的必要整理（已在本目录处理好）
@@ -38,12 +44,14 @@ IBD（CD/UC）与非 IBD 对照约 132 名受试者，一年纵向随访，粪�
   `hmp2_metadata_mgx_mbx.tsv`（metadata）。
 - 分组列 `diagnosis`（CD/UC/nonIBD，参考水平请显式指定 `nonIBD`——字母序默认会选到 CD），
   时间列 `week_num`，个体列 `Participant ID`。
-- 适用剧本：`longitudinal_multiomics`、`case_control_shotgun`（MGX）、`metabolome_case_control`（MBX）。
+- 适用剧本：`longitudinal_multiomics`、`case_control_shotgun`（MGX）、`metabolome_case_control`（MBX），
+  以及八步协议剧本 `multiomics_protocol_core / _prediction / _subtyping / _knowledge`
+  （两层样本 ID 不同，`link_by = [Participant ID, week_num]`；见 `docs/multiomics_protocol.md`）。
 - 无映射实例化时 `diagnosis` 可自动捕捉（同义词表正对照）。
 
 ## 已验证（2026-11-26 矩阵实测）
 
-- `case_control_shotgun` × MGX 上传表（1638 样本 × 932 物种，映射 `diagnosis` + 参考
+- `case_control_shotgun` × MGX 上传表（1638 样本 × 932 行（各级分类单元并存），映射 `diagnosis` + 参考
   `nonIBD`）：13/13 步骤完成，含 R::ANCOMBC 差异分析（241 features tested）。
 - `metabolome_case_control` × MBX 上传表（546 × 2000）：5/5 步骤完成。
 - 无映射实例化自动捕捉 `group_column = diagnosis`（200 OK，同义词表正对照）。

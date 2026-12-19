@@ -1,0 +1,423 @@
+{
+ "playbook": "multiomics_protocol_knowledge",
+ "dataset": "hmp2_paired",
+ "n_planned_steps": 8,
+ "step_order": [
+  "step1_validate",
+  "step2_met_marker",
+  "step3_class_enrichment",
+  "step4_wgcna",
+  "step5_mmvec",
+  "step6_metabolic_contribution",
+  "step7_validation_plan",
+  "step8_report"
+ ],
+ "resolved_roles": {
+  "group_column": "diagnosis",
+  "subject_column": "Participant ID",
+  "time_column": "week_num",
+  "link_by": [
+   "Participant ID",
+   "week_num"
+  ],
+  "reference_group": "nonIBD"
+ },
+ "skipped_steps": [],
+ "notes": [],
+ "steps": [
+  {
+   "step": "step1_validate",
+   "module": "data_validator",
+   "status": "completed",
+   "seconds": 0.05,
+   "highlights": {
+    "valid": true,
+    "report.microbiome.is_valid": true,
+    "report.microbiome.errors": [],
+    "report.microbiome.warnings": [
+     "99 feature(s) have zero abundance across all samples."
+    ],
+    "report.microbiome.details.total_features": 578,
+    "report.microbiome.details.total_samples": 498,
+    "report.microbiome.details.total_cells": 287844,
+    "report.microbiome.details.sparsity": 0.9111880046136102,
+    "report.metabolome.is_valid": true,
+    "report.metabolome.errors": [],
+    "report.metabolome.warnings": [],
+    "report.metabolome.details.total_features": 2000,
+    "report.metabolome.details.total_samples": 471,
+    "report.metabolome.details.total_cells": 942000,
+    "report.metabolome.details.sparsity": 0.2169936305732484,
+    "report.metadata.is_valid": true,
+    "report.metadata.errors": [],
+    "report.metadata.warnings": [],
+    "report.metadata.details.grouping_variables": [
+     "diagnosis",
+     "sex",
+     "race",
+     "Antibiotics",
+     "site_name"
+    ],
+    "report.metadata.details.total_samples": 969,
+    "report.metadata.details.total_variables": 8,
+    "report.microbiome_vs_metadata.is_valid": true,
+    "report.microbiome_vs_metadata.errors": [],
+    "report.microbiome_vs_metadata.warnings": [
+     "471 sample(s) in metadata not found in feature table: ['CSM5FZ3N', 'CSM5FZ3T', 'CSM5FZ44', 'CSM5FZ4A', 'CSM5FZ4C', 'CSM5FZ4K', 'CSM5MCTZ', 'CSM5MCU4', 'CSM5MCUC', 'CSM5MCVN_MBX']"
+    ],
+    "report.microbiome_vs_metadata.details.feature_samples": 498,
+    "report.microbiome_vs_metadata.details.metadata_samples": 969,
+    "report.microbiome_vs_metadata.details.matched_samples": 498,
+    "report.microbiome_vs_metadata.details.unmatched_in_feature": [],
+    "report.microbiome_vs_metadata.details.message": "Partial match: 498/498 feature samples matched, 498/969 metadata samples matched.",
+    "report.metabolome_vs_metadata.is_valid": true,
+    "report.metabolome_vs_metadata.errors": [],
+    "report.metabolome_vs_metadata.warnings": [
+     "498 sample(s) in metadata not found in feature table: ['CSM5FZ3N_P', 'CSM5FZ3T_P', 'CSM5FZ44_P', 'CSM5FZ4A_P', 'CSM5FZ4C_P', 'CSM5FZ4K_P', 'CSM5MCTZ_P', 'CSM5MCU4_P', 'CSM5MCUC_P', 'CSM5MCVN_MGX']"
+    ],
+    "report.metabolome_vs_metadata.details.feature_samples": 471,
+    "report.metabolome_vs_metadata.details.metadata_samples": 969,
+    "report.metabolome_vs_metadata.details.matched_samples": 471,
+    "report.metabolome_vs_metadata.details.unmatched_in_feature": [],
+    "report.metabolome_vs_metadata.details.message": "Partial match: 471/471 feature samples matched, 471/969 metadata samples matched.",
+    "errors": [],
+    "warnings": [
+     "microbiome: 99 feature(s) have zero abundance across all samples.",
+     "microbiome_vs_metadata: 471 sample(s) in metadata not found in feature table: ['CSM5FZ3N', 'CSM5FZ3T', 'CSM5FZ44', 'CSM5FZ4A', 'CSM5FZ4C', 'CSM5FZ4K', 'CSM5MCTZ', 'CSM5MCU4', 'CSM5MCUC', 'CSM5MCVN_MBX']",
+     "metabolome_vs_metadata: 498 sample(s) in metadata not found in feature table: ['CSM5FZ3N_P', 'CSM5FZ3T_P', 'CSM5FZ44_P', 'CSM5FZ4A_P', 'CSM5FZ4C_P', 'CSM5FZ4K_P', 'CSM5MCTZ_P', 'CSM5MCU4_P', 'CSM5MCUC_P', 'CSM5MCVN_MGX']",
+     "cross-omics: no shared sample IDs between microbiome (498 samples) and metabolome (471 samples); integrative analyses (Procrustes, O2PLS, multi-omics) cannot run. Per-layer analyses are unaffected. If integration is intended, check that sample names match exactly across omics files."
+    ],
+    "validated": [
+     "microbiome",
+     "metabolome",
+     "metadata"
+    ],
+    "statistics.microbiome_samples": 498,
+    "statistics.metabolome_samples": 471,
+    "statistics.cross_omics_common_samples": 0,
+    "statistics.microbiome_shape": "578 features x 498 samples",
+    "statistics.metabolome_shape": "2000 features x 471 samples",
+    "statistics.metadata_samples": 969
+   }
+  },
+  {
+   "step": "step5_mmvec",
+   "module": "mmvec",
+   "status": "completed",
+   "seconds": 21.67,
+   "highlights": {
+    "method": "mmvec",
+    "module": "mmvec",
+    "engine": "mmvec-numpy",
+    "provenance.engine": "mmvec-numpy",
+    "provenance.fidelity": "reimplementation",
+    "provenance.reference": "Morton JT, Aksenov AA, Nothias LF, et al. Learning representations of microbe-metabolite interactions. Nat. Methods 16:1306-1314 (2019); doi:10.1038/s41592-019-0616-3",
+    "provenance.note": "Python reimplementation of the biocore/mmvec model (count-weighted microbe contexts, multinomial likelihood, bias-augmented embeddings); not the TensorFlow package.",
+    "parameters.latent_dim": 3,
+    "parameters.epochs": 100,
+    "parameters.batch_size": 50,
+    "parameters.learning_rate": 0.001,
+    "parameters.min_feature_count": 10,
+    "parameters.n_test": 5,
+    "parameters.training_column": null,
+    "parameters.input_prior": 1.0,
+    "parameters.output_prior": 1.0,
+    "parameters.random_state": 42,
+    "parameters.link_by": [],
+    "n_samples": 106,
+    "n_train": 101,
+    "n_test": 5,
+    "n_microbes": 183,
+    "n_metabolites": 2000,
+    "n_microbes_dropped_low_prevalence": 395,
+    "ranks": "<DataFrame (183, 2000)>",
+    "conditional_prob": "<DataFrame (183, 2000)>",
+    "embeddings_u": "<DataFrame (183, 4)>",
+    "embeddings_v": "<DataFrame (2000, 4)>",
+    "statistics.cv_mae": 18799309511189.89,
+    "statistics.baseline_mae": 16846028232807.602,
+    "statistics.q2": -0.11594906831381646,
+    "statistics.best_cv_mae_along_run": 18792557368561.35,
+    "statistics.iterations_run": 14964,
+    "statistics.iterations_planned": 14964,
+    "statistics.stopped_by": "iterations",
+    "statistics.converged": true,
+    "statistics.final_train_loss": 5.997674771013195,
+    "statistics.mean_spearman_vs_empirical": 0.5910505811816547,
+    "statistics.n_training_pairs": 7482,
+    "n_significant": 50,
+    "report_text": [
+     "mmvec: P(metabolite | microbe) learned from 101 training samples (7482 microbe-sample pairs); 5 sample(s) held out.",
+     "Held-out check: mean absolute error of predicted metabolite counts 1.88e+13 against a baseline of 1.685e+13 (Q^2 = -0.116). It does not beat the training-mean composition on held-out samples: treat the ranks as exploratory.",
+     "Model ranks agree with the empirical composition seen with each microbe at mean Spearman 0.591. Ranks are co-occurrence, not production or consumption: a high rank is a hypothesis for experiment, not a mechanism.",
+     "Engine: mmvec-numpy -- Python reimplementation of the biocore/mmvec model (count-weighted microbe contexts, multinomial likelihood, bias-augmented embeddings); not the TensorFlow package. Training stopped by iterations at iteration 14964 of 14964 (the held-out error is reported, not used to pick the parameters)."
+    ],
+    "alignment.link_by": [],
+    "alignment.n_duplicate_layer1": 0,
+    "alignment.n_duplicate_layer2": 0,
+    "alignment.n_unmatched_layer1": 0,
+    "alignment.n_unmatched_layer2": 0,
+    "alignment.n_exact": 106,
+    "alignment.n_by_design": 0,
+    "alignment.n_ambiguous": 0,
+    "alignment.n_samples": 106,
+    "subject_collapse.subject_column": "Participant ID",
+    "subject_collapse.n_samples": 498,
+    "subject_collapse.n_subjects": 106,
+    "subject_collapse.n_units": 106,
+    "subject_collapse.samples_per_subject.min": 1,
+    "subject_collapse.samples_per_subject.max": 8,
+    "subject_collapse.samples_per_subject.mean": 4.7,
+    "subject_collapse.n_subjects_with_repeats": 103,
+    "subject_collapse.collapsed": true,
+    "subject_collapse.dropped_metadata_columns": [
+     "week_num",
+     "Antibiotics"
+    ],
+    "subject_collapse.covariates_averaged": [],
+    "subject_collapse.covariates_dropped": [],
+    "warnings": [
+     "Repeated measures: the 498 samples come from 106 subjects (1-8 samples per subject). This step ran on one row per subject (each feature averaged over that subject's samples), so the test counts 106 independent observations, not 498. Metadata column(s) that change within a subject were dropped: week_num, Antibiotics."
+    ]
+   }
+  },
+  {
+   "step": "step4_wgcna",
+   "module": "wgcna",
+   "status": "completed",
+   "seconds": 8.83,
+   "highlights": {
+    "method": "wgcna",
+    "module": "wgcna",
+    "engine": "R::WGCNA::blockwiseModules",
+    "provenance.engine": "R::WGCNA::blockwiseModules",
+    "provenance.fidelity": "published software",
+    "provenance.reference": "Langfelder P, Horvath S. WGCNA: an R package for weighted correlation network analysis. BMC Bioinformatics 9:559 (2008), doi:10.1186/1471-2105-9-559",
+    "provenance.note": "WGCNA 1.74 blockwiseModules (unsigned network, pearson correlation, power 13 chosen by pickSoftThreshold)",
+    "parameters.power": "auto",
+    "parameters.min_module_size": 10,
+    "parameters.merge_cut_height": 0.25,
+    "parameters.engine": "auto",
+    "parameters.network_type": "unsigned",
+    "parameters.correlation": "pearson",
+    "parameters.cross_layer": true,
+    "n_samples": 106,
+    "n_features": 2000,
+    "statistics.n_features": 2000,
+    "statistics.n_samples": 106,
+    "statistics.n_modules": 50,
+    "statistics.n_features_assigned": 1222,
+    "statistics.n_features_unassigned": 778,
+    "statistics.power": 13,
+    "statistics.power_source": "auto",
+    "statistics.scale_free_r2_at_power": 0.8168543184493785,
+    "statistics.mean_connectivity": 7.33414891363438,
+    "statistics.min_module_size": 10,
+    "statistics.merge_cut_height": 0.25,
+    "statistics.network_type": "unsigned",
+    "statistics.correlation": "pearson",
+    "statistics.wgcna_version": "1.74",
+    "statistics.engine_notes": [],
+    "statistics.cross_layer.n_pairs_tested": 23950,
+    "statistics.cross_layer.n_pairs_q_lt_0.05": 73,
+    "n_significant": 73,
+    "report_table.title": "Module eigengene x other-layer feature associations (lowest q)",
+    "report_text": [
+     "WGCNA (R package 1.74) found 50 module(s) in 2000 features from 106 samples: 1222 features assigned to modules, 778 unassigned (grey).",
+     "Soft-threshold power 13, scale-free topology R2 0.817 (unsigned network, pearson correlation).",
+     "73 of 23950 module eigengene x feature pairs with the other layer reach BH q < 0.05 (Spearman).",
+     "Module-trait correlations are Spearman coefficients between eigengenes and numeric metadata columns; they are descriptive and not adjusted for multiple testing."
+    ],
+    "subject_collapse.subject_column": "Participant ID",
+    "subject_collapse.n_samples": 471,
+    "subject_collapse.n_subjects": 106,
+    "subject_collapse.n_units": 106,
+    "subject_collapse.samples_per_subject.min": 1,
+    "subject_collapse.samples_per_subject.max": 7,
+    "subject_collapse.samples_per_subject.mean": 4.44,
+    "subject_collapse.n_subjects_with_repeats": 103,
+    "subject_collapse.collapsed": true,
+    "subject_collapse.dropped_metadata_columns": [
+     "week_num",
+     "Antibiotics"
+    ],
+    "subject_collapse.covariates_averaged": [],
+    "subject_collapse.covariates_dropped": [],
+    "warnings": [
+     "Repeated measures: the 471 samples come from 106 subjects (1-7 samples per subject). This step ran on one row per subject (each feature averaged over that subject's samples), so the test counts 106 independent observations, not 471. Metadata column(s) that change within a subject were dropped: week_num, Antibiotics."
+    ]
+   }
+  },
+  {
+   "step": "step6_metabolic_contribution",
+   "module": "metabolic_contribution",
+   "status": "completed",
+   "seconds": 0.87,
+   "highlights": {
+    "n_capacity_classes": 12,
+    "n_measured_matched": 0,
+    "statistics.n_capacity_classes": 12,
+    "statistics.n_with_measurement": 0,
+    "statistics.n_microbially_explained": 0,
+    "provenance": "MIMOSA2-STYLE v1 approximation (round-13 decision): curated, source-documented capacity model (KO entries where annotation is solid, genus-level priors otherwise) folded with the community profile. NOT genome-scale metabolic modeling: no FBA, no AGORA2/KEGG reference models, capacity covers only the disclosed metabolite list. Full MIMOSA2 remains blocked on reference-library licensing review.",
+    "subject_collapse.subject_column": "Participant ID",
+    "subject_collapse.n_samples": 498,
+    "subject_collapse.n_subjects": 106,
+    "subject_collapse.n_units": 106,
+    "subject_collapse.samples_per_subject.min": 1,
+    "subject_collapse.samples_per_subject.max": 8,
+    "subject_collapse.samples_per_subject.mean": 4.7,
+    "subject_collapse.n_subjects_with_repeats": 103,
+    "subject_collapse.collapsed": true,
+    "subject_collapse.dropped_metadata_columns": [
+     "week_num",
+     "Antibiotics"
+    ],
+    "subject_collapse.covariates_averaged": [],
+    "subject_collapse.covariates_dropped": [],
+    "warnings": [
+     "Repeated measures: the 498 samples come from 106 subjects (1-8 samples per subject). This step ran on one row per subject (each feature averaged over that subject's samples), so the test counts 106 independent observations, not 498. Metadata column(s) that change within a subject were dropped: week_num, Antibiotics."
+    ]
+   }
+  },
+  {
+   "step": "step2_met_marker",
+   "module": "metabolome_marker",
+   "status": "completed",
+   "seconds": 4.72,
+   "highlights": {
+    "reference_group": "nonIBD",
+    "group_column": "diagnosis",
+    "test_method": "welch",
+    "transformation": "log1p",
+    "pvalue_threshold": 0.05,
+    "fc_threshold": 1.5,
+    "clr_zero_handling": null,
+    "n_samples_without_signal": 0,
+    "summary.CD.n_significant": 407,
+    "summary.CD.n_up": 281,
+    "summary.CD.n_down": 126,
+    "summary.UC.n_significant": 533,
+    "summary.UC.n_up": 300,
+    "summary.UC.n_down": 233,
+    "repeated_measures.subject_column": "Participant ID",
+    "repeated_measures.n_samples": 471,
+    "repeated_measures.n_subjects": 106,
+    "repeated_measures.n_units": 106,
+    "repeated_measures.samples_per_subject.min": 1,
+    "repeated_measures.samples_per_subject.max": 7,
+    "repeated_measures.samples_per_subject.mean": 4.44,
+    "repeated_measures.n_subjects_with_repeats": 103,
+    "repeated_measures.collapsed": false,
+    "repeated_measures.reason": "this module treats samples as independent",
+    "warnings": [
+     "Repeated measures: the 471 samples come from 106 subjects (1-7 samples per subject). this module treats samples as independent: the samples are not independent observations, so p-values and 'significant' counts from this step are optimistic -- treat them as descriptive."
+    ]
+   }
+  },
+  {
+   "step": "step3_class_enrichment",
+   "module": "metabolite_class_enrichment",
+   "status": "completed",
+   "seconds": 1.75,
+   "highlights": {
+    "status": "no_significant_features",
+    "message": "no metabolite passed the differential thresholds (p < 0.05, |log2FC| >= 1.5) for 'diagnosis' with reference 'nonIBD', so there is no feature set to enrich; no class was tested",
+    "group_column": "diagnosis",
+    "reference_group": "nonIBD",
+    "n_tested": 0,
+    "n_significant": 0,
+    "repeated_measures.subject_column": "Participant ID",
+    "repeated_measures.n_samples": 471,
+    "repeated_measures.n_subjects": 106,
+    "repeated_measures.n_units": 106,
+    "repeated_measures.samples_per_subject.min": 1,
+    "repeated_measures.samples_per_subject.max": 7,
+    "repeated_measures.samples_per_subject.mean": 4.44,
+    "repeated_measures.n_subjects_with_repeats": 103,
+    "repeated_measures.collapsed": false,
+    "repeated_measures.reason": "this module treats samples as independent",
+    "warnings": [
+     "Repeated measures: the 471 samples come from 106 subjects (1-7 samples per subject). this module treats samples as independent: the samples are not independent observations, so p-values and 'significant' counts from this step are optimistic -- treat them as descriptive."
+    ]
+   }
+  },
+  {
+   "step": "step7_validation_plan",
+   "module": "validation_plan",
+   "status": "completed",
+   "seconds": 0.02,
+   "highlights": {
+    "method": "validation_plan",
+    "module": "validation_plan",
+    "engine": "validation-plan-rules",
+    "provenance.engine": "validation-plan-rules",
+    "provenance.fidelity": "in the style of",
+    "provenance.reference": "Muller, Bamberger & Borenstein 2026, Nat. Microbiol. 11:1153 (the review behind Meta2bAnalyst's eight-step protocol; the step numbering is the platform's)",
+    "provenance.note": "deterministic rule-based extraction of candidates from completed step results and their mapping to validation experiments (step 8 of the eight-step protocol); no wet-lab protocol can be generated from data alone.",
+    "parameters.candidate_steps": null,
+    "parameters.top_n": 20,
+    "n_candidates": 20,
+    "n_steps_considered": 6,
+    "ignored_steps": [
+     "step1_validate",
+     "step3_class_enrichment",
+     "step4_wgcna"
+    ],
+    "plan_markdown": "- [ ] **1. HILn_QI1594** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **2. HILn_QI7589** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **3. HILp_QI8712** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **4. HILp_QI10623** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **5. HILp_QI3060** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **6. HILp_QI13149** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **7. HILp_QI2044** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **8. HILp_QI10011** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **9. HILn_QI9386** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **10. HILn_QI27030** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **11. HILp_QI22782** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **12. HILp_QI3816** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **13. HILp_QI965** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **14. HILp_QI3199** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **15. HILp_QI376** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **16. HILp_QI15495** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **17. HILn_QI1119** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **18. HILp_QI10719** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **19. HILn_QI10826** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).\n- [ ] **20. HILp_QI10622** (differential metabolite, from `metabolome_marker`) -- Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples. *Falsifier:* Targeted LC-MS/MS does not reproduce the direction of change, or the microbiome does not predict the metabolite in held-out samples (r near 0).",
+    "statistics.n_candidates": 20,
+    "statistics.n_candidates_found": 740,
+    "statistics.n_pairs": 0,
+    "statistics.n_differential": 20,
+    "statistics.n_predictable": 0,
+    "statistics.n_subtypes": 0,
+    "statistics.n_markers": 0,
+    "statistics.n_knowledge_links": 0,
+    "statistics.top_candidate": "HILn_QI1594 [differential metabolite]",
+    "statistics.status": "ok",
+    "report_table.title": "Validation plan: 20 candidate(s) by priority",
+    "n_significant": 10,
+    "report_text": [
+     "Validation plan (step 8 of the eight-step protocol): the top 20 of 740 found from 6 completed step(s) -- 0 microbe-metabolite pair(s), 20 differential feature(s), 0 predictable metabolite(s), 0 subtype(s), 0 multi-omics marker set(s), 0 knowledge-supported link(s). Top candidate: HILn_QI1594 [differential metabolite].",
+     "Ordered plan (highest priority first):\n1. HILn_QI1594 [differential metabolite] (priority 16.79, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n2. HILn_QI7589 [differential metabolite] (priority 15.93, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n3. HILp_QI8712 [differential metabolite] (priority 14.61, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n4. HILp_QI10623 [differential metabolite] (priority 14.31, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n5. HILp_QI3060 [differential metabolite] (priority 13.90, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n6. HILp_QI13149 [differential metabolite] (priority 13.79, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n7. HILp_QI2044 [differential metabolite] (priority 13.69, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n8. HILp_QI10011 [differential metabolite] (priority 12.94, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n9. HILn_QI9386 [differential metabolite] (priority 12.91, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n10. HILn_QI27030 [differential metabolite] (priority 12.88, from metabolome_marker): Targeted LC-MS/MS quantification with QC samples; check whether it is predicted by the microbiome in held-out samples.\n... and 10 more (see the candidates table).",
+     "A wet lab cannot be replaced by computation: these are hypotheses ranked by the statistics that produced them, and each candidate carries an explicit falsifier -- the observation that would remove it from the story.",
+     "Engine: validation-plan-rules -- deterministic rule-based extraction of candidates from completed step results and their mapping to validation experiments (step 8 of the eight-step protocol); no wet-lab protocol can be generated from data alone. Fidelity: in the style of. Reference: Muller, Bamberger & Borenstein 2026, Nat. Microbiol. 11:1153 (the review behind Meta2bAnalyst's eight-step protocol; the step numbering is the platform's)"
+    ]
+   }
+  },
+  {
+   "step": "step8_report",
+   "module": "report_generator",
+   "status": "completed",
+   "seconds": 4.35,
+   "highlights": {
+    "status": "generated",
+    "report_path": "/tmp/m2b-evidence-9c5nupex/evidence-hmp2_paired/exports/agent_report.pdf",
+    "format": "pdf",
+    "requested_format": "pdf",
+    "title": "多组学八步协议报告（第 7–8 步·生物学知识与验证）",
+    "size_bytes": 805200,
+    "n_analyses": 7,
+    "report_url": "/api/v1/sessions/evidence-hmp2_paired/export/download?export_id=agent_report.pdf"
+   }
+  }
+ ],
+ "summary": {
+  "planned": 8,
+  "completed": 8,
+  "failed": 0,
+  "skipped": 0,
+  "executor_completed": [
+   "step1_validate",
+   "step2_met_marker",
+   "step3_class_enrichment",
+   "step4_wgcna",
+   "step5_mmvec",
+   "step6_metabolic_contribution",
+   "step7_validation_plan",
+   "step8_report"
+  ],
+  "executor_failed": []
+ },
+ "total_seconds": 42.3
+}

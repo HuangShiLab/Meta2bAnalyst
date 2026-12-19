@@ -314,6 +314,97 @@ ANALYSIS_TEMPLATES = [
         "advisory": True,
         "notes": ["This is a method recommendation request. The Agent will provide method suggestions based on data characteristics."],
     },
+    {
+        # Eight-step analysis order for metagenome + metabolome data, from the
+        # reading guide to Muller, Bamberger & Borenstein (Nat. Microbiol.
+        # 2026); the machine-readable protocol with decision points, pitfalls
+        # and the method table is app/agent/protocols/multiomics_muller2026.json.
+        # Asking for the protocol is consent for the whole order: a method
+        # named in the same request is ADDED to it, never substituted for it
+        # (``keep_all_steps`` exempts it from template-vs-named-method
+        # dominance). Steps 6-8 (prediction / subtyping / knowledge) are the
+        # protocol playbooks; they are named in the plan notes.
+        "name": "protocol_multiomics",
+        # Only distinctive phrasings trigger it: "the eight steps", the source
+        # authors, a (multi-)omics "protocol", the association-before-pairs
+        # order. Generic step words ("step by step", "第一步") are deliberately
+        # absent - a request that lists its own steps must not get the order.
+        "patterns": [
+            r"八步|8\s*步|eight[- ]step",
+            r"muller|bamberger|borenstein",
+            r"(多组学|组学|multi.?omics|omics|宏基因组).{0,12}(协议|protocol)|(协议|protocol).{0,8}(多组学|multi.?omics)|分析协议|analysis protocol",
+            r"按(?!时间).{0,8}顺序.{0,14}(分析|推进|做|走)|(多组学|宏基因组).{0,12}分析顺序|分析顺序",
+            r"先.{0,10}(整体|全局).{0,14}(关联|相关).{0,16}再.{0,12}(定位|具体|逐对|找出)",
+            r"first.{0,40}(global|overall).{0,40}(associat|correlat).{0,60}(then|before)",
+            r"(多组学|宏基因组).{0,12}(分析流程|分析方案|怎么分析|如何分析|如何安排|怎么安排|标准流程)",
+        ],
+        # wins a tie against an older template that matched equally often
+        "priority": 1,
+        "description": ("Eight-step multi-omics protocol (reading guide to Muller, Bamberger & "
+                        "Borenstein 2026): check sample correspondence, quality-control each "
+                        "layer, basic results per layer, global cross-omics association, then "
+                        "the specific microbe-metabolite pairs"),
+        "keep_all_steps": True,
+        "steps": [
+            {"module": "data_validator", "id": "step1_validate",
+             "description": "八步协议 · 准备：校验两张表与元数据"},
+            {"module": "sample_linkage", "id": "step2_linkage", "depends_on": ["step1_validate"],
+             "description": "八步协议 · 第 1 步：核对两层样本的对应关系"},
+            {"module": "omics_qc", "id": "step3_qc", "depends_on": ["step1_validate", "step2_linkage"],
+             "description": "八步协议 · 第 2 步：逐层质控（深度、稀疏度、缺失值、批次关联）"},
+            {"module": "microbiome_pcoa", "id": "step4_mb_pcoa", "depends_on": ["step1_validate"],
+             "description": "八步协议 · 第 3 步：微生物组 PCoA"},
+            {"module": "metabolome_pca", "id": "step5_met_pca", "depends_on": ["step1_validate"],
+             "description": "八步协议 · 第 3 步：代谢组 PCA"},
+            {"module": "permanova", "id": "step6_permanova_mb", "depends_on": ["step4_mb_pcoa"],
+             "params": {"data_type": "microbiome"},
+             "description": "八步协议 · 第 3 步：微生物组 PERMANOVA"},
+            {"module": "permanova", "id": "step7_permanova_met", "depends_on": ["step5_met_pca"],
+             "params": {"data_type": "metabolome"},
+             "description": "八步协议 · 第 3 步：代谢组 PERMANOVA"},
+            {"module": "layer_association", "id": "step8_layer_assoc", "depends_on": ["step2_linkage"],
+             "description": "八步协议 · 第 3 步：哪一层更有信息量（逐层 R² + 单组学交叉验证对照）"},
+            {"module": "microbiome_marker", "id": "step9_mb_marker", "depends_on": ["step1_validate"],
+             "description": "八步协议 · 第 3 步：差异菌"},
+            {"module": "metabolome_marker", "id": "step10_met_marker", "depends_on": ["step1_validate"],
+             "description": "八步协议 · 第 3 步：差异代谢物"},
+            {"module": "mantel_test", "id": "step11_mantel", "depends_on": ["step2_linkage"],
+             "description": "八步协议 · 第 4 步：Mantel 检验（整体关联）"},
+            {"module": "procrustes", "id": "step12_procrustes", "depends_on": ["step4_mb_pcoa", "step5_met_pca"],
+             "description": "八步协议 · 第 4 步：Procrustes 排序对齐"},
+            {"module": "partial_mantel", "id": "step13_partial_mantel", "depends_on": ["step11_mantel"],
+             "description": "八步协议 · 第 4 步：偏 Mantel（校正协变量后的整体关联）"},
+            {"module": "mofa", "id": "step14_mofa", "depends_on": ["step2_linkage"],
+             "description": "八步协议 · 第 4 步：MOFA+ 共同变化因子"},
+            {"module": "adjusted_association", "id": "step15_adjusted_association", "depends_on": ["step11_mantel"],
+             "description": "八步协议 · 第 5 步：校正协变量后的菌—代谢物偏相关（BH）"},
+            {"module": "halla", "id": "step16_halla", "depends_on": ["step11_mantel"],
+             "description": "八步协议 · 第 5 步：HAllA 分层全关联检验"},
+            {"module": "mmvec", "id": "step17_mmvec", "depends_on": ["step2_linkage"],
+             "description": "八步协议 · 第 5 步：mmvec 条件概率 P(代谢物 | 微生物)"},
+            {"module": "report_generator", "id": "step18_report",
+             "depends_on": ["step2_linkage", "step3_qc", "step4_mb_pcoa", "step5_met_pca", "step6_permanova_mb",
+                            "step7_permanova_met", "step8_layer_assoc", "step9_mb_marker", "step10_met_marker",
+                            "step11_mantel", "step12_procrustes", "step13_partial_mantel", "step14_mofa",
+                            "step15_adjusted_association", "step16_halla", "step17_mmvec"],
+             "description": "八步协议 · 汇总报告（第 1–5 步）"},
+        ],
+        "notes": [
+            "Eight-step multi-omics protocol, steps 1-5 (reading guide to Muller, Bamberger & "
+            "Borenstein, Nat. Microbiol. 2026): sample correspondence -> per-layer QC -> basic "
+            "results -> global association -> specific microbe-metabolite pairs. The review "
+            "itself has no numbered protocol; the order is the guide's.",
+            "Name covariates (age, sex, batch, drugs, diet) in the request, or pass them as the "
+            "covariates parameter of the association steps; without them partial Mantel and "
+            "adjusted association run unadjusted and say so.",
+            "Steps 6-8 are separate playbooks: multiomics_protocol_prediction (does integration "
+            "beat the best single omics?), multiomics_protocol_subtyping (SNF / iCluster with "
+            "stability), multiomics_protocol_knowledge (biological knowledge + validation plan).",
+            "GET /agent/protocols/multiomics_muller2026 returns every step's goal, decision "
+            "points and pitfalls; GET /agent/method-selector?q=... matches a question to the "
+            "quick-reference table.",
+        ],
+    },
 ]
 
 
@@ -667,6 +758,58 @@ MODULE_KEYWORDS = {
     "power_analysis": ["样本量", "功效分析", "检验效能", "sample size",
                        "power analysis", "statistical power", "需要多少样本", "sample.?size", "样本含量",
                        r"(?<![A-Za-z0-9])power(?![A-Za-z0-9])"],
+
+    # Multi-omics eight-step protocol (reading guide to Muller, Bamberger &
+    # Borenstein, Nat. Microbiol. 2026).
+    # Each entry binds the registry description's own terms.  Specific names
+    # supersede their generic siblings through _SPECIFIC_OVERRIDES below.
+    "sample_linkage": [r"sample linkage", r"linkage check", r"sample correspondence", r"pairing check",
+                       r"check.*paired samples", r"paired samples.*check", r"sample pairing",
+                       r"link_by", "样本对应", "样本配对", "配对检查", "样本关联检查"],
+    "omics_qc": [r"omics qc", r"quality control", r"qc.*per.?(layer|omic)", r"per.?(layer|omic).*qc",
+                 r"layer qc", r"batch association", r"low.?prevalence", r"heteroscedastic",
+                 r"depth.*sparsity", "组学.*质控", "质量控制", "各组学.*(质量|质控)", "逐组学.*(质量|质控)"],
+    "layer_association": [r"layer association", r"per.?layer signal", r"per.?omic signal",
+                          r"which (omic|layer).{0,20}informative",
+                          r"most informative (omic|layer|data type)", r"informative (omic|layer)",
+                          r"single.?omic.{0,12}baseline", r"best single.?omic",
+                          "哪(个|一层).{0,8}(组学|层).{0,12}信息", "单组学.{0,8}基线", "各层.{0,8}信号"],
+    "partial_mantel": [r"partial mantel", r"mantel.{0,40}(control|adjust|covariat)",
+                       r"(control|adjust|covariat).{0,40}mantel", r"\bmrm\b",
+                       r"multiple regression on distance", r"偏曼特尔", "偏mantel"],
+    "adjusted_association": [r"adjusted association", r"covariate.?adjusted", r"partial spearman",
+                             r"partial kendall", r"confounder.{0,30}(association|correlat)",
+                             r"association.{0,60}(adjust|control).{0,30}(covariat|confound|batch|drug|diet)",
+                             r"variance partition", "校正.{0,8}(关联|相关)", "偏相关", "协变量.{0,8}(调整|校正)"],
+    "halla": [r"\bhalla\b", r"hierarchical all.?against.?all", r"all-against-all association"],
+    # "prediction of metabolites" on its own names no model (gradient boosting
+    # has its own module), so only the named method, the MelonnPan phrasing and
+    # the elastic-net wording bind here
+    "melonnpan": [r"melonnpan", r"metabolite prediction", r"elastic.?net.{0,40}metabolit",
+                  r"imput.{0,20}metabolom", "代谢物.{0,8}预测"],
+    "mimenet": [r"mimenet", r"neural network.{0,40}metabolit", r"metabolit.{0,40}neural network",
+                r"神经网络.{0,20}代谢物"],
+    "integration_strategy": [r"integration strateg", r"early.{0,8}(and|vs|versus|or|与).{0,8}late integration",
+                             r"early integration", r"late integration", r"intermediate integration",
+                             r"beat.{0,20}single.?omic", r"better than.{0,30}(single.?omic|microbiome alone|metabolome alone)",
+                             r"does (the )?integration (help|improve|add)",
+                             "整合策略", "早期整合", "晚期整合", "中期整合", "中间整合"],
+    "snf": [r"(?<![A-Za-z0-9])snf(?![A-Za-z0-9])", r"similarity network fusion", r"network fusion",
+            "相似性网络融合"],
+    "icluster": [r"icluster", r"joint latent variable.{0,12}(clustering|model)", r"integrative clustering",
+                 "联合潜变量"],
+    "spls": [# regression sPLS; the discriminant variant (sparse PLS-DA) is DIABLO's spelling
+             r"(?<![A-Za-z0-9])spls(?![A-Za-z0-9])(?!\s?-?\s?da(?![A-Za-z0-9]))",
+             r"sparse pls(?!\s?-?\s?da(?![A-Za-z0-9]))",
+             r"sparse partial least squares( regression)?(?!\s+discriminant)",
+             r"稀疏.{0,6}偏最小二乘.{0,4}回归"],
+    "knowledge_linked_association": [r"knowledge.?linked", r"\banansi\b", r"biochemical links?",
+                                     r"prior.?constrained association",
+                                     r"known.{0,40}metabolite.{0,20}(links|pairs)",
+                                     "知识关联", "生化关联"],
+    "validation_plan": [r"validation plan", r"validation experiment", r"experimental validation",
+                        r"plan.{0,20}validation experiment", r"falsif",
+                        "验证(实验)?(计划|方案)", "实验验证", "验证实验"],
 }
 
 # CJK-adjacent \b never fires in Unicode regexes (see _ascii_b) -- normalize
@@ -704,6 +847,61 @@ UNAVAILABLE_METHODS: Dict[str, Dict[str, Any]] = {
     "LinDA": {"patterns": [_ascii_b(r"\blinda\b")], "alternatives": ["ancom_bc", "maaslin3"]},
     "ZicoSeq": {"patterns": [r"zicoseq"], "alternatives": ["ancom_bc", "maaslin3"]},
     "metagenomeSeq": {"patterns": [r"metagenomeseq", _ascii_b(r"\bfitzig\b")], "alternatives": ["ancom_bc", "maaslin3"]},
+    # ── Multi-omics methods named in Muller, Bamberger & Borenstein (Nat.
+    #    Microbiol. 2026) or its reading guide that this platform does not
+    #    run. ``needs`` says what it would take; ``guard`` (optional) is a
+    #    second pattern the query must also match, for names that are
+    #    ordinary words (mint tea, jive, palm). Methods that map to a
+    #    registered, disclosed module are NOT listed here: MIMOSA ->
+    #    metabolic_contribution (approximation), Anansi ->
+    #    knowledge_linked_association (user-supplied links). ──
+    "MOGONET": {"patterns": [r"mogo\s*net"], "alternatives": ["snf", "icluster", "diablo"],
+                "needs": "PyTorch and GPU training (a graph-convolutional multi-omics classifier)"},
+    "MIntO": {"patterns": [_ascii_b(r"\bminto\b")], "alternatives": [],
+              "needs": "a matched gene catalogue and metagenome + metatranscriptome gene tables "
+                       "(the platform's omics layers are microbiome and metabolome)"},
+    "Metaproteogenomics": {"patterns": [r"metaproteogenomic", r"meta[- ]proteogenomic"],
+                           "alternatives": [], "needs": "matched metagenome and metaproteome tables"},
+    "MMETHANE": {"patterns": [r"mmethane"], "alternatives": ["integration_strategy", "cross_omics_gbdt"],
+                 "needs": "a feed-forward neural network over phylogenetic and chemical-structure "
+                          "similarities"},
+    "MintTea": {"patterns": [r"mint\s*tea"], "exact_case": ["MintTea", "Mint Tea"],
+                "guard": (r"(?=.*\b(run|use|using|apply|applied|perform|with|by)\b.{0,24}mint\s*tea)"
+                          r"(?=.*\b(integrat\w*|module|biomarker|diablo|multi[- ]omics)\b|整合|模块|标志物|多组学)"),
+                "alternatives": ["diablo", "integration_strategy"],
+                "needs": "the MintTea R package (repeated subsampling for small multi-omic "
+                         "disease modules)"},
+    "Cooperative learning": {"patterns": [r"cooperative learning", r"co-learning"],
+                             "guard": r"multi.?omics|multi.?view|integrat|regression|多组学|多视图|整合",
+                             "alternatives": ["integration_strategy", "cross_omics_gbdt"],
+                             "needs": "a multiview cooperative-learning regression implementation"},
+    "JIVE": {"patterns": [_ascii_b(r"\bjive\b")], "exact_case": ["JIVE"],
+             "guard": (r"(?=.*\b(run|use|using|apply|applied|perform|fit|with)\b.{0,24}\bjive\b"
+                       r"|\bjive\b.{0,24}\b(on|between|across)\b)"
+                       r"(?=.*\b(omics?|integrat\w*|joint|individual|variation|variance|factor|"
+                       r"microbiome|metabol\w*)\b|组学|整合|菌群|代谢|变异|方差)"),
+             "alternatives": ["o2pls", "mofa", "spls", "sparse_cca"],
+             "needs": "the R package r.jive (joint and individual variation explained); O2PLS "
+                      "is the nearest registered relative"},
+    "CIA": {"patterns": [_ascii_b(r"\bcia\b"), r"co-?inertia"],
+            "guard": r"integrat|multi.?omics|associat|分析|整合|多组学|关联|co-?inertia",
+            "alternatives": ["procrustes", "spls", "sparse_cca"],
+            "needs": "a co-inertia analysis implementation"},
+    "AMON": {"patterns": [_ascii_b(r"\bamon\b")],
+             "alternatives": ["metabolic_contribution", "knowledge_linked_association"],
+             "needs": "genomic and metabolic reference databases (it predicts whether a "
+                      "metabolite is of host or microbial origin)"},
+    "timeOmics": {"patterns": [r"time\s*omics"], "alternatives": ["mefisto", "icc_stability", "permanova_strata"],
+                  "needs": "the timeOmics R package (longitudinal multi-omics PLS)"},
+    "PALM": {"patterns": [_ascii_b(r"\bpalm\b")], "exact_case": ["PALM"],
+             "guard": (r"(?=.*\b(run|use|using|apply|applied|perform|with|by)\b.{0,24}\bpalm\b)"
+                       r"(?=.*\b(longitudinal|time[- ]series|multi[- ]omics)\b|纵向|时间序列|多组学)"),
+             "alternatives": ["mefisto", "icc_stability", "permanova_strata"],
+             "needs": "the PALM pipeline (dynamic Bayesian networks for longitudinal multi-omics)"},
+    "iCluster+ / iClusterBayes": {"patterns": [r"i\s*cluster\s*\+", r"iclusterplus", r"i\s*cluster\s*bayes"],
+                                  "alternatives": ["icluster"],
+                                  "needs": "the iCluster+ / iClusterBayes extensions; the platform's "
+                                           "icluster reimplements the original iCluster model"},
 }
 
 # Phrases that select one module explicitly (as opposed to generic words such as
@@ -721,6 +919,23 @@ _EXPLICIT_MODULE_TERMS: Dict[str, str] = {
     "batch_correction": r"combat|mmuphin|批次",
     "permanova": r"permanova|adonis|置换.{0,4}方差",
     "unifrac": r"unifrac", "opls_da": r"opls|pls.?da",
+    # multi-omics protocol modules: naming one next to an unavailable
+    # neighbour (MOGONET and SNF, JIVE and O2PLS ...) keeps it in the plan
+    "snf": r"snf|similarity network fusion|相似性网络融合",
+    # iCluster+ / iClusterBayes are their own (unavailable) entry: naming them
+    # is not naming the base iCluster model
+    "icluster": r"i\s*cluster(?!\s*(\+|plus|bayes))",
+    "diablo": r"diablo|spls.?da", "mofa": r"mofa", "mmvec": r"mmvec", "halla": r"halla",
+    "melonnpan": r"melonnpan", "mimenet": r"mimenet",
+    "integration_strategy": r"(early|late|intermediate) integration|integration strateg|整合策略|早期整合|晚期整合|中间整合",
+    "mefisto": r"mefisto", "icc_stability": r"\bicc\b|intraclass",
+    "permanova_strata": r"permanova.{0,20}strata|strata.{0,20}permanova|stratified.{0,10}permanova",
+    "o2pls": r"o2pls",
+    "spls": r"spls(?!\s?-?\s?da(?![A-Za-z0-9]))|sparse pls(?!\s?-?\s?da(?![A-Za-z0-9]))",
+    "sparse_cca": r"sparse cca|scca",
+    "metabolic_contribution": r"mimosa|metabolic contribution|代谢贡献",
+    "knowledge_linked_association": r"anansi|knowledge.?linked",
+    "cross_omics_gbdt": r"gbdt|gradient boost|梯度提升",
 }
 _EXPLICIT_MODULE_TERMS = {k: _ascii_b(v) if v else v for k, v in _EXPLICIT_MODULE_TERMS.items()}
 
@@ -734,13 +949,49 @@ _ALTERNATIVE_QUERIES: Dict[str, Tuple[str, str]] = {
     "spiec_easi": ("SPIEC-EASI network (compositional, conditional dependence)", "Build a SPIEC-EASI network"),
     "network_sparcc": ("SparCC correlation network", "Build a SparCC co-occurrence network"),
     "source_tracking": ("FEAST-style source tracking", "Run FEAST source tracking"),
+    "snf": ("SNF subtyping with bootstrap stability", "Run SNF similarity network fusion to cluster samples"),
+    "icluster": ("iCluster joint latent variable clustering", "Run iCluster integrative clustering of the microbiome and metabolome layers"),
+    "diablo": ("DIABLO multi-omics markers (mixOmics block.splsda)", "Run DIABLO to find multi-omics markers of the group"),
+    "integration_strategy": ("Early / late / intermediate integration vs the best single omics",
+                             "Compare early, late and intermediate integration against the best single-omics model"),
+    "o2pls": ("O2PLS joint and orthogonal variation", "Run O2PLS to separate joint from orthogonal variation"),
+    "mofa": ("MOFA+ shared factors", "Run MOFA+ to extract the factors shared by the microbiome and the metabolome"),
+    "spls": ("sparse PLS regression (mixOmics spls)", "Run sPLS regression between the microbiome and the metabolome"),
+    "sparse_cca": ("sparse CCA", "Run sparse CCA between the microbiome and the metabolome"),
+    "procrustes": ("Procrustes ordination alignment", "Run Procrustes analysis of the microbiome and metabolome ordinations"),
+    "metabolic_contribution": ("MIMOSA2-style metabolic contribution (disclosed approximation)",
+                               "Estimate the microbial metabolic contribution to the measured metabolites"),
+    "knowledge_linked_association": ("Knowledge-linked association (Anansi-style, needs a link table)",
+                                     "Test only the microbe-metabolite pairs listed in my biochemical link table"),
+    "mefisto": ("MEFISTO spatiotemporal factors (disclosed approximation)", "Run MEFISTO on the longitudinal microbiome and metabolome layers"),
+    "icc_stability": ("ICC stability across timepoints", "Compute ICC stability of the taxa across timepoints by subject"),
+    "permanova_strata": ("PERMANOVA with subject strata", "Run PERMANOVA with subject strata (permutations restricted within subject)"),
+    "cross_omics_gbdt": ("GBDT cross-omics predictive screen",
+                         "Run a GBDT screen of which microbial features predict the metabolites"),
 }
 
 
 def _named_unavailable_methods(query: str) -> List[str]:
+    """Unavailable methods the query names.
+
+    ``patterns`` match case-insensitively on the lower-cased query. A name
+    that is also an ordinary word (MintTea, JIVE, PALM) carries a ``guard``
+    the query must additionally match, so "mint tea intervention" is a diet
+    and not a method; ``exact_case`` lists spellings (the camel-case tool
+    name, the all-caps acronym) that name the tool on their own.
+    """
     q = query.lower()
-    return [name for name, spec in UNAVAILABLE_METHODS.items()
-            if any(re.search(p, q, re.IGNORECASE) for p in spec["patterns"])]
+    named: List[str] = []
+    for name, spec in UNAVAILABLE_METHODS.items():
+        if any(spell in query for spell in spec.get("exact_case", ())):
+            named.append(name)
+            continue
+        hit = any(re.search(p, q, re.IGNORECASE) for p in spec["patterns"])
+        if hit and spec.get("guard") and not re.search(spec["guard"], q, re.IGNORECASE):
+            continue
+        if hit:
+            named.append(name)
+    return named
 
 
 _ENRICH_WORDS = re.compile(r"富集|enrich", re.IGNORECASE)
@@ -1068,7 +1319,9 @@ def _match_template(query: str) -> Optional[Dict[str, Any]]:
             scored.append((hits, idx, template))
     if not scored:
         return None
-    scored.sort(key=lambda t: (-t[0], t[1]))
+    # ties go to the template that declares a priority, then to declaration
+    # order, so a query that matches exactly one template behaves as before
+    scored.sort(key=lambda t: (-(t[0] * 10 + t[2].get("priority", 0)), t[1]))
     return scored[0][2]
 
 
@@ -1105,6 +1358,11 @@ _KNOWN_PATTERNS.append(_OPEN_INTENT.pattern)
 _DIFF_NOTATION = (r"(?<![a-z])(fold[\s-]?changes?|log2\s*\(?\s*(?:fold|fc)|vips?|fcs?|"
                   r"p[\s-]?values?|q[\s-]?values?|fdr|benjamini|hochberg|bonferroni)(?![a-z])")
 _KNOWN_PATTERNS.append(_DIFF_NOTATION)
+#: the multi-omics protocol's own name and its source authors are not unknown
+#: analyses ("eight-step" is a hyphen compound the named-analysis guard
+#: would otherwise refuse)
+_KNOWN_PATTERNS.append(r"eight[- ]step")
+_KNOWN_PATTERNS.append(r"muller|bamberger|borenstein")
 if _PENDING_KEYWORD_MODULES:
     logger.warning(
         "%d keyword rule(s) route to modules with no MODULE_REGISTRY entry and "
@@ -1174,6 +1432,17 @@ _SPECIFIC_OVERRIDES: Dict[str, tuple] = {
     # heatmap; a named stratified/cross-site PERMANOVA is not plain PERMANOVA.
     "mmvec": ("network_sparcc",),
     "wgcna": ("network_sparcc",),
+    # multi-omics protocol: a named protocol step is not the generic neighbour
+    "sample_linkage": ("paired_differential_test",),
+    "partial_mantel": ("mantel_test",),
+    "halla": ("cross_correlation",),
+    "adjusted_association": ("cross_correlation",),
+    "knowledge_linked_association": ("cross_correlation",),
+    "melonnpan": ("cross_omics_gbdt", "cross_correlation", "imputation"),
+    "mimenet": ("cross_omics_gbdt", "cross_correlation", "melonnpan"),
+    "integration_strategy": ("cross_omics_gbdt", "cross_correlation"),
+    "snf": ("enterotype",),
+    "icluster": ("enterotype",),
     "cross_site_network": ("network_sparcc",),
     "tsne": ("microbiome_pcoa",),
     "umap": ("microbiome_pcoa",),
@@ -2127,7 +2396,9 @@ def _build_plan(
         # question the user did not ask.
         det_names = {m for m, _ in (detected or [])}
         named_specific = any(m not in _GENERIC_INTENT_MODULES for m in det_names)
-        if det_names and named_specific:
+        # A protocol template is exempt: asking for the analysis order is
+        # consent for all of it, and a method named alongside is added below.
+        if det_names and named_specific and not template.get("keep_all_steps"):
             kept_raw = []
             for s in steps_raw:
                 if s["module"] in det_names or s["module"] == "data_validator":
@@ -2249,12 +2520,17 @@ def _build_plan(
             "Advisory request: no analysis steps were planned - the answer is a "
             "method recommendation, not a pipeline."
         )
+        # The multi-omics quick-reference table answers "which method should I
+        # use for ..." with rows whose platform mapping is registry-checked.
+        from app.agent.protocols import protocol_notes_for_plan
+        notes.extend(protocol_notes_for_plan(query))
 
-    # Build PlanStep objects
+    # Build PlanStep objects (a template step may carry its own description,
+    # e.g. the protocol's step labels, in place of the registry wording)
     plan_steps = []
     for s in steps_raw:
         spec = get_module_spec(s["module"])
-        desc = spec.description if spec else ""
+        desc = s.get("description") or (spec.description if spec else "")
         plan_steps.append(PlanStep(
             id=s["id"],
             module=s["module"],
@@ -2593,9 +2869,13 @@ class AnalysisPlanner:
         parts = []
         for m in methods:
             spec = UNAVAILABLE_METHODS[m]
-            alts = ", ".join(spec["alternatives"])
+            if spec["alternatives"]:
+                alts = f"registered alternatives: {', '.join(spec['alternatives'])}"
+            else:
+                alts = "no registered module answers this on the platform"
             where = f"; available on the {spec['elsewhere']}" if spec.get("elsewhere") else ""
-            parts.append(f"{m} is not available to the agent (registered alternatives: {alts}{where}).")
+            needs = f". It would need {spec['needs']}" if spec.get("needs") else ""
+            parts.append(f"{m} is not available to the agent ({alts}{where}){needs}.")
         return " ".join(parts)
 
     def _unavailable_method_plan(self, query: str, methods: List[str]) -> ExecutionPlan:

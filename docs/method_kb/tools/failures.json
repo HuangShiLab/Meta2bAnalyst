@@ -1,0 +1,34 @@
+[
+ {
+  "id": "metalpha_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "permstrata_vegan",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "rda_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "icc_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "cogbdt_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "gbdti_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "scca_app",
+  "reason": "dropped_by_override"
+ },
+ {
+  "id": "envfit_vegan",
+  "reason": "dropped_by_override"
+ }
+]

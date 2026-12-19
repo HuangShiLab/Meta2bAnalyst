@@ -1,0 +1,11 @@
+{
+  "permstrata_vegan": {"drop": true},
+  "envfit_vegan": {"drop": true},
+  "mantel_paper": {"no_doi": true, "pmid": 6018555},
+  "metalpha_app": {"drop": true},
+  "icc_app": {"drop": true},
+  "cogbdt_app": {"drop": true},
+  "gbdti_app": {"drop": true},
+  "scca_app": {"drop": true},
+  "rda_app": {"drop": true}
+}

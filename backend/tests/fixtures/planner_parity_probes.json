@@ -98,7 +98,21 @@
     {"module": "cross_site_network", "omics": "dual", "en": "Cross-site network", "zh": "跨位点关联网络"},
     {"module": "cross_site_concordance", "omics": "mb", "en": "Cross-site concordance", "zh": "跨位点一致性分析"},
     {"module": "opls_da", "omics": "met", "en": "OPLS-DA", "zh": "OPLS-DA判别分析"},
-    {"module": "report_generator", "omics": "mb", "en": "Generate a PDF report", "zh": "生成PDF报告"}
+    {"module": "report_generator", "omics": "mb", "en": "Generate a PDF report", "zh": "生成PDF报告"},
+    {"module": "sample_linkage", "omics": "dual", "en": "Check the sample linkage between the microbiome and metabolome tables", "zh": "检查微生物组与代谢组的样本对应关系"},
+    {"module": "omics_qc", "omics": "dual", "en": "Run per-omics QC on the microbiome and metabolome tables", "zh": "对微生物组和代谢组做逐组学质量控制"},
+    {"module": "layer_association", "omics": "dual", "en": "Per-layer signal check: which omics layer is more informative?", "zh": "各层信号检查：哪个组学层的信息量更大"},
+    {"module": "partial_mantel", "omics": "dual", "en": "Partial Mantel test of the microbiome-metabolome association controlling for covariates", "zh": "控制协变量后的偏Mantel检验"},
+    {"module": "adjusted_association", "omics": "dual", "en": "Covariate-adjusted association between microbes and metabolites (partial Spearman)", "zh": "校正协变量后的菌-代谢物偏相关关联"},
+    {"module": "halla", "omics": "dual", "en": "HAllA hierarchical all-against-all association testing", "zh": "HAllA 分层全对全关联检验"},
+    {"module": "melonnpan", "omics": "dual", "en": "MelonnPan metabolite prediction from the microbiome", "zh": "用MelonnPan从微生物组预测代谢物"},
+    {"module": "mimenet", "omics": "dual", "en": "MiMeNet neural network for microbiome-metabolite modelling", "zh": "用MiMeNet神经网络建模菌-代谢物关系"},
+    {"module": "integration_strategy", "omics": "dual", "en": "Compare early, late and intermediate integration strategies against the single-omics models", "zh": "比较早期、晚期与中期整合策略"},
+    {"module": "snf", "omics": "dual", "en": "Similarity network fusion (SNF) of the multi-omics samples", "zh": "相似性网络融合SNF"},
+    {"module": "icluster", "omics": "dual", "en": "iCluster joint latent variable analysis of the microbiome and metabolome", "zh": "iCluster 联合潜变量分析"},
+    {"module": "knowledge_linked_association", "omics": "dual", "en": "Knowledge-linked association restricted to known microbe-metabolite biochemical links", "zh": "基于已知菌-代谢物生化关联的知识关联分析"},
+    {"module": "validation_plan", "omics": "mb", "en": "Build a validation plan with the validation experiments for the top candidates", "zh": "为候选结果制定验证实验计划"},
+    {"module": "spls", "omics": "dual", "en": "sPLS regression between the microbiome and the metabolome", "zh": "微生物组与代谢组的稀疏偏最小二乘回归"}
   ],
   "description_terms": [
     {"module": "outlier_detection", "term": "outlier"},
@@ -174,6 +188,20 @@
     {"module": "dysbiosis_index", "term": "MD-index"},
     {"module": "opls_da", "term": "OPLS-DA"},
     {"module": "opls_da", "term": "S-plot"},
-    {"module": "bidirectional_mediation", "term": "mediation", "query_suffix": " analysis"}
+    {"module": "bidirectional_mediation", "term": "mediation", "query_suffix": " analysis"},
+    {"module": "sample_linkage", "term": "sample linkage check"},
+    {"module": "omics_qc", "term": "per-omics quality control"},
+    {"module": "layer_association", "term": "per-layer signal check"},
+    {"module": "partial_mantel", "term": "partial Mantel test"},
+    {"module": "adjusted_association", "term": "covariate-adjusted microbe-metabolite association"},
+    {"module": "halla", "term": "hierarchical all-against-all association testing"},
+    {"module": "melonnpan", "term": "MelonnPan metabolite prediction"},
+    {"module": "mimenet", "term": "MiMeNet neural network prediction"},
+    {"module": "integration_strategy", "term": "integration strategy comparison"},
+    {"module": "snf", "term": "similarity network fusion"},
+    {"module": "icluster", "term": "iCluster joint latent variable clustering"},
+    {"module": "knowledge_linked_association", "term": "knowledge-linked association"},
+    {"module": "validation_plan", "term": "validation plan"},
+    {"module": "spls", "term": "sparse PLS regression"}
   ]
 }

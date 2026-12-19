@@ -1,0 +1,692 @@
+[
+ {
+  "id": "alpha_chao1",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.1016/s0169-7161(84)04024-4",
+    "title": "22 Nonparametric sequential estimation",
+    "year": 1984,
+    "journal": "Handbook of Statistics",
+    "first_author": "Sen",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.1111/sjos.70102",
+    "title": "Nonparametric Regression and Error Covariance Function Estimation: Beyond Short‐Range Dependence",
+    "year": 2026,
+    "journal": "Scandinavian Journal of Statistics",
+    "first_author": "Liu",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1111/sjos.12529",
+    "title": "Factorized estimation of high‐dimensional nonparametric covariance models",
+    "year": 2021,
+    "journal": "Scandinavian Journal of Statistics",
+    "first_author": "Zhang",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1111/sjos.12661",
+    "title": "Nonparametric adaptive estimation for interacting particle systems",
+    "year": 2023,
+    "journal": "Scandinavian Journal of Statistics",
+    "first_author": "Comte",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1111/sjos.12502",
+    "title": "Nonparametric extreme conditional expectile estimation",
+    "year": 2020,
+    "journal": "Scandinavian Journal of Statistics",
+    "first_author": "Girard",
+    "type": "journal-article"
+   }
+  ]
+ },
+ {
+  "id": "metpca_rpca_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.1002/9781119639398.ch4",
+    "title": "Principal Component Analysis",
+    "year": 2024,
+    "journal": "Data Analysis and Chemometrics for Metabolomics",
+    "first_author": null,
+    "type": "other"
+   },
+   {
+    "doi": "10.7717/peerj.9878/table-2",
+    "title": "Table 2: Results from robust principal component analysis (PCA).",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.5772/38267",
+    "title": "Robust Principal Component Analysis for Background Subtraction: Systematic Evaluation and Comparative Analysis",
+    "year": 2012,
+    "journal": "Principal Component Analysis",
+    "first_author": "Guyon",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.14264/308955",
+    "title": "Robust discriminative principal component analysis for face recognition",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "dissertation"
+   },
+   {
+    "doi": "10.36227/techrxiv.21743840",
+    "title": "Randomized Tensor Robust Principal Component Analysis",
+    "year": 2022,
+    "journal": null,
+    "first_author": "Mohammadpour Salut",
+    "type": "posted-content"
+   }
+  ]
+ },
+ {
+  "id": "metalpha_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.7717/peerj.13574/fig-5",
+    "title": "Figure 5: Alpha diversity results measured as species richness and Shannon diversity.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.16390/fig-3",
+    "title": "Figure 3: Richness (A) and Shannon diversity (B) of lakes.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.5661/table-1",
+    "title": "Table 1: Soil effects on OTU richness and Shannon diversity.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.9122/fig-1",
+    "title": "Figure 1: Chao1 richness indices (A) and Shannon diversity indices (B).",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.21920/supp-9",
+    "title": "Table S2: Good’s coverage, OTU richness, and alpha diversity indices (Chao1 richness and Shannon diversity) of sample microbiota at (A) phylum and (B) genus levels.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "rda_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.7717/peerj.14310/fig-3",
+    "title": "Figure 3: Distance-based Redundancy Analysis (db-RDA) ordination plot (constrained by fire exposure) and (B) Mutlidimensional scaling (MDS) ordination plot (unconstrained) for cover abundance data of dune thicket architectural guilds.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.14310/fig-2",
+    "title": "Figure 2: (A) Partial distance-based redundancy analysis (db-RDA) ordination plot (constrained by fire exposure) and (B) mutlidimensional scaling (MDS) ordination plot (uconstrained) for cover abundance data of dune thicket species.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.9976/fig-7",
+    "title": "Figure 7: The redundancy analysis (RDA) ordination: (A) samples, (B) species.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.19761/fig-3",
+    "title": "Figure 3: Ordination diagram ofthe redundancy analysis (RDA) results of environmental factors.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.9751/fig-4",
+    "title": "Figure 4: Ordination diagram of double-constrained correspondence analysis.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "icc_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.2466/pr0.1995.76.1.171",
+    "title": "Temporal Stability of Psychophysiological Stress Profiles: A Re-Analysis Using Intraclass Correlation Coefficients",
+    "year": 1995,
+    "journal": "Psychological Reports",
+    "first_author": "Arena",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1007/978-3-030-43246-1_6",
+    "title": "Variability and Stability of the Human Gut Microbiome",
+    "year": 2020,
+    "journal": "Fascinating Life Sciences",
+    "first_author": "Flint",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.1007/springerreference_99081",
+    "title": "Intraclass Correlation",
+    "year": null,
+    "journal": "SpringerReference",
+    "first_author": null,
+    "type": "reference-entry"
+   },
+   {
+    "doi": "10.32614/cran.package.intraclass",
+    "title": "intraclass: Modern Intraclass Correlation Coefficients",
+    "year": 2026,
+    "journal": "CRAN: Contributed Packages",
+    "first_author": "Girard",
+    "type": "dataset"
+   },
+   {
+    "doi": "10.1186/s13099-026-00912-7",
+    "title": "Research at the human milk–infant gut microbiome interface: A global bibliometric analysis of trends, knowledge structure, and temporal patterns",
+    "year": 2026,
+    "journal": "Gut Pathogens",
+    "first_author": "Al-Jabi",
+    "type": "journal-article"
+   }
+  ]
+ },
+ {
+  "id": "procrustes_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.7554/elife.13195.009",
+    "title": "Figure 4. Procrustes analysis of ARD content (filled circles) and species composition (open circles) at arrival (A) and exit (B) using Hellinger transformation and NMDS ordination (Legendre and Gallagher, 2001).",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.21203/rs.3.rs-967538/v1",
+    "title": "Meta-analysis of the robustness and universality of gut microbiome-metabolome associations",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.20205/fig-3",
+    "title": "Figure 3: Comparison of mite community composition using Procrustes analysis of PCoA ordinations.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.15487/table-3",
+    "title": "Table 3: Procrustes analysis for each scenario, using F-P as a reference for comparison.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acs.analchem.6c04275.s001",
+    "title": "Large language model-enhanced MFSSG enables effective and accurate integration analysis for microbiome-metabolome data",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "mantel_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.7717/peerj.4702/table-3",
+    "title": "Table 3: Triangular distance matrices (used for computation of Mantel test with 1,000 permutations) among\n                      <i>U. cordatus</i>\n                      sample localities.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1111/1755-0998.13898",
+    "title": "Benchmarking the Mantel test and derived methods for testing association between distance matrices",
+    "year": 2023,
+    "journal": "Molecular Ecology Resources",
+    "first_author": "Quilodrán",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.7717/peerj.8825/table-2",
+    "title": "Table 2: Partial Mantel tests results comparing the floristic distance matrix (Sorensen index) with the other distance matrices calculated.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.17412/fig-7",
+    "title": "Figure 7: Mantel test of functions against geographic distance.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.7717/peerj.8038/supp-7",
+    "title": "Table S5: Genetic distance matrix and geo-environmental distance matrixes used for Mantel test",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "cogbdt_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.1201/9781003610281-12",
+    "title": "Extreme Gradient Boosting (XGBoost)",
+    "year": 2026,
+    "journal": "Machine Learning for Microbiome Statistics",
+    "first_author": "Xia",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.1021/acsomega.6c07307.s001",
+    "title": "A Gradient Boosting-Based Machine Learning Model for the Prediction of the Hardness of Thermoplastic Polymers",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acsomega.6c07307.s002",
+    "title": "A Gradient Boosting-Based Machine Learning Model for the Prediction of the Hardness of Thermoplastic Polymers",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acs.iecr.6c00413.s001",
+    "title": "Machine Learning Pipeline for Wastewater Effluent Quality Forecasting: Gradient Boosting-Based BOD5 Prediction with Feature Importance and Seasonal Pattern Analysis",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.2139/ssrn.5888383",
+    "title": "Machine Learning Integrated Tail Risk Detection: Combining GARCH Volatility Dynamics, Extreme Value Theory, and Gradient Boosting for Crisis Prediction",
+    "year": 2026,
+    "journal": null,
+    "first_author": "Silchenko",
+    "type": "posted-content"
+   }
+  ]
+ },
+ {
+  "id": "gbdti_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.1007/978-981-97-1844-3_16",
+    "title": "Artificial Intelligence and Machine Learning for Analysis of Multi-omics",
+    "year": 2024,
+    "journal": "Multi-Omics Analysis of the Human Microbiome",
+    "first_author": "Agarwal",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.1007/978-3-031-36502-7_2",
+    "title": "Machine Learning from Multi-omics: Applications and Data Integration",
+    "year": 2023,
+    "journal": "Machine Learning Methods for Multi-Omics Data Integration",
+    "first_author": "El-Hassan",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.21203/rs.3.rs-1667217/v1",
+    "title": "Multi-omics reveals effects of pro- and synbiotics on gut microbiome of rainbow trout",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1186/s40793-026-00883-x",
+    "title": "Interpretable multi-omics machine learning reveals drought-driven shifts in plant-microbe interactions",
+    "year": 2026,
+    "journal": "Environmental Microbiome",
+    "first_author": "Yoshioka",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1007/978-3-031-36502-7_3",
+    "title": "Machine Learning Approaches for Multi-omics Data Integration in Medicine",
+    "year": 2023,
+    "journal": "Machine Learning Methods for Multi-Omics Data Integration",
+    "first_author": "Yagin",
+    "type": "book-chapter"
+   }
+  ]
+ },
+ {
+  "id": "scca_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.2139/ssrn.2548959",
+    "title": "Robust Sparse Canonical Correlation Analysis",
+    "year": 2015,
+    "journal": null,
+    "first_author": "Wilms",
+    "type": "posted-content"
+   },
+   {
+    "doi": "10.1109/tkde.2025.3625818/mm1",
+    "title": "Sparse Canonical Correlation Analysis With Preserved Sparsity_supp1-3625818.pdf",
+    "year": null,
+    "journal": null,
+    "first_author": "Miri Rekavandi",
+    "type": "component"
+   },
+   {
+    "doi": "10.70675/cb47074czd9c2z4037za900z9733651f429d",
+    "title": "A novel statistical approach to evaluate effects on covariance/correlation and its application in human gut microbiome and metabolomics",
+    "year": null,
+    "journal": null,
+    "first_author": "Boetto",
+    "type": "dissertation"
+   },
+   {
+    "doi": "10.1002/cjce.25124/v1/review2",
+    "title": "Review for \"A fault detection method based on sparse dynamic canonical correlation analysis\"",
+    "year": 2023,
+    "journal": null,
+    "first_author": null,
+    "type": "peer-review"
+   },
+   {
+    "doi": "10.1002/cjce.25124/v1/review3",
+    "title": "Review for \"A fault detection method based on sparse dynamic canonical correlation analysis\"",
+    "year": 2023,
+    "journal": null,
+    "first_author": null,
+    "type": "peer-review"
+   }
+  ]
+ },
+ {
+  "id": "mediation_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.3390/biomedicines13030639",
+    "title": "Evidence for Genetic Causal Association Between the Gut Microbiome, Derived Metabolites, and Age-Related Macular Degeneration: A Mediation Mendelian Randomization Analysis",
+    "year": 2025,
+    "journal": "Biomedicines",
+    "first_author": "Wei",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1097/md.0000000000046936",
+    "title": "Effect of gut microbiome and blood metabolites on colorectal cancer: A bidirectional Mendelian randomization and mediation analysis based on STROBE-MR guidelines",
+    "year": 2026,
+    "journal": "Medicine",
+    "first_author": "Wang",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.2139/ssrn.5207821",
+    "title": "Effect of the Emotional Disorders, Gut Microbiome, Blood Metabolites, Circulating Immune Cells, and Inflammatory Proteins on Knee Osteoarthritis: A Bidirectional Two-Sample Mendelian Randomization Study and Mediation Analysis",
+    "year": 2025,
+    "journal": null,
+    "first_author": "Su",
+    "type": "posted-content"
+   },
+   {
+    "doi": "10.21203/rs.3.rs-2818810/v1",
+    "title": "Gut microbiome–derived metabolites support early neural development in zebrafish",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1016/b978-0-323-91313-3.00008-8",
+    "title": "Gut microbiome-derived metabolites in host health and diseases",
+    "year": 2022,
+    "journal": "Human-Gut Microbiome",
+    "first_author": "Sangokunle",
+    "type": "book-chapter"
+   }
+  ]
+ },
+ {
+  "id": "mimosa2",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.1016/j.ymben.2006.09.001",
+    "title": "Elementary metabolite units (EMU): A novel framework for modeling isotopic distributions",
+    "year": 2007,
+    "journal": "Metabolic Engineering",
+    "first_author": "Antoniewicz",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.32614/cran.package.mminp",
+    "title": "MMINP: Microbe-Metabolite Interactions-Based Metabolic Profiles Predictor",
+    "year": 2022,
+    "journal": "CRAN: Contributed Packages",
+    "first_author": "Tang",
+    "type": "dataset"
+   },
+   {
+    "doi": "10.7717/peerj.14647/fig-5",
+    "title": "Figure 5: Relationships among the transcriptomic profiles, microbial community structure, and metabolic profiles by Procrustes analysis and Mantel test.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acs.est.1c01076.s001",
+    "title": "Characterization of the Metabolic Pathways of 4Chlorobiphenyl (PCB3) in HepG2 Cells Using the Metabolite Profiles of Its Hydroxylated Metabolites",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acs.jafc.2c05776.s001",
+    "title": "Ellagitannins-Derived Intestinal Microbial Metabolite Urolithin A Ameliorates Fructose-Driven Hepatosteatosis by Suppressing Hepatic Lipid Metabolic Reprogramming and Inducing Lipophagy",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "maaslin3_software",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.7717/peerj.12067/fig-4",
+    "title": "Figure 4: Heatmap depicting the differential abundance of microbial taxa among the samples.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1101/2021.11.02.466987",
+    "title": "Multi-scale Adaptive Differential Abundance Analysis in Microbial Compositional Data",
+    "year": 2021,
+    "journal": null,
+    "first_author": "Wang",
+    "type": "posted-content"
+   },
+   {
+    "doi": "10.7717/peerj.21829/fig-3",
+    "title": "Figure 3: Differential abundance of microbial genera among colorectal cancer (CRC) patients based on spicy food consumption.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.32614/cran.package.locom2",
+    "title": "LOCOM2: A Logistic Regression Model for Testing Microbial Differential Abundance",
+    "year": 2026,
+    "journal": "CRAN: Contributed Packages",
+    "first_author": "Hu",
+    "type": "dataset"
+   },
+   {
+    "doi": "10.7717/peerj.21829/supp-1",
+    "title": "Supplemental Information 1: Differential abundance of microbial genera among colorectal cancer (CRC) patients based on processed chicken consumption",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "maaslin_bh_app",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.21203/rs.3.rs-6025483/v1",
+    "title": "Gut microbiome “succinotype” is linked to inflammatory bowel disease",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.18699/bgrs/sb-2020-270",
+    "title": "Gut microbiome and inflammatory bowel disease (IBD) –  is there a link?",
+    "year": 2020,
+    "journal": "Bioinformatics of Genome Regulation and Structure/ Systems Biology",
+    "first_author": null,
+    "type": "proceedings-article"
+   },
+   {
+    "doi": "10.1007/978-3-030-28703-0_16",
+    "title": "The Gut Microbiome in Inflammatory Bowel Disease",
+    "year": 2019,
+    "journal": "Molecular Genetics of Inflammatory Bowel Disease",
+    "first_author": "Lavelle",
+    "type": "book-chapter"
+   },
+   {
+    "doi": "10.21203/rs.3.rs-4901841/v1",
+    "title": "A vicious cycle of gut inflammation and microbiome imbalance in inflammatory bowel disease",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1021/acsnano.3c11496.s001",
+    "title": "Metabolic Nanoregulator Remodels Gut Microenvironment for Treatment of Inflammatory Bowel Disease",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   }
+  ]
+ },
+ {
+  "id": "prev_dipper",
+  "source": "crossref",
+  "hits": [
+   {
+    "doi": "10.52171/herald.483",
+    "title": "Differential Fault Analysis of Dipper: The Role of Modular Addition",
+    "year": 2026,
+    "journal": "Herald of Azerbaijan Engineering Academy",
+    "first_author": "Huseynli",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.34071/jmp.2011.2.7",
+    "title": "A STUDY ON THE PREVALENCE OF DIPPER AND NON-DIPPER BLOOD PRESSURE BY USING 24 HOUR AMBULATORY BLOOD PRESSURE MONITORING (ABPM) IN HUE UNIVERSITY HOSPITAL",
+    "year": 2011,
+    "journal": "Journal of Medicine and Pharmacy",
+    "first_author": "Le",
+    "type": "journal-article"
+   },
+   {
+    "doi": "10.1093/gao/9781884446054.article.t022861",
+    "title": "Dipper",
+    "year": 2003,
+    "journal": "Oxford Art Online",
+    "first_author": null,
+    "type": "reference-entry"
+   },
+   {
+    "doi": "10.7717/peerj.16213/fig-9",
+    "title": "Figure 9: Core microbiome base on the phylum prevalence.",
+    "year": null,
+    "journal": null,
+    "first_author": null,
+    "type": "component"
+   },
+   {
+    "doi": "10.1291/hypres.18.125",
+    "title": "Differential Effects of an .ALPHA.1-Blocker(Doxazosin) on Diurnal Blood Pressure Variation in Dipper and Non-Dipper Type Hypertension.",
+    "year": 1995,
+    "journal": "Hypertension Research",
+    "first_author": "Ebata",
+    "type": "journal-article"
+   }
+  ]
+ }
+]

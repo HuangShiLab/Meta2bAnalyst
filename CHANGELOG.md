@@ -4,6 +4,126 @@
 
 ## [Unreleased]
 
+### 多组学整合模块与八步分析协议（2026-12-19）
+
+依据 Muller, Bamberger & Borenstein, *Nat Microbiol* 2026;11:1153–1167 的方法评估，
+并按中文导读的八步顺序（核对样本对应 → 各组学质控 → 基础结果 → 整体跨组学关联 →
+定位具体菌与代谢物 → 预测 / 分型 → 生物学知识 → 验证实验）建立分析协议。
+协议定义见 `docs/multiomics_protocol.md`。
+
+**既有模块的保真修复**
+
+- **mmvec**：此前镜像里实际跑的是 SVD 回退（torch 未安装）。现按 biocore/mmvec 源码用
+  NumPy 如实重实现（多项分布似然、计数加权抽样、官方默认超参、留出样本检验），新增
+  P(代谢物 | 微生物) 秩表、条件概率、与经验共现的秩一致性；删除一个经核实并不存在的
+  引用（mmvec 原文只有 Morton 等 2019 一篇）；修复执行器把层表转置后传入导致
+  "0 个共享样本"的缺陷
+- **pathway_kegg**：agent 路径此前永远走 mock（哈希伪造 KO 指派且无守卫）。现经 KEGG REST
+  取真实 KO→通路映射（带缓存），分类单元表如实拒绝；mock 仅保留在显式 `demo_mode` 并带来源标记
+- **diablo / spls**：经 rpy2 接通镜像内已有的 mixOmics（`block.splsda` / `spls`，含调参）；
+  无 R 时回落为明示的 PLS-DA 近似（spls 则如实报错）
+- **wgcna**：接通镜像内已有的 R `WGCNA::blockwiseModules`，输出模块特征基因与另一层
+  特征的关联（BH）；回退聚类结果带明示标记
+- **mofa**：新增 mofapy2 引擎（真实 MOFA+，约 1 MB、仅依赖 NumPy；`requirements.txt`
+  新增 `mofapy2>=0.7.5`）；未安装时回落为明示的 `python-approx::joint-PCA`。修复：两层按
+  设计键配对（样本 ID 不同）时，按样本名匹配的 mofapy2 把样本数看成两倍——只有装上真实
+  引擎跑全量测试才会暴露
+- **microbiome_marker**：CLR 分支在 CLR 之后再做 log1p，对 CLR < −1 的样本产生 NaN
+  p 值；改为乘性替换零值（Martín-Fernández 等 2003），并披露伪计数与无信号样本数
+- **旧模块的样本配对**：mantel_test / procrustes / sparse_cca / rda / o2pls /
+  cross_correlation / wgcna 新增 `link_by`，两层样本 ID 不同时按"被试 + 时间点 + 部位"
+  设计键配对，配对结果随结果返回
+- **执行器**：validation_plan 与 report_generator 同属汇总模块时的依赖环（"possible cycle"）；
+  仅 ID 配对类模块拿不到元数据表；metabolite_class_enrichment 无显著代谢物时的状态
+- **R 调用隔离**：WGCNA 与 mixOmics 的 R 调用改在子进程中运行并带硬超时（新增
+  `services/r_isolated.py`）。起因是全量测试里 `WGCNA::blockwiseModules` 在一张 50 特征的表上
+  空转了 15 分钟以上——Python 无法中断 rpy2 里的 R，R 自己的 `setTimeLimit` 卡在 C 代码里时
+  不起作用；现在超时即终止并报告到达的阶段，`M2B_R_IN_PROCESS=1` 可退回进程内调用
+- **重复测量（同一个人多次取样）**：真实数据回放（261 个样本来自 38 人）暴露出一类会直接改写结论的问题，
+  逐项修复——
+  - “重复 5 次交叉验证”在重复测量数据下每一折完全相同（`GroupKFold` 不打乱、按组的大小分配），重复间的差异为 0、
+    配对置信区间退化成一个点；新增 `group_safe_folds`（打乱的 `StratifiedGroupKFold` / 带抖动的均衡分配）
+  - `layer_association` 的 PERMANOVA 自由置换：261 个样本当独立观测时 p = 0.003，按个体置换后 p = 0.146。
+    现有个体列且个体重复时按个体限制置换（个体间因子整体置换个体，个体内因子只在个体内置换）；个体内因子
+    （如随访）在分类器里不再被“每人取第一个样本”去重成单一类别，而是保留全部样本、按个体留出折
+  - Mantel、Procrustes、偏 Mantel、MOFA+、DIABLO、sPLS、sparse CCA、RDA、O2PLS、交叉相关、校正关联、HAllA、
+    MelonnPan、MiMeNet、mmvec、WGCNA、代谢贡献、知识约束关联、SNF、iCluster 把同一个体的多次取样当独立观测。
+    合成数据上 30 个互不相关的个体 × 4 次重复、两层之间没有任何关联，Mantel 却报 r = 0.19、p = 0.002；HMP2 的
+    交叉相关在 448 个样本上报出 110,621 个“显著对”。步骤带 `subject_column` 且个体重复时，执行器现在交给这些模块
+    的是**每个个体一行**的表（各特征在该个体全部样本上的均值；随时间变化的数值协变量取个体均值，分类协变量从该步
+    剔除并写明；分组在个体内变化时不合并），结果里记为 `subject_collapse`。单组学模块（marker、α 多样性、排序等）
+    保留全部样本，但在结果与解读里注明“样本不独立，p 值偏乐观”
+  - `omics_qc` 新增 `constant_total`：每个样本合计相同时说明这张表已经是相对丰度（或各级分类单元并存），
+    “文库大小”不是测序深度
+
+**新增模块（14 个；注册表 66 → 80）**
+
+- 第 1–3 步：`sample_linkage`（样本对应核对）、`omics_qc`（分层质控与批次关联）、
+  `layer_association`（各层 PERMANOVA R² + 单组学交叉验证预测，给出最佳单组学基线）
+- 第 4–5 步：`partial_mantel`（偏 Mantel + MRM）、`adjusted_association`（协变量校正的
+  偏 Spearman / Kendall，BH）、`halla`（分层全对全关联检验，NumPy 重实现）、
+  `melonnpan`（弹性网嵌套交叉验证）、`mimenet`（神经网络嵌套交叉验证）、`spls`
+- 第 6 步：`integration_strategy`（早期 / 晚期 / 中间整合与最佳单组学同折比较，含配对检验）、
+  `snf`（相似性网络融合 + bootstrap 稳定性）、`icluster`（原始 iCluster 联合潜变量模型）
+- 第 7–8 步：`knowledge_linked_association`（Anansi 式知识约束关联，需用户提供链接表）、
+  `validation_plan`（从上游结果汇总验证候选，不发明候选）
+- 所有新模块均带 `engine` / 保真度披露与"预测值不是测量值"等告诫；四路独立评审
+  （25 + 21 + 20 + 11 处缺陷）已修复，记录见协议文档 §9
+
+**协议与方法速查表**
+
+- `agent/protocols/multiomics_muller2026.json` + 加载器：八步各自的目的、模块、决策点、
+  常见陷阱、何时可跳过；十行方法速查表逐行标注平台模块、保真度与"未提供"
+- 归属说明：综述按四个研究问题组织方法，正文没有编号的协议；八步顺序、速查表与五类
+  误判取自中文导读。协议 JSON、API、服务文档与知识库条目均按此表述
+- 新接口：`GET /api/v1/agent/protocols`、`/protocols/{id}`（`?runtime=true` 附本机
+  R / mixOmics / WGCNA / mofapy2 可用性）、`GET /method-selector?q=`
+- 4 个协议剧本（核心 21 步、疾病预测 6 步、患者分型 5 步、生物学知识 8 步）：
+  `multiomics_protocol_core / _prediction / _subtyping / _knowledge`；分组列缺失的条件
+  步骤自动省略并在计划中说明；有个体列时按上面的重复测量规则处理（PERMANOVA 按个体限制置换、横向模块按个体合并、
+  单组学步骤加告诫）
+- 剧本角色扩展：`role_synonyms`（分组列的同义词匹配）、`covariate_columns` 自动识别
+  （年龄 / 性别 / BMI / 药物 / 饮食 / 批次等，跳过常数列与缺失过多的列并披露；`weight` / `height` / `waist`
+  只有在名字里没有其他限定词时才算体格测量——`Plaque_weight` 是斑块样本的重量，不再被当成体重）、
+  `link_by` 列表角色
+- 规划器：新增 `protocol_multiomics` 模板；方法选择类问题在计划说明中写入速查表行；
+  MOGONET、MintTea、JIVE、CIA、MIMOSA2（完整版）、AMON、MMETHANE、MIntO、timeOmics、
+  PALM、Cooperative learning 等 15 项如实报告"未提供 + 需要什么"，不再用相似名称的
+  模块顶替
+
+**知识库与文档**
+
+- 运行时方法库 `method_db.yaml`：21 → 58 条（全部协议模块）；解读引擎为计划中的模块
+  追加方法告诫与后续建议（最多 12 条）
+- 文献库 `docs/method_kb/method_kb.json`：161 → 211 条，覆盖全部 80 个注册模块；新增条目
+  逐条经 Crossref / DataCite 核实（标题、年份、作者团队），记录 PMID / PMCID 与 OA 状态；
+  综述本身挂在其方法表覆盖的 25 个模块下，每条的说明均对照综述原文
+- 文献库全量审计（同日）：210 条 DOI 重新查询（0 处不符）；155 个 PMID、103 个 PMCID
+  逐一与 PubMed / Europe PMC 记录比对，改正 3 个错误 PMID（其中 2 个来自 2026-12-05 的
+  构建：Mantel 1967 应为 PMID 6018555；XGBoost（KDD 2016）不在 PubMed，原记录指向一篇
+  无关论文）；49 个已存 PDF 逐一核对首页标题，全部与条目一致；arXiv 版本在条目备注中标注
+- 新增 `docs/multiomics_protocol.md`（评估矩阵、需额外资源的模块评估含 mmvec、八步协议、
+  五类误判、速查表、未提供清单、重复测量规则、用法、验证记录与已核实 DOI 的参考文献）；
+  更新 `docs/method_review.md`、`docs/user_manual.md`（10.6）、`docs/student-guide.md`、
+  `README.md`（§5）
+- 真实数据证据运行：新增 `scripts/protocol_evidence_run.py`，结果与说明在
+  `docs/validation/multiomics_protocol/`（Huang 2021 mBio 261 个样本 / 38 人；HMP2 / IBDMDB 446 对样本 / 106 人，
+  两层 ID 不同、按设计键配对）。两套数据 × 四个剧本共 80 步全部完成
+- 样例库更正：`sample_data/collections/hmp2_ibdmdb_2019/README.md` 此前写“MGX 与 MBX 共同样本 92 例”，
+  按元数据实测为 473 个共享设计键、448 对可配对样本、来自 106 名受试者；“932 物种”实为各级分类单元并存
+  （界 3 + 1 行 UNKNOWN / 门 15 / 纲 28 / 目 43 / 科 77 / 属 187 / 种 578，每级各合计 100%）
+
+**测试**
+
+- 新增 `test_protocols.py`（59）、`test_marker_clr.py`（8）、14 个新模块的单元测试与
+  `test_executor_subject_collapse.py`（19，重复测量的按个体合并与告诫）；`test_playbooks.py` 扩展为用真实执行器
+  回放四个协议剧本（含“一人一次取样”与“重复测量”两种设计键夹具）；全量 1425 通过、1 跳过
+  （在后端镜像内、装上真实 mofapy2 运行；镜像未装 mofapy2 时 MOFA+ 的测试走明示的近似回退路径）
+- 真实数据回放发现的缺陷各有回归测试：`test_group_safe_repeats_really_differ`、
+  `test_repeats_really_differ_for_repeated_subjects`（重复交叉验证的各次折必须不同）、
+  `test_repeated_subjects_permanova_permutes_by_subject`（12 次零假设抽样里自由置换几乎每次报显著、
+  整个体置换保持名义水平）、`test_within_subject_factor_*`、`test_mantel_on_repeated_samples_runs_per_subject`
+  （30 个互不相关的个体 × 4 次重复：不合并时 p = 0.002，合并后 p = 0.97）
 
 ### 声明-现实对账（作者自查第三轮，2026-12-05）
 
