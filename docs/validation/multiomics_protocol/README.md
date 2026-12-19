@@ -7,14 +7,20 @@
 ## 怎么复现
 
 ```bash
-# 一次性容器；装上 mofapy2 以启用真实 MOFA+；不触碰开发栈与 m2b-* 冻结容器
-OUTDIR=docs/validation/multiomics_protocol /tmp/m2b_dev/ert_mofa.sh \
-    protocol_evidence_run.py --sample-data /data --out /out \
-    --dataset huang261,hmp2_paired --playbooks core,prediction,subtyping,knowledge
+# 在仓库根目录执行：一次性容器，用生产执行器跑四个剧本，结果写回本目录
+docker run --rm -v "$PWD/backend/app:/app/app:ro" -v "$PWD/sample_data:/data:ro" \
+    -v "$PWD/scripts:/repo-scripts:ro" -v "$PWD/docs/validation/multiomics_protocol:/out" \
+    -w /app -e PYTHONDONTWRITEBYTECODE=1 -e REDIS_URL=redis://127.0.0.1:1/0 \
+    -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
+    meta2banalyst-backend:local sh -c \
+    "python -m pip install -q mofapy2==0.7.5; python /repo-scripts/protocol_evidence_run.py \
+     --sample-data /data --out /out --dataset huang261,hmp2_paired \
+     --playbooks core,prediction,subtyping,knowledge"
 ```
 
-等价的 `docker run` 写在脚本的模块说明里。运行环境记录在 `run_info.json`（Python、R、WGCNA、mixOmics、mofapy2 与各科学计算包的版本）。
-镜像本身不含 mofapy2（`requirements.txt` 已列入，重建镜像后自带）；本次运行是在一次性容器里临时安装的 0.7.5。
+运行环境记录在 `run_info.json`（Python、R、WGCNA、mixOmics、mofapy2 与各科学计算包的版本）。`meta2banalyst-backend:local`
+镜像本身不含 mofapy2（`requirements.txt` 已列入，重建镜像后自带）；上面的命令是在一次性容器里临时安装 0.7.5。
+模块执行矩阵同理，把脚本换成 `scripts/module_exec_matrix.py` 并设 `-e MATRIX_OUT=/out/module_exec_matrix.json`。
 
 ## 数据
 
