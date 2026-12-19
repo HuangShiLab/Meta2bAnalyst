@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
-from app.services.r_analysis import (ensure_rpy2_thread_context,
+from app.services.r_analysis import (ensure_rpy2_thread_context, with_r_lock,
                                      r_list_get, r_py)
 import plotly.graph_objects as go
 
@@ -100,6 +100,7 @@ def run_spiec_easi(
 # ─────────────────────────────── R implementation
 
 
+@with_r_lock
 def _run_spiec_easi_r(
     df: pd.DataFrame,
     method: str,

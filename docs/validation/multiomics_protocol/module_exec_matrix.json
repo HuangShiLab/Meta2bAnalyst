@@ -1,0 +1,562 @@
+[
+ {
+  "module": "adjusted_association",
+  "status": "complete",
+  "elapsed": 0.3,
+  "error": "",
+  "engine": "adjusted-association-python"
+ },
+ {
+  "module": "aldex2",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "ancom_bc",
+  "status": "complete",
+  "elapsed": 1.3,
+  "error": "",
+  "engine": "R::ANCOMBC"
+ },
+ {
+  "module": "anosim",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "batch_correction",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "bidirectional_mediation",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "causal_effect",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "cross_correlation",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "cross_omics_gbdt",
+  "status": "complete",
+  "elapsed": 0.2,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "cross_site_concordance",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "cross_site_network",
+  "status": "complete",
+  "elapsed": 0.3,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "cross_site_permanova",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "data_validator",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "diablo",
+  "status": "complete",
+  "elapsed": 1.8,
+  "error": "",
+  "engine": "R::mixOmics::block.splsda"
+ },
+ {
+  "module": "differential_prevalence",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "dmi",
+  "status": "complete",
+  "elapsed": 0.3,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "dysbiosis_index",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "enterotype",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "envfit",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "functional_prediction",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "gbdt_interaction",
+  "status": "complete",
+  "elapsed": 2.6,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "halla",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": "halla-python"
+ },
+ {
+  "module": "heatmap",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "icc_stability",
+  "status": "complete",
+  "elapsed": 0.2,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "icluster",
+  "status": "complete",
+  "elapsed": 0.6,
+  "error": "",
+  "engine": "icluster-numpy"
+ },
+ {
+  "module": "imputation",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "integration_strategy",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "LogisticRegression (scikit-learn)"
+ },
+ {
+  "module": "knowledge_linked_association",
+  "status": "error",
+  "elapsed": 0.0,
+  "error": "no prior-knowledge links were supplied. This platform ships no biochemical database, so nothing can be matched without them: pass `links` as a list of microbe-metabolite pairs -- links must be a list of prior-knowledge m",
+  "engine": null
+ },
+ {
+  "module": "layer_association",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "layer-association-python"
+ },
+ {
+  "module": "maaslin3",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "mantel_test",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "mefisto",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "Python::PCA+GAM"
+ },
+ {
+  "module": "melonnpan",
+  "status": "complete",
+  "elapsed": 2.6,
+  "error": "",
+  "engine": "ElasticNetCV (scikit-learn), MelonnPan-style"
+ },
+ {
+  "module": "metabolic_contribution",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "metabolite_class_enrichment",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "metabolome_alpha",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "metabolome_marker",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "metabolome_pca",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "microbiome_alpha",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "microbiome_marker",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "microbiome_nmds",
+  "status": "complete",
+  "elapsed": 0.2,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "microbiome_pcoa",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "mimenet",
+  "status": "complete",
+  "elapsed": 0.2,
+  "error": "",
+  "engine": "MLPRegressor (scikit-learn), MiMeNet-style"
+ },
+ {
+  "module": "mmvec",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "mmvec-numpy"
+ },
+ {
+  "module": "mofa",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "mofapy2::MOFA+"
+ },
+ {
+  "module": "network_sparcc",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "normalization",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "o2pls",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "omics_qc",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": "omics-qc"
+ },
+ {
+  "module": "opls_da",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "outlier_detection",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "paired_differential_test",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": "python::scipy.stats.wilcoxon"
+ },
+ {
+  "module": "partial_mantel",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": "partial-mantel-python"
+ },
+ {
+  "module": "pathway_kegg",
+  "status": "error",
+  "elapsed": 0.0,
+  "error": "pathway_kegg needs a KO-indexed functional table, but only 0 of 40 features look like KOs (K#####); e.g. g__Genus0, g__Genus1, g__Genus2, g__Genus3, g__Genus4. A taxon abundance table cannot be mapped to KEGG pathways wi",
+  "engine": null
+ },
+ {
+  "module": "permanova",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "permanova_strata",
+  "status": "complete",
+  "elapsed": 0.2,
+  "error": "",
+  "engine": "R::vegan::adonis2"
+ },
+ {
+  "module": "power_analysis",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "procrustes",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "random_forest",
+  "status": "complete",
+  "elapsed": 0.3,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "rarefaction",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "rda",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "report_generator",
+  "status": "error",
+  "elapsed": 0.0,
+  "error": "report_generator unavailable: No completed analysis steps to report on.",
+  "engine": null
+ },
+ {
+  "module": "rgcca",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "sample_linkage",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": "sample-linkage"
+ },
+ {
+  "module": "snf",
+  "status": "complete",
+  "elapsed": 0.6,
+  "error": "",
+  "engine": "snf-numpy"
+ },
+ {
+  "module": "songbird",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "source_tracking",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "sparse_cca",
+  "status": "complete",
+  "elapsed": 5.2,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "spatial_gradient",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "spiec_easi",
+  "status": "complete",
+  "elapsed": 64.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "spls",
+  "status": "complete",
+  "elapsed": 1.4,
+  "error": "",
+  "engine": "R::mixOmics::spls"
+ },
+ {
+  "module": "strain_analyzer",
+  "status": "error",
+  "elapsed": 0.0,
+  "error": "strain_analyzer returned an error: No species column found in the strain table; pass an explicit 'species' parameter.",
+  "engine": null
+ },
+ {
+  "module": "taxonomy_bar",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "tsne",
+  "status": "complete",
+  "elapsed": 0.1,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "umap",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "unifrac",
+  "status": "complete",
+  "elapsed": 1.7,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "upset",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "validation_plan",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": "validation-plan-rules"
+ },
+ {
+  "module": "volcano",
+  "status": "complete",
+  "elapsed": 0.0,
+  "error": "",
+  "engine": null
+ },
+ {
+  "module": "wgcna",
+  "status": "complete",
+  "elapsed": 0.3,
+  "error": "",
+  "engine": "python-approx::TOM-cluster"
+ }
+]

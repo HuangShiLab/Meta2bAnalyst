@@ -307,6 +307,8 @@ curl -s "$BASE/api/v1/agent/method-selector"          # 空 q 返回整张表
 
 `backend/tests/test_playbooks.py` 用真实执行器回放 4 个剧本，覆盖两类数据：两层 ID 相同的重复测量数据（Huang mBio 式；12 人 × 2 周的 HMP2 式夹具另验证按个体合并），以及两层 ID 不同、只能靠设计键配对的数据（HMP2 式，一人一次取样的版本验证设计键配对本身）。
 
+80 个注册模块的执行矩阵（`scripts/module_exec_matrix.py`）：76 个完成、4 个如实拒绝数据前提（缺链接表、非 KO 表、无已完成步骤、无种列），见同一目录的 `module_exec_matrix.json`。
+
 真实数据上的证据运行（`scripts/protocol_evidence_run.py`，在后端镜像里用生产执行器跑）记录在 `docs/validation/multiomics_protocol/`，每个剧本一份 JSON：每一步的状态、耗时与关键数字，另附运行环境。两套数据 × 四个剧本共 80 步全部完成，没有失败步骤：
 
 | 数据 | 样本 | 关键结果（按个体处理后） |
@@ -350,6 +352,8 @@ curl -s "$BASE/api/v1/agent/method-selector"          # 空 q 返回整张表
 | `layer_association` | PERMANOVA 自由置换，261 个样本（38 人）当独立观测：p = 0.003，按个体置换后 p = 0.146；个体内因子（随访）在分类器里被“每人取第一个样本”去重后只剩一个类别，直接报错 | 有个体列且个体重复时按个体限制置换（复用 `AnalysisEngine.permanova` 的个体间 / 个体内方案）；个体内因子保留全部样本、按个体留出折；统计量里写明 `factor_scope`、`model_cv` |
 | 执行器（`_collapse_repeated_subjects`） | Mantel、Procrustes、MOFA+、mmvec、交叉相关、HAllA、SNF 等把同一个体的多次取样当独立观测。合成数据：30 个互不相关的个体 × 4 次重复，两层之间没有任何关联，Mantel 却给出 r = 0.19、p = 0.002；按个体合并后 r = −0.005、p = 0.97。真实数据：HMP2 交叉相关的“显著对”由 110,621（448 个样本、全部 932 行分类单元）降为 3,320（106 人、578 个种级行） | 步骤带 `subject_column` 且个体重复时，这些模块拿到的是每个个体一行的表，结果里写明 `subject_collapse`，解读里加一条告诫；单组学模块只加告诫。规则见 §4 开头 |
 | 剧本协变量自动识别 | `Plaque_weight`（斑块样本的重量）因含 `weight` 被当成体重协变量；它在个体内变化，又使偏 Mantel 与校正关联无法按个体合并 | 体格测量词只有在名字里没有其他限定词时才算协变量；随时间变化的数值协变量取个体均值，分类协变量从该步剔除并写明 |
+| 进程内 R 调用（`r_analysis` 及自带 rpy2 引导的服务） | 执行矩阵并发运行时解释器崩溃（`R_Reprotect: only 0 protected items` / 无法初始化 JIT）。排查发现只有 `ancom_bc` 与 mixOmics 的进程内路径持有 `R_LOCK`；`batch_correction`、`imputation`、配对 ALDEx2、`permanenta_strata`、`mefisto`、`rgcca`、`spiec_easi` 与 `r_analysis` 自己的 DESeq2 / edgeR / LEfSe / vegan / ANCOMBC / MaAsLin3 入口都不持锁——同一计划里两个互相独立的 R 步骤并发执行时就会撞上。这是本轮之前就存在的隐患，协议剧本里只有两步 PERMANOVA 会在同一批并发 | 18 个进程内 R 入口全部由 `with_r_lock` 串行化（可重入，长调用会排队）；WGCNA 与 mixOmics 在子进程里；`tests/test_r_lock.py` 用静态扫描守住，新增的 R 入口不持锁就通不过测试 |
+| MiMeNet、SNF / iCluster（小样本） | 训练折不足 11 个样本时 sklearn 拒绝早停、以一句裸错误终止；12 个样本时自助重抽样的可区分样本少于簇数，聚类报错 | 训练折不足 30 个样本时关闭早停、跑固定迭代并写明；无法聚类的重抽样跳过并计数（`n_resamples_skipped`），报告里说明 |
 | `omics_qc` | MetaPhlAn 表每一级分类单元并存、每级各合计 100%，“文库大小”恒为 700；原样例说明写成“932 物种”“92 例配对” | 新增 `constant_total` 检查并在报告里说明；样例库 README 更正为 473 个共享设计键 / 448 对 / 106 人、各级行数 |
 
 排查后确认**不是**缺陷的一项：`adjusted_association` 在 HMP2 的 300 × 300 对里 0 对显著——90,000 个检验的名义 p < 0.05 占 5.8%，符合零假设（同一批数据上交叉相关报出的 11 万对才是问题所在，见上表）。

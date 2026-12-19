@@ -34,6 +34,10 @@ except ImportError as e:
     logger.warning(f"rpy2 not installed ({e}). Batch correction will use Python fallbacks.")
 
 
+from app.services.r_analysis import with_r_lock
+
+
+@with_r_lock
 def _rpackage_available(pkg: str) -> bool:
     """On-demand probe for R packages not checked at import time."""
     if pkg in R_PACKAGES:
@@ -131,6 +135,7 @@ def _python_combat_fallback(
 
 # ── R wrappers ────────────────────────────────────────────────────────────
 
+@with_r_lock
 def _run_combat_seq_r(
     df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -193,6 +198,7 @@ def _run_combat_seq_r(
     return result_df.astype(float)
 
 
+@with_r_lock
 def _run_combat_r(
     df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -253,6 +259,7 @@ def _run_combat_r(
     return result_df.astype(float)
 
 
+@with_r_lock
 def _run_mmuphin_r(
     df: pd.DataFrame,
     metadata_df: pd.DataFrame,

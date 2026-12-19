@@ -35,6 +35,10 @@ except ImportError as e:
     logger.warning(f"rpy2 not installed ({e}). Imputation will use Python fallbacks.")
 
 
+from app.services.r_analysis import with_r_lock
+
+
+@with_r_lock
 def _rpackage_available(pkg: str) -> bool:
     """On-demand probe for R packages not checked at import time."""
     if pkg in R_PACKAGES:
@@ -122,6 +126,7 @@ def _impute_rf_sklearn(df: pd.DataFrame, max_iter: int = 10) -> pd.DataFrame:
 
 # ── R wrappers ────────────────────────────────────────────────────────────
 
+@with_r_lock
 def _impute_rf_r(df: pd.DataFrame, maxiter: int = 10, ntree: int = 100) -> pd.DataFrame:
     """missForest imputation via rpy2."""
     with localconverter(ro.default_converter + pandas2ri.converter):
@@ -141,6 +146,7 @@ def _impute_rf_r(df: pd.DataFrame, maxiter: int = 10, ntree: int = 100) -> pd.Da
     return result_df
 
 
+@with_r_lock
 def _impute_qrilc_r(df: pd.DataFrame, tune_sigma: float = 1.0) -> pd.DataFrame:
     """QRILC imputation via rpy2 (imputeLCMD package).
 

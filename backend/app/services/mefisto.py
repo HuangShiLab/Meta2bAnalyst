@@ -23,7 +23,7 @@ import json
 import logging
 from typing import Any, Dict, Optional
 
-from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get,
+from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get, with_r_lock,
                                      r_py)
 
 import numpy as np
@@ -180,6 +180,7 @@ def _fit_gam_time_trend(
     }
 
 
+@with_r_lock
 def _mefisto_r(
     blocks: Dict[str, pd.DataFrame],
     metadata_df: pd.DataFrame,

@@ -493,10 +493,22 @@ def _k_selection(
             "jaccard_min": float(stab["per_k"][int(kk)]["jaccard_min"]),
             "ari_mean": float(stab["per_k"][int(kk)]["ari_mean"]),
             "n_clusters": int(len(np.unique(labels))),
+            "n_resamples_skipped": int(stab["per_k"][int(kk)]["n_resamples_skipped"]),
         }
         rec["selection_score"] = rec["jaccard_mean"] * (sil + 1.0) / 2.0 if np.isfinite(sil) else -1.0
         rows.append(rec)
     return rows
+
+
+def _skipped_resamples_note(sel_rows: List[Dict[str, Any]]) -> Optional[str]:
+    """Bootstrap resamples that held too few distinct samples to cluster."""
+    skipped = {int(r["k"]): int(r.get("n_resamples_skipped", 0)) for r in sel_rows}
+    if not any(skipped.values()):
+        return None
+    return ("Some bootstrap resamples held fewer distinct samples than clusters and could not be "
+            "clustered (skipped: " + ", ".join(f"k={k}: {v}" for k, v in sorted(skipped.items()) if v)
+            + "); the stability is the mean over the remaining resamples, and with this few samples "
+            "it is a rough guide only.")
 
 
 def _clinical_block(labels: np.ndarray, meta: Optional[pd.DataFrame], group_column: Optional[str]
@@ -784,6 +796,7 @@ def run_snf(
         "n_neighbors": int(max(1, min(n_neighbors, n - 1))),
         "n_fusion": int(n_fusion),
         "n_bootstrap": int(n_bootstrap),
+        "n_resamples_skipped": int(sum(int(r.get("n_resamples_skipped", 0)) for r in sel_rows)),
         "n_layers": len(mats),
         "n_features_microbiome": int(blocks[0].shape[1]),
         "n_features_metabolome": int(blocks[1].shape[1]) if len(blocks) > 1 else 0,
@@ -807,6 +820,9 @@ def run_snf(
         "The clusters are descriptive of THIS cohort: treat them as hypotheses until the subgroups are "
         "reproduced in an independent cohort and supported by independent clinical variables.",
     ]
+    skipped_note = _skipped_resamples_note(sel_rows)
+    if skipped_note:
+        report_text.insert(3, skipped_note)
     if clinical["p"] is not None:
         rough = (" Expected counts are below 5 in some cells, so the chi-square approximation is rough."
                  if clinical["rough"] else "")
@@ -1003,6 +1019,7 @@ def run_icluster(
         "chi_square": clinical["chi2"],
         "cramers_v": clinical["cramers_v"] if clinical["cramers_v"] is not None and np.isfinite(clinical["cramers_v"]) else None,
         "n_bootstrap": int(n_bootstrap),
+        "n_resamples_skipped": int(sum(int(r.get("n_resamples_skipped", 0)) for r in sel_rows)),
         "n_layers": len(mats),
         "n_features_microbiome": int(blocks[0].shape[1]),
         "n_features_metabolome": int(blocks[1].shape[1]) if len(blocks) > 1 else 0,
@@ -1025,6 +1042,9 @@ def run_icluster(
         "The clusters are descriptive of THIS cohort: treat them as hypotheses until the subgroups are "
         "reproduced in an independent cohort and supported by independent clinical variables.",
     ]
+    skipped_note = _skipped_resamples_note(sel_rows)
+    if skipped_note:
+        report_text.insert(4, skipped_note)
     if clinical["p"] is not None:
         rough = (" Expected counts are below 5 in some cells, so the chi-square approximation is rough."
                  if clinical["rough"] else "")

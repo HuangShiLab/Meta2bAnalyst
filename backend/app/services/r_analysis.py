@@ -2,6 +2,7 @@
 """Meta2bAnalyst - R Analysis Integration (rpy2 optional)
 Provides wrappers for R-based statistical analyses with Python fallbacks.
 """
+import functools
 import logging
 import os
 import subprocess
@@ -53,6 +54,24 @@ def rpy2_available() -> bool:
 R_LOCK = threading.RLock()
 
 
+def with_r_lock(fn):
+    """Serialize one in-process R call against every other one.
+
+    For services that bring their own rpy2 bootstrap (batch correction,
+    imputation, the paired ALDEx2 test): without the shared lock two
+    independent steps of one plan -- say batch_correction next to an R-backed
+    marker module -- can enter the embedded R session from two threads, which
+    ends in R_Reprotect errors or "unable to initialize the JIT".  The lock is
+    reentrant, so a caller that already holds it is not blocked.
+    """
+    @functools.wraps(fn)
+    def _locked(*args, **kwargs):
+        with R_LOCK:
+            ensure_rpy2_thread_context()
+            return fn(*args, **kwargs)
+    return _locked
+
+
 def ensure_rpy2_thread_context() -> bool:
     """Make rpy2 usable in the CURRENT thread; return False if unavailable.
 
@@ -100,6 +119,7 @@ def r_py(obj):
     return ro.conversion.rpy2py(obj)
 
 
+@with_r_lock
 def rpackage_available(pkg: str) -> bool:
     """Check if a specific R package is available.
 
@@ -413,6 +433,7 @@ def _python_lefse(
     result_df = result_df.sort_values('lda_score', ascending=False)
     return result_df
 
+@with_r_lock
 def run_deseq2(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -507,6 +528,7 @@ def run_deseq2(
         return _python_deseq2_fallback(count_df, metadata_df, group_var, group1, group2, p_adjust)
 
 
+@with_r_lock
 def run_edger(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -576,6 +598,7 @@ def run_edger(
         return _python_edger_fallback(count_df, metadata_df, group_var, group1, group2, p_adjust)
 
 
+@with_r_lock
 def run_lefse(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -607,6 +630,7 @@ def run_lefse(
     return _python_lefse(count_df, metadata_df, group_var, lda_threshold)
 
 
+@with_r_lock
 def run_vegan_alpha(
     count_df: pd.DataFrame,
     metrics: Optional[List[str]] = None,
@@ -695,6 +719,7 @@ def _python_alpha_diversity(count_df: pd.DataFrame, metrics: List[str]) -> pd.Da
     return pd.DataFrame(results)
 
 
+@with_r_lock
 def run_vegan_beta(
     count_df: pd.DataFrame,
     distance: str = 'bray',
@@ -769,6 +794,7 @@ def _python_beta_diversity(count_df: pd.DataFrame, distance: str) -> pd.DataFram
     return df
 
 
+@with_r_lock
 def run_vegan_pcoa(
     dist_matrix: pd.DataFrame,
     n_components: int = 3,
@@ -970,6 +996,7 @@ def _python_ancombc_fallback(
     return result_df
 
 
+@with_r_lock
 def run_ancombc(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,
@@ -1280,6 +1307,7 @@ def _python_maaslin3_fallback(
     return result_df
 
 
+@with_r_lock
 def run_maaslin3(
     count_df: pd.DataFrame,
     metadata_df: pd.DataFrame,

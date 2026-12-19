@@ -115,15 +115,25 @@
 
 **测试**
 
-- 新增 `test_protocols.py`（59）、`test_marker_clr.py`（8）、14 个新模块的单元测试与
-  `test_executor_subject_collapse.py`（19，重复测量的按个体合并与告诫）；`test_playbooks.py` 扩展为用真实执行器
-  回放四个协议剧本（含“一人一次取样”与“重复测量”两种设计键夹具）；全量 1425 通过、1 跳过
+- 新增 `test_protocols.py`（59）、`test_marker_clr.py`（8）、14 个新模块的单元测试、
+  `test_executor_subject_collapse.py`（19，重复测量的按个体合并与告诫）与 `test_r_lock.py`（3）；`test_playbooks.py`
+  扩展为用真实执行器回放四个协议剧本（含“一人一次取样”与“重复测量”两种设计键夹具）；全量 1429 通过、1 跳过
   （在后端镜像内、装上真实 mofapy2 运行；镜像未装 mofapy2 时 MOFA+ 的测试走明示的近似回退路径）
 - 真实数据回放发现的缺陷各有回归测试：`test_group_safe_repeats_really_differ`、
   `test_repeats_really_differ_for_repeated_subjects`（重复交叉验证的各次折必须不同）、
   `test_repeated_subjects_permanova_permutes_by_subject`（12 次零假设抽样里自由置换几乎每次报显著、
   整个体置换保持名义水平）、`test_within_subject_factor_*`、`test_mantel_on_repeated_samples_runs_per_subject`
   （30 个互不相关的个体 × 4 次重复：不合并时 p = 0.002，合并后 p = 0.97）
+- 模块执行矩阵（`scripts/module_exec_matrix.py`，80 个模块各跑一次）：76 个完成、4 个如实拒绝（缺链接表、
+  非 KO 表、无已完成步骤、无种列），记录在 `docs/validation/multiomics_protocol/module_exec_matrix.json`。
+  矩阵改为串行执行，并从结果里读取引擎披露（21 个模块）。矩阵曾以线程池并发运行并使解释器崩溃
+  （`R_Reprotect: only 0 protected items` / 无法初始化 JIT）：排查发现进程内 R 调用里只有 `ancom_bc` 与
+  mixOmics 的进程内路径持有 `R_LOCK`，`batch_correction`、`imputation`、配对 ALDEx2、`permanenta_strata`、
+  `mefisto`、`rgcca`、`spiec_easi` 以及 `r_analysis` 自己的入口（DESeq2、edgeR、LEfSe、vegan、ANCOMBC、MaAsLin3）
+  都不持锁——同一计划里两个互相独立的 R 步骤并发执行时就会撞上。现全部 18 个进程内 R 入口由
+  `with_r_lock` 串行化（可重入；WGCNA 与 mixOmics 在子进程里，不受影响），`tests/test_r_lock.py` 静态守住。矩阵顺带暴露并修复了两处小样本行为：MiMeNet 在训练折不足 30 个样本时关闭早停并说明
+  （此前以 sklearn 的“validation set is too small”报错）；SNF / iCluster 的自助重抽样在可区分样本少于簇数时
+  跳过并计数（此前以 sklearn 的“need more than k samples”报错）
 
 ### 声明-现实对账（作者自查第三轮，2026-12-05）
 

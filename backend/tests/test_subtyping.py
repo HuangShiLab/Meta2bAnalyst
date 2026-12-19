@@ -321,6 +321,22 @@ class TestSubtypingReviewRegressions:
     """Regressions found in review: iCluster lasso scaling, BIC honesty,
     string parameters, orientation, disclosure."""
 
+    def test_tiny_datasets_skip_resamples_that_cannot_be_clustered(self):
+        """12 patients: a bootstrap resample holds 6-9 distinct samples, fewer
+        than k = 6 clusters.  Those resamples used to end the run with sklearn's
+        "need more than k=6 samples"; they are now skipped and counted."""
+        X, Y = _noise_layers(n=12, seed=5, p_m=20, p_t=20)
+        out = run_snf(X, Y, k_range=(2, 3, 4, 5, 6), n_bootstrap=30)
+        assert out["statistics"]["n_resamples_skipped"] > 0
+        assert out["statistics"]["n_bootstrap"] == 30
+        assert any("could not be clustered" in t for t in out["report_text"])
+        skipped = {int(r["k"]): int(r["n_resamples_skipped"]) for r in out["k_selection_table"]}
+        assert skipped[6] >= skipped[2]            # the larger k loses more resamples
+        # a large data set loses none and says nothing about it
+        big = run_snf(*_noise_layers(n=90, seed=9, p_m=60, p_t=60), k_range=(2, 3), n_bootstrap=10)
+        assert big["statistics"]["n_resamples_skipped"] == 0
+        assert not any("could not be clustered" in t for t in big["report_text"])
+
     def test_icluster_loadings_solve_the_stated_lasso(self):
         # Docstring contract: with fixed unit-column Z the block loadings solve
         # min 0.5*||X_b - Z L_b^T||^2 + lambda*||L_b||_1, i.e. L_b = soft(Z^T X_b,

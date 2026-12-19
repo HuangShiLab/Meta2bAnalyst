@@ -87,6 +87,25 @@ OUTDIR=docs/validation/multiomics_protocol /tmp/m2b_dev/ert_mofa.sh \
 
 核心剧本 21 步共 249 s，预测 29 s，分型 11 s，知识 42 s。
 
+## 80 个模块的执行矩阵
+
+`scripts/module_exec_matrix.py` 把注册表里的每个模块各跑一次（同一份 24 样本的合成数据，12 个个体 × 2 次；
+后端镜像内、装上 mofapy2，串行执行）。`module_exec_matrix.json` 是这次运行的记录：**76 个完成，4 个如实拒绝**——
+
+| 模块 | 拒绝原因（均为数据前提，不是程序错误） |
+|---|---|
+| `knowledge_linked_association` | 没有提供菌—代谢物链接表（平台不内置生化数据库） |
+| `pathway_kegg` | 输入是分类单元表，不是 KO 索引的功能表 |
+| `report_generator` | 单独运行时没有已完成的分析步骤可汇总 |
+| `strain_analyzer` | 菌株表里没有种列 |
+
+两点与论文仓库里冻结的 66 模块矩阵不同，是有意的：`pathway_kegg` 此前在分类单元表上会伪造 KO 指派继续跑，
+现在如实拒绝；矩阵改为串行执行，因为 `batch_correction` 自带的 rpy2 引导与 R 类标志物模块并发时会触发
+rpy2 的致命错误（`R_Reprotect` / 无法初始化 JIT），而生产环境里这些模块由 R 锁或子进程隔离。
+这份合成数据只有 12 个个体，按个体合并后每步 12 行，因此 WGCNA 走的是明示的近似回退（`python-approx::TOM-cluster`，
+R WGCNA 需要 ≥ 15 个样本），MiMeNet 关掉了早停（训练折不足 30 个样本），SNF 的部分自助重抽样因可区分样本少于簇数被跳过并计数——
+这三处都是这一轮据此补上的小样本处理。
+
 ## 修复前后
 
 同一天第一次证据运行（修复前）与现在的差别——差别全部来自“把同一个人的多次取样当成独立样本”这一类问题：

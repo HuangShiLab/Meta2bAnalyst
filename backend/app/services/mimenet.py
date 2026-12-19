@@ -37,7 +37,7 @@ from __future__ import annotations
 import logging
 import time
 import warnings
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -55,6 +55,12 @@ from app.services.multiomics_common import (
 logger = logging.getLogger(__name__)
 
 ENGINE = "MLPRegressor (scikit-learn), MiMeNet-style"
+
+#: sklearn's early stopping holds out 10 % of the training fold for the
+#: stopping rule; below this many training samples that is too few to learn
+#: anything from (sklearn itself refuses below 11), so the network runs a
+#: fixed number of iterations instead
+_EARLY_STOPPING_MIN_TRAIN = 30
 FIDELITY_NOTE = (
     "Feed-forward neural network (scikit-learn MLPRegressor, one multi-output network per training "
     "fold) under the same strictly out-of-fold repeated-CV protocol as the MelonnPan-style screen; "
@@ -169,6 +175,8 @@ def run_mimenet(
     from sklearn.pipeline import Pipeline
     from sklearn.preprocessing import StandardScaler
 
+    es_flags: List[bool] = []
+
     def fit_predict_all(Xtr, Ytr, Xte):
         # in-fold mean imputation: train-fold statistics, test rows filled with
         # them; the held-out TARGETS stay unimputed (scoring drops unmeasured)
@@ -194,10 +202,18 @@ def run_mimenet(
         # targets are standardised on the training fold only (adam converges
         # poorly on raw intensities); predictions are back-transformed
         ysc = StandardScaler().fit(Ytr)
+        # early stopping carves a validation set out of the training fold (10 %):
+        # with few training samples that is one or two samples (and below 11
+        # sklearn refuses), so the stopping point would be noise -- such folds
+        # run a fixed number of iterations instead, and the result says so
+        early_stopping = Xtr.shape[0] >= _EARLY_STOPPING_MIN_TRAIN
+        es_flags.append(bool(early_stopping))
         pipe = Pipeline([
             ("scale", StandardScaler()),
             ("mlp", MLPRegressor(hidden_layer_sizes=hidden, alpha=alpha,
-                                 early_stopping=True, max_iter=500, n_iter_no_change=25,
+                                 early_stopping=early_stopping,
+                                 max_iter=500 if early_stopping else 300,
+                                 n_iter_no_change=25 if early_stopping else 10,
                                  random_state=random_state)),
         ])
         with warnings.catch_warnings():
@@ -222,9 +238,16 @@ def run_mimenet(
         "targets_capped": bool(capped),
         "n_microbes_before_cap": n_microbes_before,
         "n_microbes_dropped_by_cap": n_microbes_dropped,
+        "early_stopping_folds": f"{sum(es_flags)}/{len(es_flags)}",
         "runtime_seconds": round(float(runtime_seconds), 1),
     })
     n_pred = stats["n_predictable"]
+    es_text = (
+        "early stopping on a 10 % validation split of each training fold" if all(es_flags) else
+        f"no early stopping: every training fold has fewer than {_EARLY_STOPPING_MIN_TRAIN} samples, so "
+        "the network ran a fixed 300 iterations" if not any(es_flags) else
+        f"early stopping only in the {sum(es_flags)} of {len(es_flags)} folds with at least "
+        f"{_EARLY_STOPPING_MIN_TRAIN} training samples (fixed 300 iterations in the others)")
 
     bar = screen_bar_figure(table, min_r, ENGINE)
     best = table.iloc[0] if len(table) else None
@@ -245,9 +268,9 @@ def run_mimenet(
         f"MiMeNet-style screen: a small neural network predicts {stats['n_targets']} metabolites "
         f"jointly from {X.shape[1]} microbe features in {al['n_samples']} samples; every score is "
         f"held-out (repeated {screen['n_splits']}-fold CV x {screen['n_repeats']} = {screen['n_folds']} "
-        "folds), so it measures generalisation, not resubstitution. Imputation, standardisation, "
-        "pre-selection and the network's early-stopping validation split all ran inside the training "
-        "fold, and held-out scores use the measured metabolite values only.",
+        "folds), so it measures generalisation, not resubstitution. Imputation, standardisation and "
+        "pre-selection ran inside the training fold, and held-out scores use the measured metabolite "
+        "values only.",
         f"{n_pred} of {stats['n_targets']} metabolites ({stats['fraction_predictable']:.0%}, Wilson 95% CI "
         f"{lo:.0%}-{hi:.0%}) are predictable at held-out r >= {min_r} with p < 0.05. Compare with the "
         "MelonnPan-style elastic-net screen: the network can beat it when microbe-metabolite relations "
@@ -255,8 +278,8 @@ def run_mimenet(
         "Predicted values are not measurements: use them to nominate well-predicted metabolites, not "
         "to replace assaying them. Neural nets overfit small cohorts easily -- which is exactly what "
         "the out-of-fold protocol exposes rather than hides.",
-        f"Engine: {ENGINE} -- one multi-output network (hidden widths {list(hidden)}, L2 alpha {alpha}, "
-        "early stopping) per training fold; features and targets are standardised inside each training "
+        f"Engine: {ENGINE} -- one multi-output network (hidden widths {list(hidden)}, L2 alpha {alpha}; "
+        f"{es_text}) per training fold; features and targets are standardised inside each training "
         f"fold, predictions back-transformed{sel_note}. The {stats['n_folds']} network fits took "
         f"{stats['runtime_seconds']:.0f} s wall time on this machine.",
     ]

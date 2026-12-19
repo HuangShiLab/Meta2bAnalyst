@@ -738,6 +738,11 @@ def cluster_stability(
     clustering is recomputed, and every base cluster's Jaccard agreement with
     its best match is recorded.  A cluster that is chance will not re-form
     and scores near 0; one that is real scores near 1.
+
+    A resample of a small data set can hold fewer distinct samples than
+    clusters (12 samples drawn with replacement give 6-9 distinct ones); such
+    a resample cannot be clustered and is skipped -- the count is reported as
+    ``n_resamples_skipped`` per k, and the stability is the mean over the rest.
     """
     rng = np.random.default_rng(seed)
     all_idx = np.arange(n_samples)
@@ -748,10 +753,14 @@ def cluster_stability(
         sizes = {int(c): int((base == c).sum()) for c in np.unique(base)}
         jacc = {int(c): [] for c in sizes}
         ari = []
+        n_skipped = 0
         for _ in range(n_bootstrap):
             # resample WITH replacement: a sample drawn twice counts twice, in
             # both the base labels and the bootstrap labels
             boot = rng.choice(all_idx, size=n_samples, replace=True)
+            if len(np.unique(boot)) <= k:
+                n_skipped += 1
+                continue
             lab = np.asarray(cluster_fn(boot, k))
             for c in sizes:
                 in_base = base[boot] == c
@@ -774,6 +783,8 @@ def cluster_stability(
             "jaccard_mean": float(np.mean(list(per_cluster.values()))) if per_cluster else 0.0,
             "jaccard_min": float(np.min(list(per_cluster.values()))) if per_cluster else 0.0,
             "ari_mean": float(np.nanmean(ari)) if ari else 0.0,
+            "n_resamples_used": int(len(ari)),
+            "n_resamples_skipped": int(n_skipped),
         }
     return out
 

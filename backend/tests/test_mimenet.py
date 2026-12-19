@@ -32,6 +32,21 @@ def _planted(n=110, n_noise_microbes=6, n_noise_metabolites=3, seed=9):
 
 
 class TestMimenet:
+    def test_small_training_folds_run_without_early_stopping_and_say_so(self):
+        """24 samples leave about 16 per training fold: sklearn's early-stopping
+        split is one or two samples there (and refused outright below 11), which
+        used to end the screen with a bare sklearn error.  Such folds now run a
+        fixed number of iterations and the result says so; large folds keep the
+        early stopping."""
+        X, Y = _planted(n=24, seed=3)
+        out = run_mimenet(X, Y, n_splits=3, n_repeats=1)
+        assert out["statistics"]["early_stopping_folds"] == f"0/{out['statistics']['n_folds']}"
+        assert "no early stopping" in " ".join(out["report_text"])
+        assert len(out["prediction_table"]) == Y.shape[0]
+        big = run_mimenet(*_planted(), n_splits=5, n_repeats=1)
+        assert big["statistics"]["early_stopping_folds"] == f"{big['statistics']['n_folds']}/{big['statistics']['n_folds']}"
+        assert "early stopping on a 10 % validation split" in " ".join(big["report_text"])
+
     def test_product_metabolite_is_predictable(self):
         X, Y = _planted()
         out = run_mimenet(X, Y)

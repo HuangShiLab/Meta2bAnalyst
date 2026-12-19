@@ -263,6 +263,10 @@ def _run_paired_wilcoxon(
     }
 
 
+from app.services.r_analysis import with_r_lock
+
+
+@with_r_lock
 def _run_paired_aldex2_r(
     df: pd.DataFrame,
     metadata_df: pd.DataFrame,

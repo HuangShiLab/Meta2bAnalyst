@@ -20,7 +20,7 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import pdist, squareform
 
 from app.services.analysis_engine import AnalysisEngine
-from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get,
+from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get, with_r_lock,
                                      r_py)
 
 logger = logging.getLogger(__name__)
@@ -76,6 +76,7 @@ def _distance_matrix(
     return pd.DataFrame(dist, index=df.columns, columns=df.columns)
 
 
+@with_r_lock
 def _run_permanova_r(
     dist_matrix: pd.DataFrame,
     metadata_df: pd.DataFrame,

@@ -1,7 +1,6 @@
 """Full executor smoke matrix: run EVERY registered agent module once on a
 shared synthetic dataset. Classifies each outcome as complete / honest
 (data-precondition rejection) / error. Dev/QA tool, kept for repeatability."""
-import concurrent.futures
 import json
 import time
 import traceback
@@ -99,11 +98,22 @@ OVERRIDES = {
     "power_analysis": {"effect_size": 0.8, "alpha": 0.05, "power": 0.8},
     "spatial_gradient": {"site_column": "Site"},
     "batch_correction": {"batch_column": "batch"},
+    # eight-step protocol modules (2026-12 round); the rest run on BASE params
+    "omics_qc": {"n_permutations": 99},
+    "layer_association": {"n_permutations": 99, "n_repeats": 2},
+    "partial_mantel": {"n_permutations": 99},
+    "halla": {"n_permutations": 50},
+    "spls": {"n_components": 2},
+    "integration_strategy": {"n_repeats": 2},
+    # knowledge_linked_association needs a user link table: an honest
+    # data-precondition rejection is the expected outcome here
+    "knowledge_linked_association": {},
 }
 # modules known to be slow (embedded R / heavy iterative fitting)
 SLOW = {"ancom_bc", "aldex2", "maaslin3", "songbird", "diablo", "mofa",
         "o2pls", "rgcca", "spiec_easi", "unifrac", "mmvec", "pathway_kegg",
-        "functional_prediction", "wgcna", "random_forest", "network_sparcc"}
+        "functional_prediction", "wgcna", "random_forest", "network_sparcc",
+        "spls", "melonnpan", "snf", "icluster", "integration_strategy"}
 
 
 def _extract_engine(payload):
@@ -149,8 +159,16 @@ def run_module(name):
                     error = str((ev.payload or {}).get("reason", ""))[:220]
     except Exception as e:  # noqa: BLE001
         status, error = "exception", f"{type(e).__name__}: {str(e)[:180]}"
+    if status == "complete":
+        # the event payload carries a summary only; the result itself holds the
+        # engine disclosure (top level, under provenance, or in statistics)
+        res = executor.state.get("s1")
+        if isinstance(res, dict):
+            stats = res.get("statistics") if isinstance(res.get("statistics"), dict) else {}
+            prov = res.get("provenance") if isinstance(res.get("provenance"), dict) else {}
+            engine = res.get("engine") or prov.get("engine") or stats.get("engine") or engine
     return {"module": name, "status": status, "elapsed": round(time.time() - t0, 1),
-            "error": error, "engine": engine}
+            "error": error, "engine": str(engine) if engine else None}
 
 
 def _drive(executor, plan):
@@ -190,41 +208,27 @@ def main():
                 print(f"{r['module']:<26} {r['status']:<10} {r['elapsed']:>6}s  {r['error'][:130]}")
         return
 
-    # rpy2's embedded R is NOT thread-safe (observed: R_Reprotect fatal
-    # error + JIT init crash when two R-backed modules run concurrently).
-    # R-backed modules run strictly serially; pure-Python ones parallel.
-    import threading
-    r_lock = threading.Lock()
-    r_modules = {n for n, s in MODULE_REGISTRY.items()
-                 if s.category in {"marker", "integration"}
-                 and n in SLOW}
-    py_modules = [n for n in MODULE_REGISTRY if n not in r_modules]
+    # rpy2's embedded R is NOT thread-safe.  Running the matrix with a thread
+    # pool crashed the interpreter (R_Reprotect fatal error, "unable to
+    # initialize the JIT") because several services entered R without the
+    # shared lock; every in-process R entry point now takes
+    # r_analysis.R_LOCK (with_r_lock; tests/test_r_lock.py).  The matrix still
+    # runs every module serially in the main thread: one module's failure must
+    # not be able to take the others down, and the R-backed engines that live
+    # in child processes (WGCNA, mixOmics) do not share this R session at all.
+    import os
     names = list(MODULE_REGISTRY)
     t0 = time.time()
     out = []
-
-    def run_guarded(name):
-        if name in r_modules:
-            with r_lock:
-                return run_module(name)
-        return run_module(name)
-
-    def parallel_run(mods):
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            futs = {pool.submit(run_guarded, n): n for n in mods}
-            for fut in concurrent.futures.as_completed(futs):
-                try:
-                    out.append(fut.result(timeout=300))
-                except Exception as e:  # noqa: BLE001
-                    out.append({"module": futs[fut], "status": "timeout_or_pool_error",
-                                "elapsed": 300, "error": f"{type(e).__name__}: {str(e)[:120]}"})
-
-    parallel_run(py_modules)
-    print(f"...python batch done ({len(py_modules)})", flush=True)
-    parallel_run(sorted(r_modules))
-    print(f"...r batch done ({len(r_modules)})", flush=True)
+    for i, n in enumerate(sorted(names)):
+        try:
+            out.append(run_module(n))
+        except Exception as e:  # noqa: BLE001
+            out.append({"module": n, "status": "exception", "elapsed": 0,
+                        "error": f"{type(e).__name__}: {str(e)[:180]}"})
+        print(f"...{i + 1}/{len(names)} {n}: {out[-1]['status']} ({out[-1]['elapsed']}s)", flush=True)
     out.sort(key=lambda d: d["module"])
-    json.dump(out, open("/tmp/module_smoke.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(out, open(os.environ.get("MATRIX_OUT", "/tmp/module_smoke.json"), "w"), indent=1, ensure_ascii=False)
     by = {}
     for r in out:
         by[r["status"]] = by.get(r["status"], 0) + 1

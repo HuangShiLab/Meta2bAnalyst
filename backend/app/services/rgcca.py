@@ -20,7 +20,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from sklearn.preprocessing import StandardScaler
 
-from app.services.r_analysis import (ensure_rpy2_thread_context,
+from app.services.r_analysis import (ensure_rpy2_thread_context, with_r_lock,
                                      r_list_get, r_py)
 
 logger = logging.getLogger(__name__)
@@ -98,6 +98,7 @@ def run_rgcca(
 # ─────────────────────────────── R implementation
 
 
+@with_r_lock
 def _run_rgcca_r(
     blocks: dict,
     design_matrix: Optional[List[List[float]]],
