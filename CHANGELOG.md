@@ -4,6 +4,63 @@
 
 ## [Unreleased]
 
+### 论文复现：LLM 限流时的已保存计划与可操作的报错（2026-12-21）
+
+**起因**：在 Agent 页上传 Zhang 等 2026（*Microbiome*，doi:10.1186/s40168-026-02405-w）的 PDF，等了约 100 秒后得到
+“LLM analysis failed: LLM rate-limited (HTTP 429) after 3 backoff retries”。后端日志显示 BigModel glm-4.7 对这次调用的
+4 次尝试（10 / 30 / 60 秒退避）全部返回 429；本地当日配额是 0/20，没有用；客户端不记录服务商的返回体，
+所以原因（每分钟限额、并发上限还是余额）无从得知。
+
+**LLM 客户端**（`services/llm_client.py`）
+
+- 退避耗尽后抛出类型化的 `LLMRateLimited`（`RuntimeError` 子类，既有的 `except` 全部兼容），带 HTTP 状态、
+  服务商返回体里的错误码与文字（`error.code` / `error.message`；API key 一律替换为 `[redacted]`，截断 240 字符）、
+  `Retry-After`、重试次数与累计等待秒数
+- 退避序列可配置：`LLM_RETRY_WAITS`（默认 `10,30,60`），每次等待带 ±20% 抖动；服务商的 `Retry-After` 优先，
+  单次等待上限 120 秒
+- 被拒绝的调用不计入当日配额：429 / 5xx 退避耗尽、其他 4xx、超时都退还 `_consume_daily_quota` 预留的那一次
+  （此前二十次被限流的尝试会把用户锁到第二天）
+- 冷却期：退避耗尽后，本进程在 `LLM_RATE_LIMIT_COOLDOWN` 秒内（默认 60，0 关闭；服务商给了更长的 `Retry-After`
+  时取其长，上限 900）不再发请求，直接抛出同一个错误——用户重试、或 Agent 的规划 / 解读路径再调用时不必再等一轮
+- HTTP 200 里的错误体（部分网关这样做）、非 JSON 响应、没有 `choices` 的响应：此前分别以 KeyError /
+  JSONDecodeError / IndexError 的形式出现在 502 或 422 里，现在是带说明的 `LLMError`；200 里的 429 同样进入重试
+- content 为分段数组（OpenAI content parts）时拼接为字符串
+
+**已知论文的已保存计划**（`services/known_papers.py`，`knowledge/paper_plans/`）
+
+- 五篇论文各一条记录（Huang 2021 mBio、Lloyd-Price 2019 Nature、Zhou 2019 Nature、Shibl 2025 bioRxiv、
+  Zhang 2026 Microbiome）：DOI / PMID / PMCID 经 Crossref 与 Europe PMC 核实（2026-12-21）；步骤与
+  `tests/fixtures/paper_plans/` 的回归夹具逐字一致；来源（哪天、哪个模型、如何生成）写在 `provenance` 里
+- `plan_from_text`：LLM 不可用（未配置、限流或出错、无内容、当日配额用尽、输出不可用）时，若上传的文本对得上某篇
+  已保存的论文，返回该计划，并在 `plan_provenance="saved_plan"`、`saved_plan`（DOI、保存日期、如何生成、为何回退、
+  匹配方式）与 `plan.notes` 里说明；它仍然只是待确认的提案。LLM 正常时始终用新读的结果——已保存的计划比注册表旧，
+  后来新增的模块不在里面
+- 匹配只认论文自己的标识：标题（文本开头 2500 字符，只比字母和数字）、DOI / PMID / PMCID（首页 8000 字符内）；
+  另一篇论文在参考文献里引用了已保存的论文，不会被误认
+- 前端：回退时计划卡片开头写明“Saved plan — LLM 本次无法读这篇论文，这是平台为该论文保存的计划（保存日期、
+  匹配方式），不是对上传文件的新读”
+
+**接口**（`POST /api/v1/agent/plan-from-paper`）
+
+- 服务商拒绝且没有已保存计划：`503` + `Retry-After`；说明里有服务商原话、建议等待的秒数、改用自然语言描述
+  （规划会回退到规则 planner）、哪些论文有已保存计划、持续发生时需要 key 的所有者检查余额 / 配额 / 并发
+- 当日 LLM 配额用尽：`429`（此前是误导性的 422 “LLM returned no content”）；未配置：`422`，并列出仍可用的已保存论文
+- 成功响应新增 `plan_provenance`（`llm` / `saved_plan`）与 `saved_plan`
+
+**测试**
+
+- 新增 `test_known_papers.py`（39）：五条记录与回归夹具的步骤逐字一致且每一步都通过校验；按标题 / DOI / PMID / PMCID 匹配，
+  引用了已保存论文的另一篇论文不被误认；LLM 未配置、限流、超时、无内容、乱码、非对象 JSON、无有效步骤七种失败下，已知论文
+  都拿到已保存的计划，未知论文保持原有报错；当日配额用尽的说明与类型；接口层的 200（带来源说明）、503 + `Retry-After`、
+  429、422、502
+- `test_llm_client_retry.py` 6 → 28：退避序列与环境变量、抖动范围、`Retry-After` 上限、类型化错误与服务商原文、密钥永不出现在
+  错误文本里、冷却期的开启 / 到期 / 延长 / 关闭、被拒绝的调用退还配额、HTTP 200 错误体 / 非 JSON / 无 `choices` / 分段 content
+- 全量 1490 通过、1 跳过（在后端镜像内、装上真实 mofapy2 运行）
+- 前端新增 `e2e/paper_saved_plan.spec.ts`（2）：拦截 plan-from-paper 的响应（不调用 LLM），在真实浏览器里确认
+  “已保存计划”卡片写明来源且仍是待确认的提案、503 的说明完整显示；对开发栈运行 2/2 通过
+- 用触发这次修复的那份 PDF（`s40168-026-02405-w.pdf`，2.9 MB）在后端容器内实测：抽取 24,029 字符、按标题匹配、
+  返回 9 步已保存计划，全程没有网络调用
+
 ### 多组学整合模块与八步分析协议（2026-12-19）
 
 依据 Muller, Bamberger & Borenstein, *Nat Microbiol* 2026;11:1153–1167 的方法评估，

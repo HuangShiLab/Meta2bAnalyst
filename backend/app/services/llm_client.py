@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import time
 import os
 from contextvars import ContextVar
@@ -195,6 +196,181 @@ def quota_status() -> Dict[str, Any]:
     _load_today_counter(key)
     used = _DAILY_COUNTERS.get(key, 0)
     return {"limit": limit, "used": used, "remaining": max(limit - used, 0)}
+
+
+def _refund_daily_quota() -> None:
+    """Give back the call ``_consume_daily_quota`` reserved when the request
+    never reached the model (refused with 429, transport error): a refused
+    attempt is not usage, and twenty of them must not lock the user out."""
+    if daily_quota_limit() <= 0:
+        return
+    key = _today_user_key()
+    _DAILY_COUNTERS[key] = max(0, _DAILY_COUNTERS.get(key, 0) - 1)
+
+
+# ───────────────────────────────────────────────────────────────
+# Failure reporting
+# ───────────────────────────────────────────────────────────────
+
+class LLMError(RuntimeError):
+    """An LLM call failed in a way the caller may need to tell the user about.
+
+    A plain ``RuntimeError`` subclass, so every existing ``except Exception``
+    fallback keeps working.  ``detail`` is the provider's own error text
+    (truncated, never the key), ``status`` the HTTP status, ``retry_after``
+    the wait the provider asked for in seconds when it sent one, and
+    ``attempts`` / ``waited`` how often and how long the client retried.
+    """
+
+    def __init__(self, message: str, *, status: Optional[int] = None,
+                 detail: Optional[str] = None, retry_after: Optional[float] = None,
+                 attempts: int = 0, waited: float = 0.0):
+        super().__init__(message)
+        self.status = status
+        self.detail = detail
+        self.retry_after = retry_after
+        self.attempts = int(attempts)
+        self.waited = float(waited)
+
+
+class LLMRateLimited(LLMError):
+    """HTTP 429 (or a 5xx) for the whole backoff schedule, or the cooldown
+    that follows one."""
+
+
+#: longest single wait; a provider asking for more than this is told to the
+#: user instead of keeping the request open
+_RETRY_WAIT_CAP = 120.0
+_DEFAULT_RETRY_WAITS = (10.0, 30.0, 60.0)
+
+#: monotonic time until which chat() refuses without a network call
+_RATE_LIMITED_UNTIL = 0.0
+_LAST_REFUSAL: Dict[str, Any] = {"status": None, "detail": None, "attempts": 0}
+_COOLDOWN_CAP = 900.0
+
+
+def rate_limit_cooldown() -> float:
+    """``LLM_RATE_LIMIT_COOLDOWN``: seconds to stop asking a provider that
+    refused every retry (default 60; 0 disables)."""
+    try:
+        return max(0.0, float(os.getenv("LLM_RATE_LIMIT_COOLDOWN", "60")))
+    except ValueError:
+        return 60.0
+
+
+def rate_limit_status() -> Dict[str, Any]:
+    """Is this process currently refusing LLM calls because the provider
+    did, and for how long.  Read by routes that tell the user how to proceed."""
+    left = _RATE_LIMITED_UNTIL - time.monotonic()
+    return {"rate_limited": left > 0, "retry_in": round(left, 1) if left > 0 else 0.0,
+            **_LAST_REFUSAL}
+
+
+def _start_cooldown(retry_after: Optional[float]) -> None:
+    """After an exhausted backoff the provider is still refusing; a longer
+    ``Retry-After`` from it wins over the configured cooldown."""
+    global _RATE_LIMITED_UNTIL
+    seconds = min(max(rate_limit_cooldown(), retry_after or 0.0), _COOLDOWN_CAP)
+    _RATE_LIMITED_UNTIL = time.monotonic() + seconds
+
+
+def retry_waits() -> List[float]:
+    """Seconds to wait between retries of an HTTP 429 / 5xx.
+
+    ``LLM_RETRY_WAITS`` (comma-separated; default ``10,30,60``).  A shared key
+    on a provider with a per-minute limit can be given a longer schedule,
+    e.g. ``15,45,90,120``.  ``Retry-After`` from the provider always wins over
+    the schedule; without it each wait carries +/-20 % jitter so concurrent
+    callers do not retry in lockstep.
+    """
+    raw = os.getenv("LLM_RETRY_WAITS", "")
+    if not raw.strip():
+        return list(_DEFAULT_RETRY_WAITS)
+    try:
+        waits = [max(0.0, float(v)) for v in raw.replace(";", ",").split(",") if v.strip()]
+    except ValueError:
+        logger.warning("LLM_RETRY_WAITS %r is not a list of seconds; using %s",
+                       raw, list(_DEFAULT_RETRY_WAITS))
+        return list(_DEFAULT_RETRY_WAITS)
+    return waits or list(_DEFAULT_RETRY_WAITS)
+
+
+def http_error_detail(exc: BaseException, secret: str = "") -> str:
+    """The provider's own error text from an ``HTTPError`` body, key-free and
+    short.  Rate limits have very different causes (requests per minute,
+    tokens per minute, concurrency, an exhausted balance or quota) and only
+    the body says which; OpenAI-compatible endpoints put it in
+    ``error.code`` / ``error.message``, some in ``message`` / ``msg``.
+    """
+    try:
+        raw = exc.read() if hasattr(exc, "read") else b""
+    except Exception:  # noqa: BLE001 - the body is optional
+        raw = b""
+    if not raw:
+        return ""
+    text = raw.decode("utf-8", "replace")
+    detail = ""
+    try:
+        body = json.loads(text)
+        if isinstance(body, dict):
+            err = body.get("error")
+            if isinstance(err, dict):
+                code, msg = err.get("code"), err.get("message")
+            elif isinstance(err, str) and err:
+                code, msg = body.get("code"), err
+            else:
+                code, msg = body.get("code"), body.get("message") or body.get("msg") or body.get("error_msg")
+            detail = " ".join(str(x) for x in (code, msg) if x not in (None, ""))
+    except Exception:  # noqa: BLE001 - not JSON: fall back to the raw text
+        detail = ""
+    if not detail:
+        detail = " ".join(text.split())
+    if secret:
+        detail = detail.replace(secret, "[redacted]")
+    return detail[:240]
+
+
+def _provider_error_detail(info: Any, secret: str = "") -> tuple:
+    """``(http_status, text)`` of a provider error object sent inside an HTTP
+    200 body.  ``http_status`` is None when the provider's code is not an
+    HTTP status (BigModel uses "1302", "1113", ...)."""
+    if not isinstance(info, dict):
+        return None, str(info)[:240]
+    code, msg = info.get("code"), info.get("message") or info.get("msg") or info.get("error_msg")
+    status = int(code) if str(code).isdigit() and 100 <= int(code) < 600 else None
+    detail = " ".join(str(x) for x in (code, msg) if x not in (None, "", status))
+    if secret:
+        detail = detail.replace(secret, "[redacted]")
+    return status, detail[:240]
+
+
+def _parse_response(body: str, url: str, secret: str = "") -> Dict[str, Any]:
+    """Decode a chat-completion body into a dict with ``choices``.
+
+    A gateway that answers 200 with an error object (instead of a 4xx) is
+    turned into the HTTPError the retry logic already handles, so a rate
+    limit is retried and a quota error is reported with the provider's text.
+    Anything else unusable raises ``LLMError`` instead of a JSONDecodeError
+    or KeyError from deep inside the caller.
+    """
+    import io
+    import urllib.error
+
+    try:
+        response = json.loads(body)
+    except json.JSONDecodeError:
+        raise LLMError(f"LLM provider returned a non-JSON response "
+                       f"({' '.join(body[:120].split())!r})") from None
+    if isinstance(response, dict) and response.get("error") and not response.get("choices"):
+        status, detail = _provider_error_detail(response["error"], secret)
+        if status is not None:
+            raise urllib.error.HTTPError(
+                url, status, "provider error inside an HTTP 200 body", None,
+                io.BytesIO(json.dumps({"error": {"message": detail}}).encode()))
+        raise LLMError(f"LLM provider error: {detail}", detail=detail or None)
+    if not isinstance(response, dict) or not response.get("choices"):
+        raise LLMError("LLM returned no choices")
+    return response
 
 
 def clip_prompt_text(text: str, max_chars: int = _PROMPT_MAX_CHARS) -> tuple:
@@ -396,11 +572,26 @@ class KimiLLMClient:
         import urllib.error
         import urllib.request
 
+        # The provider refused every retry a moment ago in this process: do
+        # not spend another backoff schedule (nor quota) discovering it again.
+        left = _RATE_LIMITED_UNTIL - time.monotonic()
+        if left > 0:
+            raise LLMRateLimited(
+                f"LLM provider still refusing requests ({left:.0f} s of cooldown left"
+                + (f"; last error: {_LAST_REFUSAL['detail']}" if _LAST_REFUSAL.get("detail") else "")
+                + ")",
+                status=_LAST_REFUSAL.get("status"), detail=_LAST_REFUSAL.get("detail"),
+                retry_after=left)
+
         _t0 = time.time()
         budget = max_tokens
-        rate_limit_wait = [10, 30, 60]  # bounded backoff for HTTP 429/5xx
+        waits = retry_waits()  # bounded backoff for HTTP 429/5xx
         rl_attempt = 0       # rate-limit retries (independent budget)
         budget_attempt = 0   # finish_reason=length budget escalations
+        waited = 0.0         # seconds spent backing off so far
+        last_retry_after: Optional[float] = None
+        last_detail = ""     # the provider's own words, from the last body that had any
+        url = f"{self.base_url}/chat/completions"
         while True:
             payload = {
                 "model": self.model,
@@ -418,7 +609,7 @@ class KimiLLMClient:
             if self.extra_body:
                 payload.update(self.extra_body)
             req = urllib.request.Request(
-                f"{self.base_url}/chat/completions",
+                url,
                 data=json.dumps(payload).encode(),
                 headers={
                     "Content-Type": "application/json",
@@ -428,36 +619,66 @@ class KimiLLMClient:
             )
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
-                    response = json.loads(r.read().decode())
+                    response = _parse_response(r.read().decode("utf-8", "replace"),
+                                               url, self.api_key or "")
             except urllib.error.HTTPError as e:
                 # Rate limits and transient server errors: honour Retry-After
-                # when present, otherwise bounded exponential backoff. Any
-                # other HTTP error (4xx auth/quota) is raised unchanged.
+                # when present, otherwise the (jittered) schedule. Any other
+                # HTTP error (4xx auth/quota) is raised unchanged. The
+                # provider's own error text is kept: "429" covers a per-minute
+                # limit, a concurrency cap and an exhausted balance alike.
+                detail = http_error_detail(e, self.api_key or "")
+                if detail:
+                    last_detail = detail   # keep what the provider said when a later body is empty
+                else:
+                    detail = last_detail
                 if e.code == 429 or 500 <= e.code < 600:
-                    if rl_attempt < len(rate_limit_wait):
+                    if rl_attempt < len(waits):
                         retry_after = e.headers.get("Retry-After") if e.headers else None
                         try:
-                            wait = float(retry_after) if retry_after else rate_limit_wait[rl_attempt]
+                            wait = float(retry_after) if retry_after else 0.0
                         except (TypeError, ValueError):
-                            wait = rate_limit_wait[rl_attempt]
-                        wait = min(wait, 120)
+                            wait = 0.0
+                        last_retry_after = wait if wait > 0 else None
+                        if wait <= 0:
+                            wait = waits[rl_attempt] * (1.0 + random.uniform(-0.2, 0.2))
+                        wait = min(wait, _RETRY_WAIT_CAP)
                         rl_attempt += 1
+                        waited += wait
                         logger.warning(
-                            f"LLM HTTP {e.code}; backing off {wait:.0f}s "
-                            f"(attempt {rl_attempt}/{len(rate_limit_wait)})"
+                            "LLM HTTP %s (%s %s); backing off %.0fs "
+                            "(attempt %d/%d)%s", e.code, self.provider, self.model, wait,
+                            rl_attempt, len(waits), f" -- provider said: {detail}" if detail else ""
                         )
                         time.sleep(wait)
                         continue
-                    raise RuntimeError(
-                        f"LLM rate-limited (HTTP {e.code}) after "
-                        f"{rl_attempt} backoff retries"
-                    ) from e
+                    _refund_daily_quota()
+                    _start_cooldown(last_retry_after)
+                    _LAST_REFUSAL.update(status=e.code, detail=detail or None,
+                                         attempts=rl_attempt)
+                    what = "rate-limited" if e.code == 429 else "service error"
+                    raise LLMRateLimited(
+                        f"LLM {what} (HTTP {e.code}) after {rl_attempt} backoff retries"
+                        f" ({waited:.0f} s)" + (f": {detail}" if detail else ""),
+                        status=e.code, detail=detail or None, retry_after=last_retry_after,
+                        attempts=rl_attempt, waited=waited) from e
+                _refund_daily_quota()
+                raise
+            except Exception:
+                # timeout, connection reset, or an unusable 200 body: the call
+                # produced nothing, so it is not usage
+                _refund_daily_quota()
                 raise
             if isinstance(response.get("usage"), dict):
                 _log_llm_usage(self.provider, self.model, response["usage"],
                                time.time() - _t0, tag=tag)
             choice = response["choices"][0]
-            content = choice["message"].get("content") or ""
+            message = choice.get("message") if isinstance(choice, dict) else None
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                # OpenAI-style content parts
+                content = "".join(str(p.get("text", "")) for p in content if isinstance(p, dict))
+            content = content if isinstance(content, str) else str(content or "")
             if content:
                 return content
             if choice.get("finish_reason") == "length" and budget < 32768 \

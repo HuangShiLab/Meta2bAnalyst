@@ -61,6 +61,22 @@ def _disable_llm_quota_for_tests():
     lc._DAILY_LOADED.clear()
 
 
+@pytest.fixture(autouse=True)
+def _reset_llm_backoff_state(monkeypatch):
+    """The cooldown after an exhausted rate-limit backoff is process state: a
+    test that exhausts it must not make the next one skip the network call
+    (or its sleeps). The backoff schedule itself stays at its default."""
+    from app.services import llm_client as lc
+
+    monkeypatch.delenv("LLM_RETRY_WAITS", raising=False)
+    monkeypatch.delenv("LLM_RATE_LIMIT_COOLDOWN", raising=False)
+    lc._RATE_LIMITED_UNTIL = 0.0
+    lc._LAST_REFUSAL.update(status=None, detail=None, attempts=0)
+    yield
+    lc._RATE_LIMITED_UNTIL = 0.0
+    lc._LAST_REFUSAL.update(status=None, detail=None, attempts=0)
+
+
 
 @pytest.fixture(scope="session")
 def test_engine():

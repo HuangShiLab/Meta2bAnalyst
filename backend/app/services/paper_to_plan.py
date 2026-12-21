@@ -26,6 +26,19 @@ from app.agent.planner import AnalysisPlanner, ExecutionPlan, _estimate_time
 
 logger = logging.getLogger(__name__)
 
+
+class PaperPlanError(ValueError):
+    """No plan could be proposed and no saved plan exists for the paper.
+
+    ``kind`` says why, so the caller can pick the status: ``too_short`` and
+    ``unconfigured`` are the request's / deployment's fault (422), ``quota``
+    is the platform's daily LLM quota (429), ``unusable`` anything the LLM
+    returned.  A ValueError, as before."""
+
+    def __init__(self, message: str, kind: str = "unusable"):
+        super().__init__(message)
+        self.kind = kind
+
 MAX_TEXT_CHARS = 24000  # methods + abstract comfortably fit; keeps LLM fast
 _FULL_TEXT_CAP = 800_000  # bound pypdf work on book-length PDFs
 
@@ -174,27 +187,68 @@ def _render_module_list() -> str:
     return "\n".join(lines)
 
 
+def _no_content_message() -> tuple:
+    """``(why, kind)`` for ``chat`` returning None: the platform's own daily
+    quota, or an empty answer.  The two call for different things (wait for
+    tomorrow / submit again), so the user is told which."""
+    from app.services.llm_client import quota_status
+
+    q = quota_status()
+    if q.get("limit") is not None and q.get("remaining") == 0:
+        return (f"the platform's daily LLM quota is used up ({q['used']}/{q['limit']} calls "
+                f"today); it resets at midnight", "quota")
+    return "the LLM returned no content", "unusable"
+
+
+def _saved_or_raise(known: Optional[Dict[str, Any]], message: str,
+                    kind: str = "unusable", error: Optional[BaseException] = None) -> Dict[str, Any]:
+    """The LLM could not read this paper.  When the platform keeps a plan for
+    it, serve that (marked as a saved plan); otherwise raise what the caller
+    always got."""
+    if known:
+        from app.services.known_papers import saved_plan_result
+
+        return saved_plan_result(known, message,
+                                 llm_error=str(error) if error is not None else None)
+    if error is not None:
+        raise error
+    raise PaperPlanError(message, kind=kind)
+
+
 def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str, Any]:
     """Build a proposed plan from paper text. Returns a dict with the plan,
-    explanation inputs, and provenance. Raises ValueError when the LLM is
-    unavailable or returns nothing usable (caller turns that into a 422)."""
+    explanation inputs, and provenance (``plan_provenance``: ``"llm"`` for a
+    fresh reading, ``"saved_plan"`` when the LLM was unavailable and the
+    platform kept a plan for this paper).  Raises PaperPlanError (a
+    ValueError) when nothing usable can be proposed, and the client's
+    LLMError for provider failures on a paper without a saved plan."""
+    from app.services.known_papers import match_known_paper
     from app.services.llm_client import get_llm_client
-
-    client = get_llm_client()
-    if not client.available:
-        raise ValueError("LLM is not configured (no API key); paper-to-plan requires it")
 
     text = (paper_text or "").strip()
     if len(text) < 200:
-        raise ValueError("paper text too short (<200 chars) to identify an analysis workflow")
+        raise PaperPlanError("paper text too short (<200 chars) to identify an analysis workflow",
+                             kind="too_short")
     if len(text) > max_chars:
         text = text[:max_chars]
+    # only consulted when the fresh reading fails: a saved plan is older than
+    # the registry and must never shadow a reading of the uploaded file
+    known = match_known_paper(text)
 
-    content = client.chat(_SYSTEM_PROMPT.format(modules=_render_module_list()),
-                          text, max_tokens=8192, timeout=280,
-                          tag="plan_from_paper")
+    client = get_llm_client()
+    if not client.available:
+        return _saved_or_raise(known, "LLM is not configured on this deployment (no API key); "
+                                      "paper-to-plan requires it", kind="unconfigured")
+
+    try:
+        content = client.chat(_SYSTEM_PROMPT.format(modules=_render_module_list()),
+                              text, max_tokens=8192, timeout=280,
+                              tag="plan_from_paper")
+    except Exception as e:  # LLMError (refused provider) and transport errors alike
+        return _saved_or_raise(known, str(e) or type(e).__name__, error=e)
     if not content:
-        raise ValueError("LLM returned no content")
+        why, kind = _no_content_message()
+        return _saved_or_raise(known, why, kind=kind)
 
     stripped = content.strip()
     if stripped.startswith("```"):
@@ -210,12 +264,14 @@ def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str
         from app.agent.planner import _parse_llm_plan
         salvaged = _parse_llm_plan(stripped)
         if not salvaged:
-            raise ValueError("LLM output was truncated beyond recovery; try again")
+            return _saved_or_raise(known, "LLM output was truncated beyond recovery; try again")
         data = {"steps": salvaged["steps"], "analyses_found": [], "unmatched_analyses": []}
+    if not isinstance(data, dict):
+        return _saved_or_raise(known, "LLM output was not a plan object; try again")
 
     steps = AnalysisPlanner._validate_llm_steps(data.get("steps") or [])
     if not steps:
-        raise ValueError("LLM produced no valid platform steps for this paper")
+        return _saved_or_raise(known, "LLM produced no valid platform steps for this paper")
 
     plan = ExecutionPlan(
         query="Reproduce the analysis workflow of an uploaded paper",
@@ -227,4 +283,6 @@ def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str
         "plan": plan,
         "analyses_found": data.get("analyses_found") or [],
         "unmatched_analyses": data.get("unmatched_analyses") or [],
+        "plan_provenance": "llm",
+        "saved_plan": None,
     }

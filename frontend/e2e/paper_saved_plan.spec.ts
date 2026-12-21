@@ -1,0 +1,117 @@
+import { test, expect } from '@playwright/test';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+/**
+ * plan-from-paper fallback card: when the LLM cannot read the paper and the
+ * backend serves its saved plan for it, the plan card must say so (saved
+ * plan, why, saved when, matched how) and still be a proposal to confirm.
+ *
+ * The response is intercepted, so no LLM call is made and the test runs
+ * against any live stack.
+ */
+
+const PAPER_PDF = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'paper2agent_methods.pdf');
+
+async function login(page: import('@playwright/test').Page) {
+  await page.goto('/login');
+  await page.locator('#username').fill('student01');
+  await page.locator('#password').fill('Meta2b-2026');
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 10000 });
+}
+
+async function loadDemoMultiOmics(page: import('@playwright/test').Page) {
+  await page.getByTestId('select-demo-dataset').click();
+  await page.getByRole('option', { name: /^Multi-omics/ }).click();
+  await expect(
+    page.getByText(/Demo dataset "Multi-omics" is ready/)
+  ).toBeVisible({ timeout: 120_000 });
+}
+
+const SAVED_PAYLOAD = {
+  plan: {
+    query: 'Reproduce the analysis workflow of Zhang et al. 2026, Microbiome (doi:10.1186/s40168-026-02405-w)',
+    n_steps: 2,
+    steps: [
+      { id: 'step1_validate', module: 'data_validator', params: {}, depends_on: [], description: 'Validate uploaded tables and metadata alignment' },
+      { id: 'step2_nmds', module: 'microbiome_nmds', params: { distance_metric: 'braycurtis' }, depends_on: ['step1_validate'], description: 'NMDS ordination' },
+    ],
+    estimated_time: '1 min',
+    notes: ['Saved plan: the platform\'s plan for Zhang et al. 2026, Microbiome (doi:10.1186/s40168-026-02405-w), kept on 2026-11-30; the uploaded file was NOT re-read this time because the LLM was unavailable (LLM rate-limited (HTTP 429) after 3 backoff retries (100 s): 1302 The API rate limit reached).'],
+  },
+  explanation: {
+    n_steps: 2,
+    overview: 'This plan runs 2 steps.',
+    steps: [
+      { order: 1, id: 'step1_validate', module: 'data_validator', what: 'Validate uploaded tables and metadata alignment', category: 'validation', parameters: 'default parameters', inputs: '' },
+      { order: 2, id: 'step2_nmds', module: 'microbiome_nmds', what: 'NMDS ordination', category: 'ordination', parameters: "distance_metric='braycurtis'", inputs: '', runs_after: ['step1_validate'] },
+    ],
+  },
+  analyses_found: [],
+  unmatched_analyses: ['envfit PCA biplot'],
+  source: { type: 'pdf', filename: 'paper.pdf', chars: 24000 },
+  plan_provenance: 'saved_plan',
+  saved_plan: {
+    id: 'zhang2026_multisite',
+    title: 'Cross-body site microbial interactions influence the human plasma metabolome',
+    citation: 'Zhang et al. 2026, Microbiome',
+    doi: '10.1186/s40168-026-02405-w',
+    saved: '2026-11-30',
+    matched_by: 'title',
+    reason: 'LLM rate-limited (HTTP 429) after 3 backoff retries (100 s): 1302 The API rate limit reached',
+  },
+  confirmed: false,
+  llm_cost_estimate: null,
+  next_step: 'Review the plan; POST /agent/execute with this plan to run it.',
+};
+
+test.describe('plan-from-paper saved-plan card', () => {
+  test('a saved plan is announced as such and remains a proposal to confirm', async ({ page }) => {
+    test.setTimeout(180_000);
+    await login(page);
+    await page.goto('/agent');
+
+    // The backend is never asked (no LLM call): answer with a saved plan.
+    await page.route('**/api/v1/agent/plan-from-paper', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SAVED_PAYLOAD) })
+    );
+    await loadDemoMultiOmics(page);
+
+    await expect(page.getByRole('button', { name: /Plan from paper/i })).toBeEnabled();
+    await page.locator('input[type="file"][accept=".pdf"]').setInputFiles(PAPER_PDF);
+
+    const card = page.getByText(/Saved plan/);
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/the LLM could not read the paper this time \(LLM rate-limited \(HTTP 429\) after 3 backoff retries \(100 s\): 1302 The API rate limit reached\)/)).toBeVisible();
+    await expect(page.getByText(/platform's stored plan for Zhang et al\. 2026, Microbiome \(saved 2026-11-30, matched by title\), not a fresh reading of the uploaded file/)).toBeVisible();
+    await expect(page.getByText(/2 steps \(1 min\)\. Review the steps below/)).toBeVisible();
+    // still the ordinary proposal: steps listed, confirm button present, nothing executed
+    await expect(page.getByText('Review the steps below, then confirm to run:')).toBeVisible();
+    await expect(page.locator('span', { hasText: 'data_validator' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirm & Run/i })).toBeVisible();
+    await expect(page.getByText(/❌ Error:/)).toHaveCount(0);
+    await page.getByRole('button', { name: /Cancel/i }).click().catch(() => {});
+  });
+
+  test('a rate-limited unknown paper shows the backend explanation with retry advice', async ({ page }) => {
+    test.setTimeout(180_000);
+    await login(page);
+    await page.goto('/agent');
+    const detail = 'The LLM provider rate-limited the request (HTTP 429) after 3 backoff retries (100 s of waiting) -- provider said: 1302 busy. ' +
+      'Options: (1) wait about 60 s and submit the paper again; (2) describe your goal in plain language instead - planning then falls back to the rule-based planner; ' +
+      '(3) Papers with a saved plan are planned without the LLM: Zhang et al. 2026 (Microbiome). (4) if this keeps happening, the LLM account\'s balance needs checking by whoever owns the API key.';
+    await page.route('**/api/v1/agent/plan-from-paper', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail }) })
+    );
+    await loadDemoMultiOmics(page);
+    await expect(page.getByRole('button', { name: /Plan from paper/i })).toBeEnabled();
+    await page.locator('input[type="file"][accept=".pdf"]').setInputFiles(PAPER_PDF);
+
+    await expect(page.getByText(/❌ Error: The LLM provider rate-limited the request/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/wait about 60 s and submit the paper again/)).toBeVisible();
+    await expect(page.getByText(/Papers with a saved plan are planned without the LLM/)).toBeVisible();
+    // the chat stays usable
+    await expect(page.getByPlaceholder(/Describe your analysis goal/i)).toBeEnabled();
+  });
+});

@@ -80,6 +80,11 @@ services:
       KIMI_MODEL: ${KIMI_MODEL:-moonshot-v1-8k}
       # Per-user daily LLM call cap (shared-key deployments). 0 = unlimited.
       M2B_LLM_DAILY_QUOTA: ${M2B_LLM_DAILY_QUOTA:-20}
+      # What the client does when the provider answers 429 / 5xx (refused
+      # calls are not counted against the quota): the backoff schedule, and
+      # how long to stop asking after every retry was refused (0 = off).
+      LLM_RETRY_WAITS: ${LLM_RETRY_WAITS:-10,30,60}
+      LLM_RATE_LIMIT_COOLDOWN: ${LLM_RATE_LIMIT_COOLDOWN:-60}
     volumes:
       - uploads_data:/app/uploads
       - logs_data:/app/logs

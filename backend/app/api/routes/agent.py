@@ -442,6 +442,46 @@ async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Planning failed: {str(e)}")
 
 
+def _known_papers_hint() -> str:
+    """Papers plan-from-paper can plan without the LLM (saved plans)."""
+    from app.services.known_papers import list_known_papers
+
+    papers = list_known_papers()
+    if not papers:
+        return ""
+    names = "; ".join(f"{p.get('authors_short') or 'et al.'} {p.get('year')} ({p.get('journal')})"
+                      for p in papers[:6])
+    return (f" Papers with a saved plan are planned without the LLM: {names} "
+            f"(upload the PDF, or paste text that starts with its title or DOI).")
+
+
+def _refused_provider_detail(exc: Any) -> Any:
+    """``HTTPException`` for a provider that refused every retry: 503 (the
+    platform is up, the LLM behind it is not), ``Retry-After`` in seconds,
+    and an explanation that names the provider's own error and what to do."""
+    import math
+
+    from app.services.llm_client import rate_limit_status
+
+    retry_in = max(1.0, min(float(exc.retry_after or rate_limit_status().get("retry_in") or 60.0), 900.0))
+    waited = (f" after {exc.attempts} backoff retries ({exc.waited:.0f} s of waiting)"
+              if exc.attempts else "")
+    what = ("rate-limited the request (HTTP 429)" if (exc.status or 429) == 429
+            else f"kept failing (HTTP {exc.status})")
+    detail = (
+        f"The LLM provider {what}{waited}"
+        + (f" -- provider said: {exc.detail}." if exc.detail else ".")
+        + f" Options: (1) wait about {math.ceil(retry_in)} s and submit the paper again;"
+        " (2) describe your goal in plain language instead - planning then falls back to the"
+        " rule-based planner;"
+        f" (3){_known_papers_hint()}"
+        " (4) if this keeps happening, the LLM account's balance, quota or concurrency"
+        " limit needs checking by whoever owns the API key."
+    )
+    return HTTPException(status_code=503, detail=detail,
+                         headers={"Retry-After": str(int(math.ceil(retry_in)))})
+
+
 @router.post("/plan-from-paper", response_model=Dict[str, Any], dependencies=depends_llm_user)
 async def plan_from_paper(
     file: Optional[UploadFile] = File(None),
@@ -452,8 +492,16 @@ async def plan_from_paper(
     Accepts a PDF upload (methods text is extracted) or pasted text. Returns
     the proposed plan plus a natural-language explanation; the client must
     show it and only call /agent/execute after the user confirms.
+
+    When the LLM is unavailable and the platform keeps a plan for the paper,
+    that saved plan is returned (``plan_provenance="saved_plan"``, with its
+    provenance) -- still a proposal the user confirms. Without a saved plan:
+    503 + Retry-After while the provider refuses requests, 429 when the
+    daily LLM quota is used up, 422 for input/deployment problems, 502
+    otherwise.
     """
-    from app.services.paper_to_plan import extract_pdf_text, plan_from_text
+    from app.services.paper_to_plan import PaperPlanError, extract_pdf_text, plan_from_text
+    from app.services.llm_client import LLMRateLimited
     from app.services.workflow_explainer import explain_plan
 
     source = None
@@ -478,13 +526,23 @@ async def plan_from_paper(
 
     try:
         result = plan_from_text(text)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+    except PaperPlanError as e:
+        detail = str(e)
+        if e.kind == "unconfigured":
+            detail += "." + _known_papers_hint()
+        raise HTTPException(status_code=429 if e.kind == "quota" else 422, detail=detail)
+    except LLMRateLimited as e:
+        logger.warning(f"plan-from-paper: provider refused ({e})")
+        raise _refused_provider_detail(e)
     except Exception as e:
         logger.error(f"plan-from-paper failed: {e}", exc_info=True)
         raise HTTPException(status_code=502, detail=f"LLM analysis failed: {e}")
 
     plan = result["plan"]
+    saved = result.get("saved_plan")
+    if saved:
+        logger.info("plan-from-paper served the saved plan for %s (matched by %s): %s",
+                    saved.get("id"), saved.get("matched_by"), saved.get("reason"))
     return {
         "plan": {
             "query": plan.query,
@@ -501,6 +559,8 @@ async def plan_from_paper(
         "analyses_found": result["analyses_found"],
         "unmatched_analyses": result["unmatched_analyses"],
         "source": source,
+        "plan_provenance": result.get("plan_provenance") or "llm",
+        "saved_plan": saved,
         "confirmed": False,
         "llm_cost_estimate": _llm_cost_estimate(),
         "next_step": "Review the plan; POST /agent/execute with this plan to run it.",

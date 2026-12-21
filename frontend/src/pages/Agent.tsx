@@ -755,10 +755,24 @@ export function Agent() {
           ...data.plan,
           explanation: data.explanation,
         };
-        proposePlan(planData, {
+        const extra: Partial<ChatMessage> = {
           unmatchedAnalyses: data.unmatched_analyses || [],
           llmCostEstimate: data.llm_cost_estimate || undefined,
-        });
+        };
+        // plan_provenance === "saved_plan": the LLM was unavailable, so the
+        // backend served its stored plan for this paper instead of a fresh
+        // reading of the uploaded file. The user must see which one this is.
+        // (Plain text: the chat renders message content without markdown.)
+        const saved = data.saved_plan;
+        if (data.plan_provenance === "saved_plan" && saved) {
+          extra.content =
+            `📁 Saved plan — the LLM could not read the paper this time (${saved.reason}), ` +
+            `so this is the platform's stored plan for ${saved.citation} (saved ${saved.saved}, ` +
+            `matched by ${saved.matched_by}), not a fresh reading of the uploaded file. ` +
+            `${planData.n_steps} steps (${planData.estimated_time}). ` +
+            `Review the steps below, then confirm to run:`;
+        }
+        proposePlan(planData, extra);
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : "Paper analysis failed";
         setMessages((prev) => [
