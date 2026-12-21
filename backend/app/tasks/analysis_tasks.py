@@ -13,7 +13,9 @@ from typing import Any, Dict, Optional
 import pandas as pd
 
 from app.celery_app import celery_app
-from app.services.r_analysis import run_deseq2, run_edger
+from app.services.r_analysis import (
+    APPROXIMATION_NOTES, ApproximationRefused, engine_for, run_deseq2, run_edger,
+)
 from app.services.analysis_engine import (
     AnalysisEngine,
     run_alpha_diversity,
@@ -280,6 +282,24 @@ def beta_diversity_task(
 
 # ─────────────────────────────── Differential Analysis Task
 
+def _refuse_unacknowledged_approximation(method: str, extra_params: Optional[Dict[str, Any]] = None) -> None:
+    """The worker's copy of the routes' _guard_approximation.
+
+    The worker used to run the Python stand-in for LEfSe/MaAsLin3 silently
+    while the route refused it -- and on the deployed stack every large
+    dataset takes the worker path, so the page's LEfSe and MaAsLin3 results
+    were approximations the interface never labelled. Raises ValueError (the
+    job fails with the sentence) unless allow_approximation was passed.
+    """
+    method_key = str(method).lower()
+    if method_key not in APPROXIMATION_NOTES:
+        return
+    try:
+        engine_for(method_key, bool((extra_params or {}).get('allow_approximation', False)))
+    except ApproximationRefused as e:
+        raise ValueError(str(e))
+
+
 @celery_app.task(bind=True, max_retries=3, default_retry_delay=60)
 def differential_task(
     self,
@@ -336,6 +356,12 @@ def differential_task(
             'all_features': diff_df.to_dict(orient='records'),
         }
     else:
+        # The same opt-in rule as the synchronous route (_guard_approximation).
+        # The worker used to run the Python stand-in for LEfSe/MaAsLin3
+        # silently while the route refused it -- and on the deployed stack every
+        # large dataset takes this path, so the page's LEfSe and MaAsLin3
+        # results were approximations the interface never labelled.
+        _refuse_unacknowledged_approximation(method, extra_params)
         result_data = run_differential_analysis(df, metadata_df, params)
 
     # An analysis-level error (bad contrast, R failure, ...) must fail the job

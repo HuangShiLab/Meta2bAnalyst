@@ -130,9 +130,14 @@ def _prepare_pairs(
         one entry per subject with exactly one sample at each level, and the
         number of subjects dropped for lacking a complete pair.
     """
-    for col in (subject_column, group_column):
-        if not col or col not in metadata_df.columns:
-            raise ValueError(f"column '{col}' not found in metadata")
+    if not subject_column or subject_column not in metadata_df.columns:
+        from app.services.multiomics_common import missing_column_error
+        raise missing_column_error(
+            "paired_differential_test", "subject_column", subject_column, metadata_df,
+            "naming the individual each sample comes from, so that samples can be paired "
+            "across the two conditions (pass subject_column)")
+    if not group_column or group_column not in metadata_df.columns:
+        raise ValueError(f"column '{group_column}' not found in metadata")
 
     common = df.columns.intersection(metadata_df.index)
     meta = metadata_df.loc[common, [subject_column, group_column]].dropna().astype(str)

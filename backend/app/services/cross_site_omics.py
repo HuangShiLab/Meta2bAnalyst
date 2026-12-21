@@ -619,6 +619,14 @@ def cross_site_correlation_network(
     """
     import networkx as nx
 
+    for label, frame in [("target", target_df)] + [(f"site {s}", t) for s, t in site_tables.items()]:
+        n_dup = int(frame.columns.duplicated().sum())
+        if n_dup:
+            raise ValueError(
+                f"cross_site_network needs unique feature names; the {label} table has {n_dup} "
+                f"duplicated name(s) (e.g. {frame.columns[frame.columns.duplicated()][0]!r})"
+            )
+
     G = nx.Graph()
     per_site_edges: Dict[str, List[Dict[str, Any]]] = {}
     target_sites: Dict[str, set] = {}
@@ -705,7 +713,9 @@ def cross_site_concordance(
     groups = metadata_df[group_column].dropna()
     levels = list(groups.unique())
     if len(levels) != 2:
-        raise ValueError(f"group_column '{group_column}' needs exactly 2 levels, got {levels}")
+        raise ValueError(
+            f"group_column '{group_column}' needs exactly 2 levels, got {levels}; pass "
+            "case_group and reference_group to compare two of them")
     g0, g1 = levels[0], levels[1]
 
     per_layer: Dict[str, Dict[str, Dict[str, Any]]] = {}

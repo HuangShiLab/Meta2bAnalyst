@@ -577,7 +577,11 @@ Sample3,Treatment,SiteB
 
 ##### LEfSe 生物标志物分析
 
-线性判别分析（LDA）结合效应大小，发现组间生物标志物特征。
+> **实现说明（必读）**：本服务器上的 “LEfSe” **不是** Segata 等人的原实现，而是 Python 近似——Kruskal-Wallis 筛选后，
+> 用标准化均差代替 LDA 效应量，没有逐步 Wilcoxon 配对筛选；安装 R 包也不会改变这一点。因此必须先勾选
+> **“Run the approximation anyway”** 才会运行，结果顶部始终显示黄色横幅 *Python approximation — not the published
+> method*。MaAsLin3 同理：服务器未安装 R 包 `maaslin3` 时同样需要勾选，运行的是逐特征线性模型近似。
+> 论文中请勿把这些数字按 LEfSe / MaAsLin3 报告。
 
 **配置参数：**
 
@@ -685,6 +689,38 @@ Sample3,Treatment,SiteB
 - **分析耗时**：取决于数据大小和分析类型，通常 10 秒 - 5 分钟
 - **异步处理**：分析过程中您可以继续浏览其他结果，无需等待
 - **结果缓存**：同一组参数的分析结果会被缓存，重复运行会立即返回结果
+
+### 7.4 哪些分析需要特定输入（样例数据实测，2026-12-21）
+
+四个 demo 数据集上逐一运行了全部 80 个 Agent 模块与四个分析页的 67 个接口。绝大多数可以直接运行；
+下面这些**需要特定输入**，在缺少时平台会给出说明而不是给出一个看似正常的结果：
+
+| 分析 | 需要什么 | 在样例数据上 |
+|------|---------|-------------|
+| **UniFrac / Weighted UniFrac** | 系统发育树。会话里没有树，平台也没有上传树的入口 | 不再出现在 Microbiome 页的度量选项里；接口传入 `unifrac` 时返回说明。此前它**静默算的是 Bray-Curtis**，却标成 UniFrac。Agent 的 `unifrac` 模块（用名字相似度模拟的树）同样默认拒绝，`demo_mode=true` 才演示 |
+| **Aitchison 距离** | 无（CLR 后的欧氏距离，零值乘性替换） | 可用：Microbiome 页 PCoA / PERMANOVA 接口与 Multi-site 页 |
+| **KEGG 通路**（`pathway_kegg`） | 以 KO 编号为特征的表（上传页的 *Functional gene table*） | 属水平表上给出说明（“0/45 个特征像 KO”）；上传页的 **2bRAD-M 示例**带一张 KO 表，可做真实富集：KEGG 页需要先选分组变量（两组间差异的 KO 作为前景集）；Agent 里先跑一步差异分析；**HUMAnN3 示例**是通路丰度表（MetaCyc 通路 ID，不是 KO），会得到说明：KEGG 富集需要用 `humann_regroup_table -g kology` 重分组出的 KO 表 |
+| **上传页的 HUMAnN3 示例**（通路丰度 + 元数据） | — | 页面把通路丰度表当作特征表分析（PCoA、PERMANOVA 等）；此前每个分析页都返回 404 “No feature table found” |
+| **PICRUSt2 功能预测** | 真实的 PICRUSt2 参考数据 | 默认拒绝：仓库里的 KO 参考表是手写的演示表（Huang 数据 45 个属只匹配 3 个） |
+| **来源追踪**（FEAST 式） | 元数据里标明 source / sink 的列，或显式给出两组样本 | 默认拒绝；Microbiome 页可选择该列。此前它把第一个样本当 sink、其余 260 个样本各自当一个 source |
+| **LEfSe、MaAsLin3**（差异分析页） | 勾选“允许 Python 近似” | 未勾选时给出说明；勾选后运行并标注 *Python approximation* |
+| **知识关联**（`knowledge_linked_association`） | 用户提供的菌–代谢物链接表 | 默认拒绝（平台不带生化数据库） |
+| **菌株分析**（`strain_analyzer`） | Strain2bScan 输出 | 默认拒绝 |
+| **两层模块**（`mmvec`、`sparse_cca`、`spls`、`diablo`、`halla`、`mantel_test`、`mofa` 等 27 个） | 同一会话里的微生物表与代谢组表 | 只上传了一层时给出说明（“this session has only a metabolome table”），不会用同一张表充当两层 |
+| **两组比较模块**（MD-index、OPLS-DA、差异流行率、功效分析） | 两水平的分组列，或在多水平列里指定 `case_group` 与 `reference_group` | 多位点 demo 的 `Group` 有 5 个等级：指定两级后比较这两级，未指定时提示需要指定 |
+| **多位点分析** | 元数据里的部位列（≥ 2 个部位）与可选的受试者列、时间列 | Multi-site 页会按元数据自动匹配这三列，参考位点只能从部位列的实际取值里选；没有时间列时 Temporal 页的运行按钮禁用并说明原因。按部位分开上传的会话在 Agent 里只读取最新上传的那一张表 |
+
+**失败时的提示**：样本量超过 100 的会话在后台 worker 中运行。以前 worker 里的失败只显示 “Analysis job failed”，
+现在失败原因（上面这些说明、未知的度量名、不存在的列名）会原样显示在页面的错误框里。
+
+**ComBat-seq** 只适用于原始整数计数：相对丰度表（每个样本列和为 1）会被拒绝，并提示改用 `combat`。
+
+**宽表上的六个慢模块**：`spiec_easi`、`songbird`、`sparse_cca`、`spls`、`cross_omics_gbdt`、`cross_site_network`
+的运行时间随特征数超线性增长（多位点 demo 的种级表有 5186 个特征，六个模块都超过了 15 分钟）。
+`spiec_easi`（默认 60 个特征）与 `songbird`（300 个）在单表超过上限时缩减；另外四个要逐对看两张表的所有特征对，
+只在特征对总数超过 6 万时缩减（每张表最多 300 个，较小的表尽量保留整张——Huang 多组学 demo 的 45 × 1125 不受影响）。
+缩减时保留方差最大的特征（在 ≥5% 样本中出现的特征里选），结果的 `feature_selection` 字段与 warning 写明保留了多少、
+原有多少、按什么规则；`params.max_features` 可以改每张表的上限。
 
 ---
 

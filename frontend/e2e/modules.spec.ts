@@ -28,6 +28,7 @@ const SAMPLE = {
   featureTable: path.join(REPO, 'sample_data/microbiome/Matched_microbes_abd_261.tsv'),
   metabolome: path.join(REPO, 'sample_data/metabolome/Matched_metabolites_abd_261.txt'),
   strain: path.join(REPO, 'backend/examples/strain2bscan_output.csv'),
+  multiSite: path.join(REPO, 'sample_data/multi-site-multi-omics'),
 };
 
 const RUN_TIMEOUT = 240_000;
@@ -35,6 +36,9 @@ const RUN_TIMEOUT = 240_000;
 let token = '';
 let mainSession = '';
 let strainSession = '';
+let multiSiteSession = '';
+let twoBradSession = '';
+let humann3Session = '';
 
 async function upload(
   ctx: Awaited<ReturnType<typeof request.newContext>>,
@@ -111,6 +115,46 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string) {
   expect(alerts, `error alert after ${String(runLabel)}`).not.toMatch(/fail|error/i);
 }
 
+/**
+ * The counterpart of runModule for the worker path: on the deployed stack a
+ * large dataset's request is accepted (2xx) and the job then fails in the
+ * worker. The page must surface the worker's reason, not a bare "failed".
+ */
+async function runModuleExpectingAlert(page: Page, runLabel: RegExp, urlHint: string, text: RegExp) {
+  const btn = page.getByRole('button', { name: runLabel }).first();
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  await expect(btn).toBeEnabled();
+  const respPromise = page.waitForResponse(
+    (r) => r.url().includes(urlHint) && r.request().method() === 'POST',
+    { timeout: RUN_TIMEOUT },
+  );
+  await btn.click();
+  await respPromise;
+  await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: RUN_TIMEOUT });
+  await expect(page.locator('[role="alert"]')).toContainText(text, { timeout: RUN_TIMEOUT });
+}
+
+/**
+ * The counterpart of runModule: an analysis the data cannot support must be
+ * refused with an explanation, not a crash. Asserts the 4xx, the visible
+ * sentence, and that the page itself threw nothing (no unhandled rejection).
+ */
+async function runModuleExpectingRefusal(page: Page, runLabel: RegExp, urlHint: string, explanation: RegExp) {
+  const btn = page.getByRole('button', { name: runLabel }).first();
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  await expect(btn).toBeEnabled();
+  const respPromise = page.waitForResponse(
+    (r) => r.url().includes(urlHint) && r.request().method() === 'POST',
+    { timeout: RUN_TIMEOUT },
+  );
+  await btn.click();
+  const resp = await respPromise;
+  expect(resp.status(), `POST ${resp.url()}`).toBeGreaterThanOrEqual(400);
+  expect(resp.status(), `POST ${resp.url()}`).toBeLessThan(500);
+  await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: RUN_TIMEOUT });
+  await expect(page.locator('[role="alert"]')).toContainText(explanation, { timeout: 15_000 });
+}
+
 test.describe('Module regression (live stack)', () => {
   test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
   test.describe.configure({ mode: 'serial' });
@@ -144,6 +188,34 @@ test.describe('Module regression (live stack)', () => {
     await upload(ctx, strainSession, 'metadata', 'strain_metadata.csv', Buffer.from(metaCsv));
     await upload(ctx, strainSession, 'strain', 'strain2bscan_output.csv', fs.readFileSync(SAMPLE.strain));
 
+    // Multi-site session: the saliva + urine demo, uploaded in the order the
+    // demo loader uses (one microbiome table and one metadata file per site).
+    const s3 = await ctx.post(`${API}/sessions`, { headers: auth, data: { name: 'e2e-modules-multisite' } });
+    multiSiteSession = (await s3.json()).id;
+    for (const [fileType, name] of [
+      ['microbiome', 'Urine_microbiome_GTDB_abd.txt'],
+      ['microbiome', 'Saliva_microbiome_GTDB_abd.txt'],
+      ['metabolome', 'metabolome_neg_urin_renamed.csv'],
+      ['metabolome', 'metabolome_pos_urin_renamed.csv'],
+      ['metabolome', 'metabolome_neg_saliva_renamed.csv'],
+      ['metabolome', 'metabolome_pos_saliva_renamed.csv'],
+      ['metadata', 'Urine_metadata.txt'],
+      ['metadata', 'Saliva_metadata.txt'],
+    ] as const) {
+      await upload(ctx, multiSiteSession, fileType, name, fs.readFileSync(path.join(SAMPLE.multiSite, name)));
+    }
+
+    await ctx.dispose();
+  });
+
+  // Every run used to leave its sessions behind: the classroom account's
+  // storage quota (500 MB) filled up and the demo datasets could no longer
+  // be loaded (HTTP 413 on upload).
+  test.afterAll(async () => {
+    const ctx = await request.newContext({ baseURL: BASE });
+    for (const sid of [mainSession, strainSession, multiSiteSession]) {
+      if (sid) await ctx.delete(`${API}/sessions/${sid}`, { headers: { Authorization: `Bearer ${token}` } });
+    }
     await ctx.dispose();
   });
 
@@ -168,6 +240,9 @@ test.describe('Module regression (live stack)', () => {
       'Wilcoxon rank-sum', 'LEfSe (LDA Effect Size)',
       'ANCOM-BC (composition-aware)', 'MaAsLin3 (multivariate)',
     ];
+    // LEfSe and MaAsLin3 have no published implementation on this server:
+    // they run only after an explicit opt-in, and the result is labelled.
+    const approximation = new Set(['LEfSe (LDA Effect Size)', 'MaAsLin3 (multivariate)']);
     for (const method of diffMethods) {
       test(`differential: ${method}`, async ({ page }) => {
         await openPage(page, mainSession, '/microbiome');
@@ -175,6 +250,15 @@ test.describe('Module regression (live stack)', () => {
         const panel = page.getByRole('tabpanel', { name: /differential analysis/i });
         await panel.getByRole('combobox').first().click();
         await page.getByRole('option', { name: method }).click();
+        if (approximation.has(method)) {
+          // the server refuses without the opt-in; the worker's reason is shown
+          const refused = page.waitForResponse((r) => r.url().includes('/analyze/differential') && r.request().method() === 'POST');
+          await page.getByRole('button', { name: /run analysis/i }).first().click();
+          await refused;
+          await expect(page.locator('[role="alert"]')).toContainText(/allow_approximation/, { timeout: RUN_TIMEOUT });
+          await page.locator('[role="alert"]').first().waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => undefined);
+          await page.getByTestId('approximation-opt-in').getByRole('checkbox').check();
+        }
         // Pairwise methods on a >2-level column need an explicit contrast;
         // pick the first two levels when the selectors appear.
         const refSelect = page.getByTestId('select-diff-reference');
@@ -185,22 +269,47 @@ test.describe('Module regression (live stack)', () => {
           await page.getByRole('option').first().click();
         }
         await runModule(page, /run analysis/i, '/analyze/');
+        if (approximation.has(method)) {
+          await expect(page.getByTestId('engine-notice')).toContainText(/Python approximation/);
+        }
       });
     }
+
+    // UniFrac needs a phylogenetic tree; the option used to compute
+    // Bray-Curtis under that name. It must no longer be offered.
+    test('beta diversity: UniFrac is not offered', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-community').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'Beta Diversity' }).first().click();
+      const metric = page.locator('[role="tabpanel"][data-state="active"]').getByRole('combobox').first();
+      await metric.click();
+      await expect(page.getByRole('option', { name: /unifrac/i })).toHaveCount(0);
+      await expect(page.getByRole('option', { name: /Aitchison|Jaccard|Bray-Curtis/i }).first()).toBeVisible();
+      await page.keyboard.press('Escape');
+    });
 
     // PICRUSt2 functional prediction is intentionally rejected by the
     // backend (_guard_unvalidated: mock reference database) — not tested.
-    for (const label of ['Correlation Network', 'KEGG Pathway Analysis']) {
-      test(`network: ${label}`, async ({ page }) => {
-        await openPage(page, mainSession, '/microbiome');
-        await page.getByTestId('tab-network').click();
-        await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: label }).first().click();  // label text is unique to the analysis panel
-        await runModule(page, /run analysis/i, '/analyze/');
-      });
-    }
+    test('network: Correlation Network', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-network').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'Correlation Network' }).first().click();
+      await runModule(page, /run analysis/i, '/analyze/');
+    });
+
+    // KEGG pathways need a KO-indexed functional table. The sample data is a
+    // genus table, so the honest outcome is the explanation in the alert --
+    // never a 500 (which used to surface as "Request failed with status
+    // code 500" and aborted this serial file).
+    test('network: KEGG Pathway Analysis (genus table -> explanation)', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-network').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'KEGG Pathway Analysis' }).first().click();
+      await runModuleExpectingRefusal(page, /run analysis/i, '/analyze/pathway', /needs a KO-indexed functional table/);
+    });
 
     const advanced = [
-      'Dimensionality Reduction', 'Hierarchical Clustering', 'Source Tracking (FEAST)',
+      'Dimensionality Reduction', 'Hierarchical Clustering',
       'ALDEx2', 'Songbird', 'WGCNA', 'Enterotype',
     ];
     for (const label of advanced) {
@@ -211,6 +320,16 @@ test.describe('Module regression (live stack)', () => {
         await runModule(page, /run analysis/i, '/analyze/');
       });
     }
+
+    // Source tracking needs samples marked 'source' / 'sink' in a metadata
+    // column; the sample data has none. It used to "succeed" by taking the
+    // first sample as the sink and every other sample as its own source.
+    test('advanced: Source Tracking (FEAST) (no source/sink column -> explanation)', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-advanced').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'Source Tracking (FEAST)' }).first().click();
+      await runModuleExpectingRefusal(page, /run analysis/i, '/analyze/source-tracking', /which samples are sources and which are sinks/);
+    });
   });
 
   // ------------------------------------------------------------------
@@ -251,8 +370,11 @@ test.describe('Module regression (live stack)', () => {
 
   // ------------------------------------------------------------------
   // Multi-site page — 4 modules
+  //
+  // On the Huang session (261 samples; plaque A/B as sites, Host_ID as
+  // subject, Visit as time) all four analyses apply.
   // ------------------------------------------------------------------
-  test.describe('Multi-site page', () => {
+  test.describe('Multi-site page (Huang session)', () => {
     const tabs = ['tab-comparison', 'tab-markers', 'tab-temporal', 'tab-network'];
     for (const tabId of tabs) {
       test(`${tabId}`, async ({ page }) => {
@@ -261,6 +383,36 @@ test.describe('Module regression (live stack)', () => {
         await runModule(page, /run analysis/i, '/api/');
       });
     }
+  });
+
+  // ------------------------------------------------------------------
+  // Multi-site page on the saliva + urine demo (cross-sectional: no time
+  // column). The page used to default to columns that do not exist in this
+  // metadata (Site/Subject/Visit) and to reference sites (Oral) that are not
+  // in the data.
+  // ------------------------------------------------------------------
+  test.describe('Multi-site page (saliva + urine demo)', () => {
+    test('columns are mapped from the metadata', async ({ page }) => {
+      await openPage(page, multiSiteSession, '/multi-site');
+      await expect(page.getByTestId('select-subject-column')).toContainText(/none/i);
+      await expect(page.getByTestId('select-time-column')).toContainText(/none/i);
+    });
+
+    for (const tabId of ['tab-comparison', 'tab-markers', 'tab-network']) {
+      test(`${tabId}`, async ({ page }) => {
+        await openPage(page, multiSiteSession, '/multi-site');
+        await page.getByTestId(tabId).click();
+        await runModule(page, /run analysis/i, '/api/');
+      });
+    }
+
+    test('tab-temporal: no time column, so the run is disabled with the reason', async ({ page }) => {
+      await openPage(page, multiSiteSession, '/multi-site');
+      await page.getByTestId('tab-temporal').click();
+      const run = page.getByTestId('multi-site-run');
+      await expect(run).toBeDisabled();
+      await expect(page.getByText(/no time\/visit column/i)).toBeVisible();
+    });
   });
 
   // ------------------------------------------------------------------
@@ -274,5 +426,93 @@ test.describe('Module regression (live stack)', () => {
         await runModule(page, /run analysis/i, '/strain');
       });
     }
+  });
+
+  // ------------------------------------------------------------------
+  // Upload page example pipelines (backend/examples, staged by "Use example
+  // data"; the function tables go up as file type "function")
+  // ------------------------------------------------------------------
+  test.describe('Upload page example pipelines', () => {
+    const EX = path.join(REPO, 'backend/examples');
+
+    test.beforeAll(async () => {
+      const ctx = await request.newContext({ baseURL: BASE });
+      const auth = { Authorization: `Bearer ${token}` };
+      const s1 = await ctx.post(`${API}/sessions`, { headers: auth, data: { name: 'e2e-modules-2brad' } });
+      twoBradSession = (await s1.json()).id;
+      for (const [fileType, name] of [
+        ['microbiome', '2brad_m_species.csv'],
+        ['metadata', 'metadata_gut.csv'],
+        ['function', '2brad_m_function.csv'],
+      ] as const) {
+        await upload(ctx, twoBradSession, fileType, name, fs.readFileSync(path.join(EX, name)));
+      }
+      const s2 = await ctx.post(`${API}/sessions`, { headers: auth, data: { name: 'e2e-modules-humann3' } });
+      humann3Session = (await s2.json()).id;
+      for (const [fileType, name] of [
+        ['function', 'humann3_pathabundance.tsv'],
+        ['metadata', 'humann3_metadata.tsv'],
+      ] as const) {
+        await upload(ctx, humann3Session, fileType, name, fs.readFileSync(path.join(EX, name)));
+      }
+      await ctx.dispose();
+    });
+
+    test.afterAll(async () => {
+      const ctx = await request.newContext({ baseURL: BASE });
+      for (const sid of [twoBradSession, humann3Session]) {
+        if (sid) await ctx.delete(`${API}/sessions/${sid}`, { headers: { Authorization: `Bearer ${token}` } });
+      }
+      await ctx.dispose();
+    });
+
+    const api = () => request.newContext({ baseURL: BASE, extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+
+    test('2bRAD-M: the #NAME table keeps its species names', async () => {
+      // the header row used to be dropped as a comment: 83 unnamed features x 29 samples
+      const ctx = await api();
+      const res = await ctx.post(`${API}/sessions/${twoBradSession}/analyze/differential`, {
+        data: { group_column: 'group', parameters: { test_method: 'wilcoxon', pvalue_threshold: 0.05, p_adj_method: 'BH' } },
+      });
+      expect(res.status(), await res.text()).toBeLessThan(300);
+      const rows = (await res.json()).result_data.all_features as Array<{ feature: string }>;
+      expect(rows).toHaveLength(100);
+      expect(rows.map((r) => r.feature).every((f) => f.startsWith('s__'))).toBe(true);
+      await ctx.dispose();
+    });
+
+    test('2bRAD-M: the KEGG page enriches the uploaded KO table', async () => {
+      const ctx = await api();
+      const res = await ctx.post(`${API}/sessions/${twoBradSession}/analyze/pathway`, { data: { group_column: 'group' } });
+      expect(res.status(), await res.text()).toBeLessThan(300);
+      const data = (await res.json()).result_data;
+      expect(data.engine).toContain('KEGG REST');
+      expect(data.n_ko_features).toBe(50);
+      expect(data.is_demo).toBe(false);
+      await ctx.dispose();
+    });
+
+    test('HUMAnN3: the pages analyse the pathway table, KEGG explains why it cannot', async () => {
+      const ctx = await api();
+      const pcoa = await ctx.post(`${API}/sessions/${humann3Session}/analyze/pcoa`, {
+        data: { parameters: { metric: 'braycurtis', ordination: 'pcoa' }, group_column: 'Bleeding' },
+      });
+      expect(pcoa.status(), await pcoa.text()).toBeLessThan(300);
+      const kegg = await ctx.post(`${API}/sessions/${humann3Session}/analyze/pathway`, { data: { group_column: 'Bleeding' } });
+      expect(kegg.status()).toBe(400);
+      expect((await kegg.json()).detail).toContain('rows are pathway ids');
+      await ctx.dispose();
+    });
+
+    test('Microbiome page: the KEGG panel sends the chosen grouping variable', async ({ page }) => {
+      await openPage(page, twoBradSession, '/microbiome');
+      await page.getByTestId('tab-network').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'KEGG Pathway Analysis' }).first().click();
+      await expect(page.getByTestId('select-kegg-group')).toContainText('group');
+      // the request carries the grouping variable the server builds the foreground from
+      const sent = page.waitForRequest((r) => r.url().includes('/analyze/pathway') && r.method() === 'POST');
+      await runModule(page, /run analysis/i, '/analyze/pathway');
+      expect((await sent).postDataJSON().group_column).toBe('group');
+    });
   });
 });

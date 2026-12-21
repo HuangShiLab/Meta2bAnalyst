@@ -119,7 +119,9 @@ def _python_combat_fallback(
         batch_means = vals.groupby(batch).mean()
         batch_stds = vals.groupby(batch).std(ddof=1).replace(0, 1e-6)
         grand_mean = vals.mean()
-        grand_std = vals.std(ddof=1).replace(0, 1e-6)
+        # a scalar std has no .replace (the fallback crashed here whenever R
+        # ComBat-seq failed, e.g. on a relative-abundance table)
+        grand_std = float(vals.std(ddof=1)) or 1e-6
 
         for b in batch.unique():
             mask = batch == b
@@ -526,6 +528,24 @@ def run_batch_correction(
             },
             "plot_data": {},
         }
+
+    if method == "combat_seq":
+        # ComBat-seq fits a negative-binomial model to raw counts. A relative-
+        # abundance table used to be truncated to integers on this path -- an
+        # all-zero matrix -- so R failed with "'counts' must contain at least
+        # one value" and the Python stand-in crashed after it.
+        numeric = df.apply(pd.to_numeric, errors="coerce")
+        non_integer = float((((numeric % 1) != 0) & numeric.notna()).to_numpy().mean()) if numeric.size else 0.0
+        if non_integer > 0.01:
+            col_sums = numeric.sum(axis=0)
+            compositional = bool(abs(float(col_sums.median()) - 1.0) < 1e-3)
+            raise ValueError(
+                f"batch_correction with method='combat_seq' needs raw integer counts, but {non_integer:.0%} of "
+                "this table's values are not integers"
+                + (" and every sample sums to 1, i.e. the table holds relative abundances" if compositional else "")
+                + ". Pass method='combat' (location-scale adjustment) for such a table, or upload "
+                "the raw count table for combat_seq."
+            )
 
     # ── Determine engine ──
     engine = "python"

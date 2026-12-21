@@ -15,6 +15,8 @@ import asyncio
 import inspect
 import json
 import logging
+import math
+import re
 import time
 import traceback
 from pathlib import Path
@@ -22,6 +24,7 @@ from typing import Dict, Any, List, Optional, Callable, AsyncGenerator, Tuple
 from dataclasses import dataclass, field
 from collections import defaultdict, deque
 
+import numpy as np
 import pandas as pd
 
 from app.agent.module_registry import get_module_spec, ModuleSpec
@@ -47,6 +50,7 @@ from app.services.causal_effect import run_causal_effect
 from app.services.dysbiosis_index import run_dysbiosis_index
 from app.services.mediation_analysis import run_bidirectional_mediation
 from app.services.opls_da import run_opls_da
+from app.services.functional_analysis import is_ko_feature
 
 logger = logging.getLogger(__name__)
 
@@ -770,15 +774,104 @@ def _get_module_function(module_name: str) -> Callable:
             return _with_pairing(
                 run_cross_omics_analysis(df, df2, metadata_df, parameters=params), pairing)
 
-        def _run_pathway_kegg(df, upstream_results=None, **kw):
+        def _run_spatial_gradient(df, metadata_df=None, **kw):
+            """Distance-decay / gradient analysis across body sites.
+
+            Without a site column the service said "Site column 'None' not
+            found in metadata" (the 2bRAD-M example, one site, no column).
+            """
+            site = kw.get("site_column")
+            if not site or (metadata_df is not None and site not in metadata_df.columns):
+                from app.services.multiomics_common import missing_column_error
+                raise missing_column_error(
+                    "spatial_gradient", "site_column", site, metadata_df,
+                    "naming the body site each sample comes from, so that community differences can be "
+                    "related to the distances between sites (pass site_column)")
+            return run_spatial_gradient(
+                df.T,
+                metadata_df=metadata_df,
+                site_column=site,
+                spatial_distance_matrix=kw.get("spatial_distance_matrix"),
+                method=kw.get("method", "distance_decay"),
+            )
+
+        def _run_pathway_kegg(df, metadata_df=None, upstream_results=None, **kw):
             """KEGG over-representation analysis.
 
             The foreground KO set comes from a differential step of the same
             plan (``upstream_results``, wired in ``_execute_step``), from the
             ``significant_features`` parameter, or from nothing -- in which
             case the service refuses instead of inventing one.
+
+            Only differential results whose features are KOs count: a plan
+            whose marker step ran on the taxon table (the default for every
+            single-table module) used to end in "has no foreground set" with
+            no word on why the marker step did not supply one.
             """
-            return run_pathway_analysis(df, parameters=kw, upstream_results=upstream_results)
+            from app.services.functional_analysis import _row_id, _significant_list
+
+            def _tested(res: Dict[str, Any]) -> List[str]:
+                """Every feature id a differential result carries a row for."""
+                ids: List[str] = []
+                rows = res.get("results") if isinstance(res.get("results"), list) else res.get("all_features")
+                ids += [_row_id(r) for r in (rows or []) if isinstance(r, dict)]
+                comps = res.get("comparisons")
+                if isinstance(comps, dict):
+                    for comp in comps.values():
+                        if isinstance(comp, dict):
+                            rows = comp.get("results") or comp.get("top_markers")
+                            ids += [_row_id(r) for r in (rows or []) if isinstance(r, dict)]
+                return [i for i in ids if i]
+
+            # on a table that is not KOs the service refuses first (the more
+            # fundamental problem); here the table is a KO table
+            ko_steps, other_steps, flagged = [], [], 0
+            differential = [r for r in (upstream_results or []) if isinstance(r, dict)
+                            and any(k in r for k in ("significant_features", "comparisons", "all_features"))]
+            if _is_ko_table(df):
+                # a step counts by what it tested, not by what it flagged
+                for res in differential:
+                    tested = _tested(res)
+                    if tested and all(is_ko_feature(f) for f in tested[:200]):
+                        ko_steps.append(res)
+                        flagged += len(_significant_list(res))
+                    else:
+                        other_steps.append(res)
+            if not flagged and not kw.get("significant_features") and kw.get("group_column") \
+                    and metadata_df is not None and _is_ko_table(df):
+                # no differential step of the plan supplies KOs, but the plan
+                # names a grouping variable: the foreground is the KOs that
+                # differ between its two groups (the same rule as the KEGG page)
+                from app.services.analysis_engine import AnalysisEngine, resolve_comparison_groups
+                g1, g2 = resolve_comparison_groups(metadata_df, str(kw["group_column"]),
+                                                   kw.get("comparisons"), kw.get("reference_group"))
+                diff = AnalysisEngine().differential_wilcoxon(df, metadata_df, str(kw["group_column"]), g1, g2)
+                significant = diff[diff["padj"] < 0.05] if len(diff) else diff
+                if len(significant):
+                    ko_steps.append({
+                        "step_id": "pathway_kegg (Wilcoxon rank-sum on the KO table, built in)",
+                        "test_method": "Wilcoxon rank-sum (Mann-Whitney U)",
+                        "group_column": str(kw["group_column"]), "group1": g1, "group2": g2,
+                        "significant_features": significant.to_dict(orient="records"),
+                    })
+                    flagged = len(significant)
+            if _is_ko_table(df) and not flagged and not kw.get("significant_features"):
+                if ko_steps:
+                    named = ", ".join(str(r.get("step_id") or r.get("test_method") or "a step") for r in ko_steps)
+                    raise ValueError(
+                        f"pathway_kegg has no foreground set of KOs: the differential step(s) of this plan "
+                        f"({named}) ran on the KO table but flagged no KO at their thresholds. Loosen "
+                        "pvalue_threshold / fc_threshold of that step, or pass significant_features as a list "
+                        "of KO ids.")
+                if other_steps:
+                    named = ", ".join(str(r.get("step_id") or r.get("test_method") or "a step") for r in other_steps)
+                    raise ValueError(
+                        "pathway_kegg has no foreground set of KOs: the differential steps of this plan "
+                        f"({named}) tested the taxon table, whose significant features are not KOs. Run a "
+                        "differential step on the KO table before pathway_kegg (metabolome_marker with "
+                        "data_type=metabolome, the layer the KO table occupies), or pass significant_features "
+                        "as a list of KO ids.")
+            return run_pathway_analysis(df, parameters=kw, upstream_results=ko_steps)
 
         def _run_cross_correlation(df, df2=None, metadata_df=None, **kw):
             """Genus x metabolite Spearman/Pearson correlation with BH FDR.
@@ -932,9 +1025,14 @@ def _get_module_function(module_name: str) -> Callable:
                     transformation="log1p", test_method="welch",
                     pvalue_threshold=p_cut,
                     fc_threshold=fc_cut)
+                # marker discovery reports one entry per non-reference level
+                # under "comparisons" (reading a "group_results" key that it
+                # never writes made this module report "no significant
+                # features" even when the same test had just found 28)
+                comparisons = marker.get("comparisons") or marker.get("group_results") or {}
                 sig, seen = [], set()
-                for grp in (marker.get("group_results") or {}).values():
-                    for r in grp.get("results", []):
+                for grp in comparisons.values():
+                    for r in (grp or {}).get("results", []):
                         name = r.get("metabolite")
                         if r.get("significant") and name and name not in seen:
                             seen.add(name)
@@ -942,13 +1040,12 @@ def _get_module_function(module_name: str) -> Callable:
                 if not sig:
                     # the differential test ran and found nothing: say so
                     # instead of failing as if no differential step existed
-                    n_tested = sum(len(grp.get("results", []))
-                                   for grp in (marker.get("group_results") or {}).values())
+                    n_tested = sum(len((grp or {}).get("results", [])) for grp in comparisons.values())
                     return {
                         "status": "no_significant_features",
                         "message": (
                             f"no metabolite passed the differential thresholds "
-                            f"(p < {p_cut}, |log2FC| >= {fc_cut}) for '{group_column}' with "
+                            f"(p < {p_cut}, fold change >= {fc_cut}) for '{group_column}' with "
                             f"reference '{reference_group}', so there is no feature set to "
                             f"enrich; no class was tested"),
                         "group_column": group_column,
@@ -1009,7 +1106,21 @@ def _get_module_function(module_name: str) -> Callable:
             return result
 
         def _run_unifrac(df, metadata_df=None, **kw):
-            """UniFrac wrapper: promote the PCoA plot to plot_data."""
+            """UniFrac on a tree simulated from taxon-name similarity (no
+            phylogeny input exists).  The HTTP endpoint refuses it unless
+            acknowledged (_guard_unvalidated); the agent path ran it silently
+            -- on the Huang demo that cost 152 s and returned a "UniFrac"
+            PCoA and PERMANOVA over made-up phylogenetic distances.  Same
+            rule as functional_prediction: refuse unless the plan says
+            demo_mode."""
+            if not (kw.get("demo_mode") or kw.get("acknowledge_unvalidated")):
+                raise ValueError(
+                    "unifrac is not available as a phylogenetic distance: it needs a tree, and no "
+                    "phylogeny is attached to this session -- the module would simulate one from "
+                    "taxon-name similarity, and those distances are not UniFrac (their PERMANOVA "
+                    "p-values mean nothing). Use microbiome_pcoa or permanova with distance_metric "
+                    "braycurtis (or jaccard for presence/absence), or pass demo_mode=true to see "
+                    "the simulated-tree pipeline.")
             result = run_phylogenetic_analysis(df, metadata_df, parameters={
                 "weighted": kw.get("weighted", True),
                 "group_column": kw.get("group_column"),
@@ -1018,6 +1129,40 @@ def _get_module_function(module_name: str) -> Callable:
             })
             if isinstance(result, dict) and isinstance(result.get("plots"), dict):
                 result["plot_data"] = result["plots"].get("unifrac_pcoa")
+            return result
+
+        def _run_functional_prediction(df, metadata_df=None, **kw):
+            """PICRUSt2-style prediction against the repository's hand-written
+            reference table: a dozen gut genera with made-up copy numbers
+            ("mock reference database", functional_prediction.py).  The HTTP
+            endpoint refuses it unless acknowledged (_guard_unvalidated); the
+            agent path ran it silently -- on the Huang demo 3 of 45 genera
+            matched, and differential-pathway p-values were drawn from the
+            toy numbers.  Same rule here: refuse unless the plan says
+            demo_mode, and label what is then returned."""
+            if not (kw.get("demo_mode") or kw.get("acknowledge_unvalidated")):
+                raise ValueError(
+                    "functional_prediction is not available as a prediction: its KO "
+                    "reference is a small hand-written table for a few gut genera, not "
+                    "the PICRUSt2 reference data, so the KOs, pathways and their "
+                    "group differences would be invented. Run PICRUSt2 outside the "
+                    "platform and upload its KO table (file type humann3) for "
+                    "pathway_kegg, or pass demo_mode=true to see the pipeline on the "
+                    "toy reference.")
+            params = {k: v for k, v in kw.items()
+                      if k not in ("demo_mode", "acknowledge_unvalidated")}
+            result = run_functional_prediction(df, metadata_df, parameters=params)
+            if isinstance(result, dict) and "error" not in result:
+                result["provenance"] = {
+                    "engine": "MOCK reference table (development only)",
+                    "unvalidated": True,
+                    "note": ("KOs and pathways come from a hand-written toy reference; "
+                             "they are not a PICRUSt2 prediction and must not be reported"),
+                }
+                warnings = result.get("warnings")
+                if not isinstance(warnings, list):
+                    warnings = result["warnings"] = []
+                warnings.append("DEMO ONLY: toy KO reference, not PICRUSt2 -- do not report")
             return result
 
         def _run_source_tracking(df, metadata_df=None, **kw):
@@ -1045,11 +1190,15 @@ def _get_module_function(module_name: str) -> Callable:
                 parsed = parse_strain2bscan_output(df)
                 species_col = [c for c in parsed.columns if 'species' in c]
                 if not species_col:
-                    return {
-                        "error": "No species column found in the strain table; "
-                                 "pass an explicit 'species' parameter.",
-                        "plot_data": None,
-                    }
+                    # the old message ("pass an explicit 'species' parameter")
+                    # sent users of a taxon abundance table looking for a way to
+                    # make it work; there is none without a strain table
+                    raise ValueError(
+                        "strain_analyzer needs a Strain2bScan strain table (one row per strain x "
+                        "sample with species, ANI and coverage columns; upload it with file type "
+                        f"'strain'). This session's microbiome table is a taxon abundance table "
+                        f"({df.shape[0]} features x {df.shape[1]} samples) and holds no strain records."
+                    )
                 species = str(parsed[species_col[0]].value_counts().idxmax())
             result, strain_count = run_strain_profile(df, species, params)
             result["species_analyzed"] = species
@@ -1162,8 +1311,11 @@ def _get_module_function(module_name: str) -> Callable:
                     kw.get("subject_column"))
                 if len(sites) < 2:
                     raise ValueError(
-                        f"gbdt_interaction needs >= 2 body sites to cross, "
-                        f"found {list(sites)}; or pass params.target_column")
+                        f"gbdt_interaction needs >= 2 body sites to cross, found {list(sites)} "
+                        f"in site_column {kw.get('site_column')!r}; or pass params.target_column. "
+                        "A session uploaded as one table per site reaches the agent as its most "
+                        "recent table only -- the Multi-site page merges per-site tables, or "
+                        "upload one table holding every site's samples.")
                 a_name = kw.get("site_a") or sorted(sites)[0]
                 b_name = kw.get("site_b") or sorted(sites)[1]
                 for nm in (a_name, b_name):
@@ -1172,6 +1324,16 @@ def _get_module_function(module_name: str) -> Callable:
                             f"site '{nm}' not found; available: {list(sites)}")
                 layer_a, layer_b = sites[a_name], sites[b_name]
                 target_df = _subject_level(df2, metadata_df, kw)
+                shared = layer_a.index.intersection(layer_b.index).intersection(target_df.index)
+                if len(shared) < 15:
+                    raise ValueError(
+                        f"gbdt_interaction crosses site '{a_name}' with site '{b_name}' at subject "
+                        f"level, but only {len(shared)} subject(s) have samples from both sites "
+                        "and the target table: each subject was sampled at one site only, so there "
+                        "is no within-subject site pair to model. Pass params.target_column (a "
+                        "numeric metadata variable) to model microbiome x metabolome interactions "
+                        "on it instead, or use a study in which subjects are sampled at both sites."
+                    )
 
             return gbdt_interaction_analysis(
                 layer_a, layer_b, target_df,
@@ -1206,6 +1368,13 @@ def _get_module_function(module_name: str) -> Callable:
             group_column = kw.get("group_column")
             if not group_column:
                 raise ValueError("cross_site_concordance needs params.group_column")
+            # a multi-level grouping: the named case/reference pair selects
+            # the two levels to compare
+            named = {str(g) for g in (kw.get("case_group"), kw.get("reference_group")) if g}
+            if (len(named) == 2 and metadata_df is not None and group_column in metadata_df.columns
+                    and metadata_df[group_column].astype(str).nunique() > 2
+                    and named <= set(metadata_df[group_column].astype(str))):
+                metadata_df = metadata_df[metadata_df[group_column].astype(str).isin(named)]
             layers = _site_tables(df, metadata_df, kw)
             if df2 is not None:
                 layers["metabolome"] = _subject_level(df2, metadata_df, kw)
@@ -1273,7 +1442,7 @@ def _get_module_function(module_name: str) -> Callable:
             "network_sparcc": lambda df, metadata_df=None, **kw: run_network_analysis(
                 df, **_service_kwargs(run_network_analysis, kw)),
             "pathway_kegg": _run_pathway_kegg,
-            "functional_prediction": lambda df, **kw: run_functional_prediction(df, parameters=kw),
+            "functional_prediction": _run_functional_prediction,
             "tsne": _run_tsne,
             "umap": _run_umap,
             "maaslin3": _run_maaslin3,
@@ -1303,6 +1472,8 @@ def _get_module_function(module_name: str) -> Callable:
                 presence_threshold=kw.get("presence_threshold", 0.0),
                 fdr_alpha=kw.get("fdr_alpha", 0.05),
                 random_state=kw.get("random_state", 42),
+                case_group=kw.get("case_group"),
+                reference_group=kw.get("reference_group"),
             ),
             "metabolic_contribution": _run_metabolic_contribution,
             "envfit": lambda df=None, df2=None, metadata_df=None, **kw: run_envfit(
@@ -1319,6 +1490,7 @@ def _get_module_function(module_name: str) -> Callable:
                 pilot_df=metadata_df,
                 pilot_target_column=kw.get("pilot_target_column"),
                 pilot_group_column=kw.get("pilot_group_column"),
+                pilot_groups=[g for g in (kw.get("case_group"), kw.get("reference_group")) if g] or None,
             ),
             "aldex2": lambda df, metadata_df=None, **kw: run_aldex2_analysis(
                 df.T, metadata_df,
@@ -1573,13 +1745,7 @@ def _get_module_function(module_name: str) -> Callable:
             # Services below expect samples x features; session tables are
             # features x samples, so transpose (same convention as
             # metabolome_alpha / maaslin3 / _site_tables above).
-            "spatial_gradient": lambda df, metadata_df=None, **kw: run_spatial_gradient(
-                df.T,
-                metadata_df=metadata_df,
-                site_column=kw.get("site_column"),
-                spatial_distance_matrix=kw.get("spatial_distance_matrix"),
-                method=kw.get("method", "distance_decay"),
-            ),
+            "spatial_gradient": _run_spatial_gradient,
             "dmi": lambda df, metadata_df=None, **kw: run_dmi(
                 df.T,
                 metadata_df=metadata_df,
@@ -1690,6 +1856,91 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
 #: protocol modules registered with an optional second layer that should still
 #: receive it whenever the session holds one
 _SECOND_LAYER_WHEN_PRESENT = ("sample_linkage", "omics_qc")
+
+#: modules whose registry input is one table but that read whichever omics
+#: layer the session holds (a HUMAnN3 KO table arrives typed humann3 and is
+#: the session's metabolome layer); the service judges whether it is usable
+_ANY_LAYER_MODULES = ("pathway_kegg",)
+
+#: executor wrappers that refuse a missing second layer themselves, with the
+#: alternative the module offers (a metadata target); their sentence wins
+_WRAPPED_SECOND_LAYER_GUARD = ("cross_site_permanova", "cross_omics_gbdt",
+                               "cross_site_network", "gbdt_interaction")
+
+#: what the second session slot is called when its rows are KO ids, or
+#: MetaCyc pathway ids (the upload page's HUMAnN3 example)
+_KO_LAYER_NAME = "functional (KO)"
+_PATHWAY_LAYER_NAME = "functional (pathway)"
+#: MetaCyc pathway ids: UNMAPPED, GLYCOLYSIS, PWY-3841, SHORT_CHAIN_FATTY_ACID_PRODUCTION
+_PATHWAY_ROW = re.compile(r"^(UNMAPPED|UNINTEGRATED|PWY-\d+|[A-Z0-9]+(_[A-Z0-9]+)+)$")
+
+
+def _is_ko_table(frame: Optional[pd.DataFrame]) -> bool:
+    """Half or more of the first 200 row ids are KO ids (K#####)."""
+    if frame is None or len(frame.index) == 0:
+        return False
+    head = [str(i) for i in frame.index[:200]]
+    return sum(1 for i in head if is_ko_feature(i)) >= 0.5 * len(head)
+
+
+def _layer_name(frame: Optional[pd.DataFrame], slot_name: str) -> str:
+    """What a session table is, for the protocol modules that name their
+    layers in prose, tables and statistics (omics_qc, sample_linkage).
+
+    The slot name is right unless the rows are KO ids or pathway ids: a
+    HUMAnN3 profile is stored as the session's metabolome layer, but calling
+    it "metabolome" would mislabel every statistic and sentence of the QC
+    report.
+    """
+    if frame is None or len(frame.index) == 0:
+        return slot_name
+    head = [str(i) for i in frame.index[:200]]
+    if _is_ko_table(frame):
+        return _KO_LAYER_NAME
+    if sum(1 for i in head if _PATHWAY_ROW.match(i)) >= 0.5 * len(head):
+        return _PATHWAY_LAYER_NAME
+    return slot_name
+
+
+def _refuse_missing_table(module: str, kwargs: Dict[str, Any], spec: Any,
+                          session_data: Dict[str, Any]) -> None:
+    """Refuse, in one sentence, a module asked for on a session that lacks
+    the table it needs.
+
+    The wiring in ``_execute_step`` hands a module ``None`` for a required
+    layer when the session has no such table, and the services then died
+    with "'NoneType' object has no attribute 'T'" -- metabolome_pca, diablo,
+    mmvec, mofa, o2pls, rda, sparse_cca on a microbiome-only session (the
+    sample-data matrix, 2026-12).  Services with their own, more specific
+    guard keep raising it for everything this check leaves alone: an empty
+    or misaligned table, a table of the wrong kind.
+    """
+    if module in _SUMMARY_MODULES or module == "data_validator":
+        return
+    req = spec.input_requirements or {}
+    needs_mb = req.get("microbiome") == "required"
+    needs_met = req.get("metabolome") == "required"
+    if not (needs_mb or needs_met or req.get("data") == "required"):
+        return
+    # the tables are named for what they hold (a KO or pathway table is not
+    # "a metabolome table")
+    have = [f"a {_layer_name(session_data.get(key), key)} table"
+            for key in ("microbiome", "metabolome") if session_data.get(key) is not None]
+    if not have:
+        lack = "this session has no feature table"
+    else:
+        lack = "this session has only " + (" and ".join(have) if len(have) > 1 else have[0])
+    if kwargs.get("df") is None:
+        if kwargs.get("data_type") == "metabolome" or (needs_met and not needs_mb):
+            layer = "a metabolome table"
+        elif needs_mb and not needs_met:
+            layer = "a microbiome table"
+        else:
+            layer = "a feature table"
+        raise ValueError(f"{module} needs {layer}; {lack}")
+    if (needs_mb and needs_met and kwargs.get("df2") is None
+            and module not in _WRAPPED_SECOND_LAYER_GUARD):
+        raise ValueError(f"{module} needs both omics layers; {lack}")
 
 #: two-layer and subtyping modules whose statistics assume independent samples.
 #: None of these services knows the study design, so when the step names a
@@ -1889,6 +2140,87 @@ _DISTANCE_ALIASES: Dict[str, str] = {
     "unifrac": "unifrac", "weighted_unifrac": "weighted_unifrac",
     "unweighted_unifrac": "unweighted_unifrac", "aitchison": "aitchison",
 }
+
+
+#: modules whose running time grows faster than the number of features, and
+#: the number of features per table the executor lets them see (a user-given
+#: ``max_features`` replaces the number).  On the species-level sample table
+#: (5186 features) every one of them ran past the 15-minute limit.
+_WIDE_TABLE_CAPS = {
+    "spiec_easi": 60,        # nlambda x p Lasso fits per subsample, rep_num subsamples
+    "songbird": 300,         # Newton steps on a (p x classes)-squared Hessian
+    "sparse_cca": 300,
+    "spls": 300,
+    "cross_omics_gbdt": 300,
+    "cross_site_network": 300,
+}
+
+#: the four all-pairs modules: what grows is the product of the two feature
+#: counts (45 x 1125 = 50,625 pairs took 182 s in cross_omics_gbdt on the
+#: multi-omics demo).  A pair of tables under the budget runs whole; a larger
+#: pair is reduced to fit it, the smaller table kept whole where that suffices.
+_PAIR_BUDGETS = {"sparse_cca": 60_000, "spls": 60_000,
+                 "cross_omics_gbdt": 60_000, "cross_site_network": 60_000}
+
+
+def _cap_wide_tables(module: str, kwargs: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Keep the widest tables a slow module can finish on.
+
+    Rewrites ``kwargs["df"]`` / ``kwargs["df2"]`` in place to their most
+    varied features and returns one record per table that was reduced
+    (``{"table", "kept", "of", "rule"}``), for the caller to write into the
+    result and its warnings.  ``params.max_features`` sets the number; the
+    key is consumed here because no service accepts it.
+    """
+    cap = _WIDE_TABLE_CAPS.get(module)
+    if not cap:
+        return []
+    requested = kwargs.pop("max_features", None)
+    given = isinstance(requested, (int, float)) and not isinstance(requested, bool) and requested >= 2
+    if given:
+        cap = int(requested)
+    tables = [(key, slot, kwargs.get(key)) for key, slot in (("df", "microbiome"), ("df2", "metabolome"))]
+    tables = [(key, slot, frame) for key, slot, frame in tables if isinstance(frame, pd.DataFrame)]
+    limits = {key: cap for key, _, _ in tables}
+    budget = _PAIR_BUDGETS.get(module)
+    if budget and not given:
+        sizes = [len(frame.index) for _, _, frame in tables]
+        if math.prod(sizes) <= budget:
+            return []
+        root = int(budget ** 0.5)
+        for i, (key, _, _) in enumerate(tables):
+            other = sizes[1 - i] if len(tables) == 2 else sizes[i]
+            limits[key] = min(cap, max(root, budget // max(other, 1)))
+    records: List[Dict[str, Any]] = []
+    for key, slot, frame in tables:
+        limit = limits[key]
+        if len(frame.index) <= limit:
+            continue
+        values = frame.to_numpy(dtype=float)
+        present = np.nan_to_num(values, nan=0.0)
+        prevalence = (present > 0).mean(axis=1)
+        varied = pd.Series(np.nanvar(present, axis=1), index=frame.index)
+        rule = "highest variance"
+        common = prevalence >= 0.05
+        if 0 < int(common.sum()) < len(frame.index):
+            # features seen in hardly any sample never make the cut, and are
+            # not used to fill the cap either
+            varied = varied[common]
+            rule = "highest variance among features present in at least 5% of samples"
+        kept = set(varied.sort_values(ascending=False).index[:limit])
+        reduced = frame.loc[frame.index.isin(kept)]
+        records.append({"table": _layer_name(frame, slot), "kept": int(len(reduced.index)),
+                        "of": int(len(frame.index)), "rule": rule})
+        kwargs[key] = reduced
+    return records
+
+
+def _feature_cap_note(records: List[Dict[str, Any]], module: str) -> str:
+    what = " and ".join(
+        f"the {r['kept']} of {r['of']} {r['table']} features with the {r['rule']}" for r in records)
+    return (f"Feature cap: {module} ran on {what}; its running time grows faster than the "
+            "number of features and the full table would not finish. Set params.max_features "
+            "to change the number.")
 
 
 def _snap_column_name(value: Any, columns: List[str], synonyms: tuple = ()) -> Optional[str]:
@@ -2270,6 +2602,12 @@ class WorkflowExecutor:
                 kwargs["df"] = self.session_data["metabolome"]
             if self.session_data.get("metabolome") is not None and kwargs.get("df") is not self.session_data.get("metabolome"):
                 kwargs["df2"] = self.session_data["metabolome"]
+            # Name the layers as the session holds them: a session without a
+            # microbiome hands its metabolome as df (on the sample-data matrix
+            # the QC then reported "261 microbiome samples x 1125 features").
+            first_slot = "microbiome" if kwargs.get("df") is self.session_data.get("microbiome") else "metabolome"
+            kwargs.setdefault("layer1", _layer_name(kwargs.get("df"), first_slot))
+            kwargs.setdefault("layer2", _layer_name(kwargs.get("df2"), "metabolome"))
 
         if reqs.get("data") == "required" and kwargs_override is None:
             # Default to microbiome if available, otherwise metabolome
@@ -2282,6 +2620,20 @@ class WorkflowExecutor:
                     kwargs["df"] = self.session_data.get("metabolome")
                 else:
                     kwargs["df"] = self.session_data.get("microbiome")
+
+        # A KO table from HUMAnN3 is uploaded typed humann3, which the session
+        # loads as its metabolome layer; the pathway module reads whichever
+        # layer the session holds and says so when it is not KO-indexed.
+        if step.module in _ANY_LAYER_MODULES:
+            # the layer that can be mapped to KOs wins: the 2bRAD-M example
+            # holds a species table and a KO table, and the module used to
+            # take the species table and refuse
+            layers = [self.session_data.get("microbiome"), self.session_data.get("metabolome")]
+            ko_layer = next((f for f in layers if _is_ko_table(f)), None)
+            if ko_layer is not None:
+                kwargs["df"] = ko_layer
+            elif kwargs.get("df") is None and self.session_data.get("metabolome") is not None:
+                kwargs["df"] = self.session_data["metabolome"]
 
         # The validator inspects every table the session has, so hand it both
         # feature tables explicitly instead of relying on the generic df/df2
@@ -2330,6 +2682,10 @@ class WorkflowExecutor:
             # distance spellings) before the module sees them.
             param_corrections = self._normalize_step_params(step, kwargs)
 
+        # A module asked for on a session that lacks the table it needs is
+        # refused here, in one sentence, before any service sees None.
+        _refuse_missing_table(step.module, kwargs, spec, self.session_data)
+
         # Repeated measures: cross-sectional modules get one row per subject
         # (or, when that is not possible, the result says the samples are not
         # independent).  Runs after normalisation so a snapped subject column
@@ -2348,6 +2704,7 @@ class WorkflowExecutor:
         # Execute
         logger.info(f"Executing step {step.id}: {step.module}")
         start_time = time.time()
+        feature_selection = _cap_wide_tables(step.module, kwargs)
 
         # Run in thread pool for CPU-bound analysis
         loop = asyncio.get_event_loop()
@@ -2355,6 +2712,13 @@ class WorkflowExecutor:
 
         elapsed = time.time() - start_time
         logger.info(f"Step {step.id} completed in {elapsed:.2f}s")
+
+        if feature_selection and isinstance(result, dict) and "error" not in result:
+            result["feature_selection"] = feature_selection
+            warnings = result.get("warnings")
+            if not isinstance(warnings, list):
+                warnings = result["warnings"] = []
+            warnings.append(_feature_cap_note(feature_selection, step.module))
 
         if repeated and isinstance(result, dict) and "error" not in result:
             note = _repeated_measures_note(step.module, repeated)

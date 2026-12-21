@@ -213,12 +213,13 @@ def _coverage_matrix(cov: pd.DataFrame) -> Optional[Tuple[List[str], List[str], 
     return subjects, times, ct.to_numpy()
 
 
-def _subject_time_heatmap(cov1: pd.DataFrame, cov2: Optional[pd.DataFrame]) -> Optional[Dict[str, Any]]:
+def _subject_time_heatmap(cov1: pd.DataFrame, cov2: Optional[pd.DataFrame],
+                          layer1: str = "microbiome", layer2: str = "metabolome") -> Optional[Dict[str, Any]]:
     """Subject x timepoint coverage, one subplot per layer."""
     from plotly.subplots import make_subplots
     m1 = _coverage_matrix(cov1)
     m2 = _coverage_matrix(cov2) if cov2 is not None else None
-    panels = [p for p in ((m1, "microbiome layer"), (m2, "metabolome layer")) if p[0] is not None]
+    panels = [p for p in ((m1, f"{layer1} layer"), (m2, f"{layer2} layer")) if p[0] is not None]
     if not panels:
         return None
     fig = make_subplots(rows=1, cols=len(panels), subplot_titles=[t for _, t in panels])
@@ -245,6 +246,8 @@ def run_sample_linkage(
     time_column: Optional[str] = None,
     site_column: Optional[str] = None,
     link_by: Optional[Sequence[str]] = None,
+    layer1: str = "microbiome",
+    layer2: str = "metabolome",
 ) -> Dict[str, Any]:
     """Check how the samples of the two omics layers correspond (eight-step protocol, step 1).
 
@@ -261,6 +264,9 @@ def run_sample_linkage(
         link_by: explicit design-key columns; overrides the subject/time/site
             trio when given.  A single comma-separated string
             (``"subject,week"``) is accepted as a column list.
+        layer1, layer2: what the two tables are.  A session without a
+            microbiome hands its metabolome as ``df``; calling that
+            "microbiome" mislabelled every sentence of the report.
 
     Returns:
         dict with the full ``linkage_table`` (one row per layer-1 sample),
@@ -268,14 +274,14 @@ def run_sample_linkage(
     """
     # a transposed table (samples x features) would otherwise produce a silently
     # wrong "nothing pairs" finding
-    check_orientation(df, metadata_df, "microbiome")
+    check_orientation(df, metadata_df, layer1)
     if df2 is not None:
-        check_orientation(df2, metadata_df, "metabolome")
+        check_orientation(df2, metadata_df, layer2)
     if isinstance(link_by, str):                          # "subject,week" -> column list
         link_by = [p.strip() for p in link_by.split(",") if p.strip()]
 
-    X1, n_dup1 = _load_layer(df, "microbiome")
-    X2, n_dup2 = (None, 0) if df2 is None else _load_layer(df2, "metabolome")
+    X1, n_dup1 = _load_layer(df, layer1)
+    X2, n_dup2 = (None, 0) if df2 is None else _load_layer(df2, layer2)
     samples1 = [str(s) for s in X1.index]
     samples2 = [] if X2 is None else [str(s) for s in X2.index]
     meta, n_dup_meta = _prep_meta(metadata_df)
@@ -418,16 +424,16 @@ def run_sample_linkage(
 
     # ── plots ──
     if X2 is not None:
-        bar = _bar("Sample linkage: how microbiome samples pair with metabolome samples",
+        bar = _bar(f"Sample linkage: how {layer1} samples pair with {layer2} samples",
                    ["exact ID", "by design key", "unmatched (layer 1)", "ambiguous (both layers)"],
                    [n_exact, n_by_design, n_unmatched1, n_ambiguous + n_amb2])
     else:
-        bar = _bar("Metadata coverage of the microbiome layer",
+        bar = _bar(f"Metadata coverage of the {layer1} layer",
                    ["in metadata", "missing from metadata", "duplicate subject-time rows"],
                    [n_in_meta, n1 - n_in_meta, dup_rows])
     heatmap = None
     if subj_col is not None and time_col is not None:
-        heatmap = _subject_time_heatmap(cov1, cov2)
+        heatmap = _subject_time_heatmap(cov1, cov2, layer1, layer2)
     plots: Dict[str, Any] = {"match_counts": bar}
     if heatmap is not None:
         plots["subject_time_heatmap"] = heatmap
@@ -435,20 +441,20 @@ def run_sample_linkage(
     # ── report text ──
     dup_note = ""
     if n_dup1 or n_dup2 or n_dup_meta:
-        dup_note = (f" Dropped as duplicates (first occurrence kept): {n_dup1} microbiome and "
-                    f"{n_dup2} metabolome sample ID(s), {n_dup_meta} metadata row(s).")
+        dup_note = (f" Dropped as duplicates (first occurrence kept): {n_dup1} {layer1} and "
+                    f"{n_dup2} {layer2} sample ID(s), {n_dup_meta} metadata row(s).")
     if X2 is not None:
         paired_desc = f"{n_exact} by exact sample ID"
         if n_by_design:
             paired_desc += f", {n_by_design} by design key ({key_label})"
         texts = [
-            f"Sample correspondence (eight-step protocol, step 1): {n1} microbiome sample(s) vs {n2} "
-            f"metabolome sample(s); {n_paired} paired ({paired_desc}); fraction paired "
+            f"Sample correspondence (eight-step protocol, step 1): {n1} {layer1} sample(s) vs {n2} "
+            f"{layer2} sample(s); {n_paired} paired ({paired_desc}); fraction paired "
             f"{stats['fraction_paired']:.2f}.{dup_note}",
-            f"Lost or flagged: {n_unmatched1} microbiome and {len(unmatched2)} metabolome sample(s) unpaired; "
+            f"Lost or flagged: {n_unmatched1} {layer1} and {len(unmatched2)} {layer2} sample(s) unpaired; "
             f"{n_ambiguous + n_amb2} sample(s) sit on duplicated design keys and were never paired; "
-            f"{n_tm} timepoint and {n_sm} site mismatch flag(s); {n_missing_meta} microbiome and "
-            f"{n_missing_meta2} metabolome sample(s) missing metadata.",
+            f"{n_tm} timepoint and {n_sm} site mismatch flag(s); {n_missing_meta} {layer1} and "
+            f"{n_missing_meta2} {layer2} sample(s) missing metadata.",
         ]
         if n_paired and n_by_design == 0:
             texts.append("Sample IDs match across layers: no link_by is needed for the integration modules.")
@@ -464,10 +470,10 @@ def run_sample_linkage(
                          "separately and do not average them.")
     else:
         if meta is not None:
-            texts = [f"Single-layer metadata coverage: {n1} microbiome sample(s); {n_in_meta} present in the "
+            texts = [f"Single-layer metadata coverage: {n1} {layer1} sample(s); {n_in_meta} present in the "
                      f"metadata, {n1 - n_in_meta} missing.{dup_note}"]
         else:
-            texts = [f"Single layer only ({n1} microbiome sample(s)); no metadata supplied, so subject/timepoint "
+            texts = [f"Single layer only ({n1} {layer1} sample(s)); no metadata supplied, so subject/timepoint "
                      f"coverage cannot be checked.{dup_note}"]
         if subj_col is not None and time_col is not None:
             texts.append(f"{n_subjects} subject(s) x {n_timepoints} timepoint(s); {dup_rows} sample(s) carry a "
@@ -476,7 +482,12 @@ def run_sample_linkage(
         else:
             texts.append("No subject/timepoint columns resolved - pass subject_column/time_column to check "
                          "subject-time duplicates.")
-        texts.append("Run the module again with the metabolome table as df2 to check cross-layer sample "
+        # name the layer this session lacks, whichever slot the present one came from
+        if layer1 == "microbiome":
+            how = f"the {layer2} table as df2"
+        else:
+            how = "the microbiome table as df and this table as df2"
+        texts.append(f"Run the module again with {how} to check cross-layer sample "
                      "correspondence (exact IDs, or a design key from metadata columns).")
     texts.append(f"Engine: {ENGINE} (platform QC check - deterministic ID/design-key bookkeeping, no model "
                  f"fitting). Reference: {REFERENCE}")
@@ -511,7 +522,7 @@ def run_sample_linkage(
         "unmatched_layer2_samples": unmatched2,
         "ambiguous_samples": {"layer1": amb1, "layer2": amb2},
         "duplicate_subject_time_keys": int(dup_keys),
-        "report_table": {"title": "Sample linkage (one row per microbiome sample)", "rows": linkage_table},
+        "report_table": {"title": f"Sample linkage (one row per {layer1} sample)", "rows": linkage_table},
         "significant_features": significant,
         "n_significant": int(n_problems),
         "plot_data": bar,

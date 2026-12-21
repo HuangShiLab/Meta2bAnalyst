@@ -360,9 +360,15 @@ def _mefisto_python_fallback(
         raise ValueError("Need >= 3 samples with metadata.")
 
     if time_column not in meta.columns:
-        raise ValueError(f"time_column '{time_column}' not found in metadata.")
+        from app.services.multiomics_common import missing_column_error
+        raise missing_column_error("mefisto", "time_column", time_column, meta,
+                                   "with the timepoint of each sample, so that a temporal "
+                                   "factor can be fitted (pass time_column)")
     if subject_column not in meta.columns:
-        raise ValueError(f"subject_column '{subject_column}' not found in metadata.")
+        from app.services.multiomics_common import missing_column_error
+        raise missing_column_error("mefisto", "subject_column", subject_column, meta,
+                                   "naming the individual each sample comes from "
+                                   "(pass subject_column)")
 
     # -- 2. Transform & factorise -----------------------------------------
     blocks_aligned = {

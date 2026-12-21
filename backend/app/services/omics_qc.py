@@ -294,7 +294,7 @@ def _batch_permanova(X: pd.DataFrame, layer: str, meta: Optional[pd.DataFrame],
 
 
 def _sample_type_check(X1: pd.DataFrame, X2: pd.DataFrame, meta: Optional[pd.DataFrame],
-                       sample_type_column: Optional[str]) -> Tuple[Optional[int], str, str]:
+                       sample_type_column: Optional[str], layer1: str, layer2: str) -> Tuple[Optional[int], str, str]:
     """Are the layers' sample types identical for shared samples?  With one
     metadata table, shared IDs share one metadata row, so the check verifies
     coverage and whether the layers cover the same specimen types."""
@@ -324,7 +324,7 @@ def _sample_type_check(X1: pd.DataFrame, X2: pd.DataFrame, meta: Optional[pd.Dat
         detail += f"; {unverifiable} shared sample(s) could not be verified (no metadata)"
     if t1 != t2:
         status = "warn"
-        detail += (f"; the layers cover different sample types (microbiome {sorted(t1)} vs metabolome "
+        detail += (f"; the layers cover different sample types ({layer1} {sorted(t1)} vs {layer2} "
                    f"{sorted(t2)}) - different tissues/times are separate specimens per the eight-step "
                    f"protocol (step 1)")
     return 0, status, detail
@@ -357,14 +357,15 @@ def _status_heatmap(table: pd.DataFrame) -> Dict[str, Any]:
     return fig.to_dict()
 
 
-def _library_bar(X1: pd.DataFrame, X2: Optional[pd.DataFrame]) -> Dict[str, Any]:
+def _library_bar(X1: pd.DataFrame, X2: Optional[pd.DataFrame],
+                 layer1: str = "microbiome", layer2: str = "metabolome") -> Dict[str, Any]:
     fig = go.Figure()
-    for layer, Xl in (("microbiome", X1), ("metabolome", X2)):
+    for colour, (layer, Xl) in zip(("#2E86AB", "#A23B72"), ((layer1, X1), (layer2, X2))):
         if Xl is None:
             continue
         lib = Xl.sum(axis=1)
         fig.add_trace(go.Bar(x=[str(s) for s in Xl.index], y=[float(v) for v in lib.values], name=layer,
-                             marker_color="#2E86AB" if layer == "microbiome" else "#A23B72"))
+                             marker_color=colour))
     fig.update_layout(title="Library size (sample total) per layer", template="plotly_white",
                       barmode="group", xaxis_title="sample", yaxis_title="total",
                       width=900, height=420)
@@ -386,6 +387,8 @@ def run_omics_qc(
     dominance_threshold: float = 0.5,
     n_permutations: int = 199,
     random_state: int = 42,
+    layer1: str = "microbiome",
+    layer2: str = "metabolome",
 ) -> Dict[str, Any]:
     """Per-omics quality control (eight-step protocol, step 2): depth, prevalence,
     missingness, dominance, mean-variance trend and batch effects per layer,
@@ -407,6 +410,10 @@ def run_omics_qc(
         dominance_threshold: warn when one feature holds more than this share
             of any sample's total.
         n_permutations: PERMANOVA permutations (seeded by ``random_state``).
+        layer1, layer2: what the two tables are.  A session without a
+            microbiome hands its metabolome as ``df``; calling that
+            "microbiome" mislabelled every statistic and sentence of the
+            report and selected the microbiome distance for the batch test.
 
     Returns:
         dict with the check table (``qc_table``), per-layer statistics, the
@@ -414,17 +421,17 @@ def run_omics_qc(
     """
     # a transposed table (samples x features) would silently turn every QC check
     # into statistics about the wrong axis
-    check_orientation(df, metadata_df, "microbiome")
+    check_orientation(df, metadata_df, layer1)
     if df2 is not None:
-        check_orientation(df2, metadata_df, "metabolome")
+        check_orientation(df2, metadata_df, layer2)
 
-    X1, n_dup1 = _load_layer(df, "microbiome")
-    X2, n_dup2 = _load_layer(df2, "metabolome") if df2 is not None else (None, 0)
+    X1, n_dup1 = _load_layer(df, layer1)
+    X2, n_dup2 = _load_layer(df2, layer2) if df2 is not None else (None, 0)
     meta = _prep_meta(metadata_df)
 
     rows: List[Dict[str, Any]] = []
     batch: Dict[str, Tuple[Optional[float], Optional[float]]] = {}
-    for layer, Xl in (("microbiome", X1), ("metabolome", X2)):
+    for layer, Xl in ((layer1, X1), (layer2, X2)):
         if Xl is None:
             continue
         rows += _base_checks(Xl, layer, prevalence_threshold, missing_threshold, dominance_threshold)
@@ -435,8 +442,8 @@ def run_omics_qc(
         rows.append(_row("batch_p", layer, _num(pv), status, detail))
 
     st_value, st_status, st_detail = (None, "not_tested", "not tested: single layer, nothing to compare") \
-        if X2 is None else _sample_type_check(X1, X2, meta, sample_type_column)
-    layers_present = [layer for layer, Xl in (("microbiome", X1), ("metabolome", X2)) if Xl is not None]
+        if X2 is None else _sample_type_check(X1, X2, meta, sample_type_column, layer1, layer2)
+    layers_present = [layer for layer, Xl in ((layer1, X1), (layer2, X2)) if Xl is not None]
     for layer in layers_present:
         rows.append(_row("sample_type_check", layer, st_value, st_status, st_detail))
 
@@ -444,7 +451,7 @@ def run_omics_qc(
 
     # ── statistics (scalars only) ──
     stats: Dict[str, Any] = {}
-    for layer, Xl in (("microbiome", X1), ("metabolome", X2)):
+    for layer, Xl in ((layer1, X1), (layer2, X2)):
         if Xl is None:
             continue
         by_check = {r["check"]: r for r in rows if r["layer"] == layer}
@@ -456,30 +463,31 @@ def run_omics_qc(
     shared = sorted(set(X1.index) & set(X2.index)) if X2 is not None else []
     confound = 0
     if X2 is not None:
-        b1, b2 = batch.get("microbiome", (None, None))[0], batch.get("metabolome", (None, None))[0]
+        b1, b2 = batch.get(layer1, (None, None))[0], batch.get(layer2, (None, None))[0]
         if b1 is not None and b2 is not None and b1 >= 0.10 and b2 >= 0.10:
             confound = 1
     stats["n_shared_samples"] = int(len(shared))
     stats["cross_layer_batch_confound"] = int(confound)
-    stats["microbiome_n_duplicate_ids_dropped"] = int(n_dup1)
-    stats["metabolome_n_duplicate_ids_dropped"] = int(n_dup2)
+    stats[f"{layer1}_n_duplicate_ids_dropped"] = int(n_dup1)
+    if X2 is not None:
+        stats[f"{layer2}_n_duplicate_ids_dropped"] = int(n_dup2)
     stats["n_warnings"] = int((table["status"] == "warn").sum())
     stats["n_checks"] = int(table["status"].isin(["pass", "warn", "info"]).sum())
     stats["n_not_tested"] = int((table["status"] == "not_tested").sum())
 
     # ── plots ──
     status_fig = _status_heatmap(table)
-    lib_fig = _library_bar(X1, X2)
+    lib_fig = _library_bar(X1, X2, layer1, layer2)
 
     # ── report text ──
-    t1 = (f"Per-omics QC on {X1.shape[0]} microbiome sample(s) x {X1.shape[1]} features"
-          + (f" and {X2.shape[0]} metabolome sample(s) x {X2.shape[1]} features" if X2 is not None else "")
+    t1 = (f"Per-omics QC on {X1.shape[0]} {layer1} sample(s) x {X1.shape[1]} features"
+          + (f" and {X2.shape[0]} {layer2} sample(s) x {X2.shape[1]} features" if X2 is not None else "")
           + f". Thresholds are heuristics, not validated cutoffs: prevalence < {prevalence_threshold}% of "
             f"samples, missing > {missing_threshold}%, dominance > {dominance_threshold}, mean-SD Spearman "
             f"> 0.7, batch R^2 >= 0.10.")
     if n_dup1 or n_dup2:
         t1 += (f" Dropped as duplicate sample IDs (first occurrence kept): "
-               f"{n_dup1} microbiome, {n_dup2} metabolome.")
+               f"{n_dup1} {layer1}, {n_dup2} {layer2}.")
     warn_rows = table[table["status"] == "warn"]
     if len(warn_rows):
         items = [f"{r['layer']} {r['check']}" for _, r in warn_rows.head(8).iterrows()]
@@ -488,21 +496,21 @@ def run_omics_qc(
     else:
         t2 = "No check raised a warning."
 
-    mb_r2, mt_r2 = batch.get("microbiome", (None, None)), batch.get("metabolome", (None, None))
-    mb_r2, mt_r2 = mb_r2[0], mt_r2[0]
-    mb_p = batch.get("microbiome", (None, None))[1]
-    mt_p = batch.get("metabolome", (None, None))[1]
-    if X2 is not None and mb_r2 is not None and mt_r2 is not None:
-        t3 = (f"Batch PERMANOVA (skbio; Anderson 2001): microbiome R^2={mb_r2:.3f} (p={mb_p:.3f}), "
-              f"metabolome R^2={mt_r2:.3f} (p={mt_p:.3f}). "
+    # only the layers present AND tested are named: a single-layer session
+    # must not be told "metabolome R^2=None" about a table it never had
+    tested = [(layer, batch[layer][0], batch[layer][1]) for layer in layers_present
+              if batch[layer][0] is not None]
+    if len(tested) == 2:
+        (l1, mb_r2, mb_p), (l2, mt_r2, mt_p) = tested
+        t3 = (f"Batch PERMANOVA (skbio; Anderson 2001): {l1} R^2={mb_r2:.3f} (p={mb_p:.3f}), "
+              f"{l2} R^2={mt_r2:.3f} (p={mt_p:.3f}). "
               + ("Batch explains at least 10% of the variance in BOTH layers: it confounds cross-omics "
                  "comparisons - include batch as a covariate in the association modules." if confound else
                  "Batch does not reach the confounding flag (R^2 >= 0.10 in both layers)."))
-    elif mb_r2 is not None or mt_r2 is not None:
-        t3 = (f"Batch PERMANOVA (skbio; Anderson 2001) ran on the tested layer(s) "
-              f"(microbiome R^2={mb_r2 if mb_r2 is None else f'{mb_r2:.3f}'}, "
-              f"metabolome R^2={mt_r2 if mt_r2 is None else f'{mt_r2:.3f}'}); "
-              "with a single layer there is no cross-layer confounding flag.")
+    elif tested:
+        described = ", ".join(f"{l} R^2={r:.3f} (p={p:.3f})" for l, r, p in tested)
+        t3 = (f"Batch PERMANOVA (skbio; Anderson 2001) ran on the tested layer(s) ({described}); "
+              "with a single tested layer there is no cross-layer confounding flag.")
     else:
         t3 = ("Batch was not tested: supply metadata with a batch column holding at least 2 samples in each "
               "of at least 2 batches to quantify batch effects (and include batch as a covariate if known).")
@@ -520,7 +528,7 @@ def run_omics_qc(
     if any(c == "n_features_high_missing" for _, c in warn_pairs):
         tips.append("drop features missing in more than half the samples and impute the rest (feature median)")
     if any(c == "nan_fraction" for _, c in warn_pairs):
-        tips.append("impute missing metabolome values before distance- and model-based modules")
+        tips.append("impute missing values before distance- and model-based modules")
     if any(c == "dominance" for _, c in warn_pairs):
         tips.append("inspect the dominated sample - one feature carrying most of the signal skews distances "
                     "and correlations")
@@ -544,7 +552,7 @@ def run_omics_qc(
 
     lib_df = pd.DataFrame(
         [{"sample": str(s), "layer": layer, "total": float(v)}
-         for layer, Xl in (("microbiome", X1), ("metabolome", X2)) if Xl is not None
+         for layer, Xl in ((layer1, X1), (layer2, X2)) if Xl is not None
          for s, v in zip(Xl.index, Xl.sum(axis=1).values)])
 
     return sanitize_json({

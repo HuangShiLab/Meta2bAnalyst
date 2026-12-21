@@ -187,6 +187,11 @@ def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
     so uploading a metabolome after the feature table silently switched every
     microbiome analysis to the metabolite table (1125 features) — wrong
     results, and hours-long model fits (songbird MNLogit).
+
+    A functional table (file type ``function``: KO gene families, pathway
+    abundance) is the last fallback, for a session that holds nothing else --
+    the upload page's HUMAnN3 example (pathway abundance + metadata) used to
+    get "No feature table found" on every analysis page.
     """
     microbiome_file = (
         db.query(DataFile)
@@ -201,13 +206,21 @@ def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
         .order_by(DataFile.id.desc())
         .first()
     )
-    data_file = microbiome_file or (
+    metabolome_file = (
         db.query(DataFile)
         .filter(DataFile.session_id == session_id)
         .filter(DataFile.file_type == 'metabolome')
         .order_by(DataFile.id.desc())
         .first()
     )
+    function_file = (
+        db.query(DataFile)
+        .filter(DataFile.session_id == session_id)
+        .filter(DataFile.file_type == 'function')
+        .order_by(DataFile.id.desc())
+        .first()
+    )
+    data_file = microbiome_file or metabolome_file or function_file
     if not data_file:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -222,6 +235,24 @@ def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
             detail=f'Failed to parse data file: {str(e)}',
         )
     return _orient(session_id, db, df, data_file.original_name or 'feature table')
+
+
+def get_ko_table(session_id: str, db: DBSession) -> Optional[pd.DataFrame]:
+    """The session's KO-indexed table, if it uploaded one (file type
+    ``humann3`` or ``function``).
+
+    The KEGG pathway analysis needs KOs. A session holding both a taxon table
+    and a KO table (the upload page's 2bRAD-M example) used to hand it the
+    taxon table and be refused.
+    """
+    from app.services.functional_analysis import is_ko_feature
+
+    for file_type in ('humann3', 'function'):
+        for _, df in get_all_dataframes_by_type(session_id, db, file_type):
+            head = [str(i) for i in df.index[:200]]
+            if head and sum(1 for i in head if is_ko_feature(i)) >= 0.5 * len(head):
+                return df
+    return None
 
 
 def get_metadata_df(session_id: str, db: DBSession) -> Optional[pd.DataFrame]:
@@ -332,6 +363,17 @@ def merge_metabolome_tables(
         totals = totals.where(totals != 0, 1.0)
         normed.append(df.div(totals, axis=1))
     merged = pd.concat(normed, axis=0)
+    if merged.index.duplicated().any():
+        # the same feature id in two tables (e.g. a peak id reused by a pos and
+        # a neg run) used to stay duplicated: every per-feature lookup then
+        # returned several rows at once, which crashed some modules and made
+        # DIABLO/MOFA refuse. Keep both, named after the table they came from.
+        dup = set(merged.index[merged.index.duplicated(keep=False)])
+        for (name, _), table in zip(named_tables, normed):
+            stem = str(name).rsplit('/', 1)[-1].rsplit('.', 1)[0]
+            table.index = [f"{f} [{stem}]" if f in dup else f for f in table.index]
+        merged = pd.concat(normed, axis=0)
+        logger.info('Disambiguated %d feature id(s) shared by several metabolome tables', len(dup))
     logger.info(
         'Merged %d metabolome tables (%s) -> %d features x %d samples',
         len(named_tables),
@@ -611,7 +653,11 @@ async def get_job_status(
                 'job_id': job.id,
                 'status': celery_status['status'],
                 'progress': celery_status.get('progress', 0),
-                'message': celery_status.get('message', ''),
+                # a failed task carries its reason under 'error'; the empty
+                # message here showed every large analysis (they all take the
+                # worker path) as a bare "Analysis job failed"
+                'message': (celery_status.get('message') or celery_status.get('error')
+                            or (job.error_message if celery_status['status'] == 'failed' else '') or ''),
                 'celery_task_id': celery_task_id,
             }
     
@@ -781,6 +827,11 @@ async def analyze_alpha_diversity(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Alpha diversity analysis failed: {e}')
@@ -857,6 +908,11 @@ async def analyze_beta_diversity(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Beta diversity analysis failed: {e}')
@@ -949,6 +1005,11 @@ async def analyze_pcoa(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'PCoA analysis failed: {e}')
@@ -1035,6 +1096,11 @@ async def analyze_nmds(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'NMDS analysis failed: {e}')
@@ -1309,6 +1375,11 @@ async def analyze_differential(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Differential analysis failed: {e}')
@@ -1398,6 +1469,11 @@ async def analyze_permanova(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'PERMANOVA analysis failed: {e}')
@@ -1479,6 +1555,11 @@ async def analyze_anosim(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'ANOSIM analysis failed: {e}')
@@ -1572,6 +1653,11 @@ async def analyze_random_forest(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Random Forest analysis failed: {e}')
@@ -1602,6 +1688,9 @@ async def analyze_lefse(
 
     if metadata_df is None or request.group_column not in metadata_df.columns:
         raise HTTPException(status_code=400, detail='Metadata with valid group_column is required')
+
+    # run_lefse is always the Python stand-in: same opt-in as the differential route
+    _guard_approximation('lefse', request)
 
     try:
         job = AnalysisJob(
@@ -1640,6 +1729,11 @@ async def analyze_lefse(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'LEfSe analysis failed: {e}')
@@ -1724,6 +1818,11 @@ async def analyze_heatmap(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Heatmap generation failed: {e}')
@@ -1790,6 +1889,11 @@ async def analyze_stacked_bar(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Stacked bar generation failed: {e}')
@@ -1850,6 +1954,11 @@ async def analyze_library_size(
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Library size analysis failed: {e}')
@@ -2106,7 +2215,11 @@ class PathwayAnalysisRequest(BaseModel):
     method: str = 'hypergeometric'
     pvalue_threshold: float = 0.05
     min_count: int = 10
+    #: The page sends a grouping variable, nothing else. The foreground set
+    #: of the over-representation analysis is then the KOs that differ
+    #: between its two groups (Wilcoxon rank-sum, BH).
     group_column: Optional[str] = None
+    comparisons: Optional[List[str]] = None
 
 
 @router.post('/sessions/{session_id}/analyze/pathway', response_model=AnalysisResponse)
@@ -2115,19 +2228,66 @@ def pathway_analysis(
     request: PathwayAnalysisRequest,
     db: DBSession = Depends(get_db),
 ):
-    df = get_dataframe(session_id, db)
+    ko_table = get_ko_table(session_id, db)
+    df = ko_table if ko_table is not None else get_dataframe(session_id, db)
     metadata_df = get_metadata_df(session_id, db)
+    params = request.model_dump()
+    diff_result_data = None
+    # (on a taxon table the service refuses first: no differential is run)
+    if ko_table is not None and request.group_column and not params.get('significant_features'):
+        # An over-representation analysis needs a foreground set. The page
+        # sends a grouping variable; the foreground is the KOs that differ
+        # between its two groups. (With only {method: hypergeometric} the
+        # answer was always "has no foreground set".)
+        if metadata_df is None or request.group_column not in metadata_df.columns:
+            have = [] if metadata_df is None else [str(c) for c in metadata_df.columns]
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"group column '{request.group_column}' not found in metadata; "
+                       f"available: {', '.join(have) or 'none (no metadata uploaded)'}",
+            )
+        try:
+            g1, g2 = resolve_comparison_groups(metadata_df, request.group_column, request.comparisons, None)
+            diff = AnalysisEngine().differential_wilcoxon(df, metadata_df, request.group_column, g1, g2)
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        significant = diff[diff['padj'] < 0.05] if len(diff) else diff
+        if significant.empty:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"no KO differs between '{g1}' and '{g2}' in '{request.group_column}' "
+                       f"(Wilcoxon rank-sum, BH-adjusted p < 0.05 for none of the {len(diff)} KOs tested), "
+                       "so there is no foreground set to enrich. Pass parameters.significant_features "
+                       "for a foreground of your own.",
+            )
+        diff_result_data = {
+            'group_column': request.group_column,
+            'group1': g1,
+            'group2': g2,
+            'test_method': 'Wilcoxon rank-sum (Mann-Whitney U)',
+            'significant_features': significant.to_dict(orient='records'),
+        }
     job = AnalysisJob(
         session_id=session_id,
         job_type='pathway',
-        parameters=request.model_dump(),
+        parameters=params,
         status='pending',
         started_at=datetime.utcnow(),
     )
     db.add(job)
     db.commit()
     db.refresh(job)
-    result_data = run_pathway_analysis(df, parameters=request.model_dump())
+    try:
+        result_data = run_pathway_analysis(df, diff_result_data=diff_result_data, parameters=params)
+    except ValueError as e:
+        # The method needs a KO-indexed functional table; on a taxon table it
+        # says so (functional_analysis.run_pathway_analysis). A 500 hid that
+        # sentence behind "Request failed with status code 500".
+        db.rollback()
+        job.status = 'failed'
+        job.error_message = str(e)
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     _save_result(session_id, job, result_data)
     job.status = 'completed'
     job.completed_at = datetime.utcnow()
@@ -2517,6 +2677,8 @@ def source_tracking(
     db.commit()
     db.refresh(job)
     result_data = run_source_tracking_analysis(df, metadata_df, request.model_dump())
+    # a session with no source/sink designation comes back as {'error': ...};
+    # _save_result turns that into a 400 that says what is missing
     _save_result(session_id, job, result_data)
     job.status = 'completed'
     job.completed_at = datetime.utcnow()
@@ -2774,6 +2936,11 @@ async def analyze_rarefaction(session_id: str, request: RarefactionRequest, db: 
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Analysis failed: {e}')
@@ -2812,6 +2979,11 @@ async def analyze_taxonomy_bar(session_id: str, request: TaxonomyBarRequest, db:
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Analysis failed: {e}')
@@ -2850,6 +3022,11 @@ async def analyze_core_microbiome(session_id: str, request: CoreMicrobiomeReques
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Analysis failed: {e}')
@@ -2892,6 +3069,11 @@ async def analyze_mofa(session_id: str, request: MOFARequest, db: DBSession = De
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'MOFA+ analysis failed: {e}')
@@ -2945,6 +3127,11 @@ async def analyze_aldex2(session_id: str, request: ALDEx2Request, db: DBSession 
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'ALDEx2 analysis failed: {e}')
@@ -2993,6 +3180,11 @@ async def analyze_songbird(session_id: str, request: SongbirdRequest, db: DBSess
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Songbird analysis failed: {e}')
@@ -3048,6 +3240,11 @@ async def analyze_enterotype(session_id: str, request: EnterotypeRequest, db: DB
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'Enterotype analysis failed: {e}')
@@ -3097,6 +3294,11 @@ async def analyze_wgcna(session_id: str, request: WGCNARequest, db: DBSession = 
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'WGCNA analysis failed: {e}')
@@ -3147,6 +3349,11 @@ async def analyze_diablo(session_id: str, request: DIABLORequest, db: DBSession 
         # Deliberate 4xx from inside the try block: keep its status code.
         db.rollback()
         raise
+    except ValueError as e:
+        # the analysis refusing its input (unknown metric, bad column, degenerate
+        # data): the caller's to fix, so 400 with the sentence it produced
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         logger.error(f'DIABLO analysis failed: {e}')

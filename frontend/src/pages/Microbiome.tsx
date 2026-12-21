@@ -15,7 +15,8 @@ import { useMetadataColumns } from "@/hooks/useMetadataColumns";
 import { NoSessionBanner } from "@/components/shared/NoSessionBanner";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { StatusAlert } from "@/components/shared/StatusAlert";
-import { useAnalysis } from "@/hooks/useAnalysis";
+import { EngineNotice } from "@/components/shared/EngineNotice";
+import { useAnalysis, inAlertOnly } from "@/hooks/useAnalysis";
 import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
 import type { PlotlyFigure, AnalysisJobResponse } from "@/types";
 import {
@@ -96,6 +97,8 @@ function ResultSection({
       )}
 
       <div ref={resultRef} className="space-y-4">
+        {!isLoading && <EngineNotice stats={stats} />}
+
         {plotData && !isLoading && (
           <Card>
             <CardHeader className="pb-2">
@@ -246,6 +249,9 @@ export function Microbiome() {
   const [diffPvalue, setDiffPvalue] = useState(0.05);
   // LEfSe
   const [lefseLdaThreshold, setLefseLdaThreshold] = useState(2.0);
+  // LEfSe / MaAsLin3 run as a labelled Python approximation when the server
+  // lacks the published implementation; the server refuses without this opt-in
+  const [diffAllowApproximation, setDiffAllowApproximation] = useState(false);
   // ANCOM-BC
   const [ancombcZeroCut, setAncombcZeroCut] = useState(0.9);
   const [ancombcLibCut, setAncombcLibCut] = useState(0);
@@ -263,6 +269,11 @@ export function Microbiome() {
   const [corrMethod, setCorrMethod] = useState("sparcc");
   const [corrThreshold, setCorrThreshold] = useState(0.3);
   const [networkTopN, setNetworkTopN] = useState(50);
+  // KEGG enrichment needs a foreground set: the KOs that differ between the
+  // two groups of this column (the server derives it; it sends nothing else)
+  const [keggGroup, setKeggGroup] = useState("");
+  const [keggReference, setKeggReference] = useState("");
+  const [keggCase, setKeggCase] = useState("");
 
   // ─── Tab 4: Advanced Methods ───
   const [advancedSubTab, setAdvancedSubTab] = useState<"dimred" | "clustering" | "network" | "aldex2" | "songbird" | "wgcna" | "enterotype">("dimred");
@@ -275,7 +286,11 @@ export function Microbiome() {
   const [hclustDistance, setHclustDistance] = useState("braycurtis");
   const [hclustTopN, setHclustTopN] = useState(50);
 
-  const [sourceTrackingSink, setSourceTrackingSink] = useState("sample");
+  // Source tracking reads 'source' / 'sink' labels from a metadata column.
+  // (The old control sent the literal words "sample" / "group" / "auto" as the
+  // column name; the backend then took the first sample as the sink and every
+  // other sample as its own source -- a plot that meant nothing.)
+  const [sourceTrackingColumn, setSourceTrackingColumn] = useState("source_type");
 
   // ALDEx2
   const [aldex2Group, setAldex2Group] = useState("Visit");
@@ -295,6 +310,17 @@ export function Microbiome() {
   // Grouping variables come from the uploaded metadata, not a fixed list.
   const { groupingColumns, levelsOf } = useMetadataColumns(sessionId);
   const metadataColumns = groupingColumns.map((c) => c.name);
+
+  const keggLevels = levelsOf(keggGroup);
+  useEffect(() => {
+    if (metadataColumns.length && !metadataColumns.includes(keggGroup)) setKeggGroup(metadataColumns[0]);
+  }, [metadataColumns, keggGroup]);
+  useEffect(() => {
+    if (keggLevels.length > 2 && (!keggLevels.includes(keggReference) || !keggLevels.includes(keggCase) || keggReference === keggCase)) {
+      setKeggReference(keggLevels[0] ?? "");
+      setKeggCase(keggLevels[1] ?? "");
+    }
+  }, [keggLevels, keggReference, keggCase]);
 
   // Pairwise differential methods need an explicit contrast when the chosen
   // column has more than two levels (e.g. Visit T1..T9). The backend rejects
@@ -323,6 +349,9 @@ export function Microbiome() {
     } else if (diffMethod === "lefse") {
       parameters.lda_threshold = lefseLdaThreshold;
     }
+    if ((diffMethod === "lefse" || diffMethod === "MaAsLin3") && diffAllowApproximation) {
+      parameters.allow_approximation = true;
+    }
     const body: Record<string, unknown> = { group_column: diffGroup, parameters };
     if (diffNeedsContrast) {
       if (!diffReference || !diffComparison || diffReference === diffComparison) {
@@ -336,7 +365,7 @@ export function Microbiome() {
   }, [diffMethod, diffGroup, diffNeedsContrast, diffReference, diffComparison, diffLevels.length,
       diffPvalue, diffCorrection, ancombcZeroCut, ancombcLibCut, ancombcStrucZero,
       ancombcPAdjMethod, maaslin3FixedEffects, maaslin3RandomEffects,
-      maaslin3Normalization, maaslin3Transform, lefseLdaThreshold]);
+      maaslin3Normalization, maaslin3Transform, lefseLdaThreshold, diffAllowApproximation]);
 
   // ─── Handlers ───
 
@@ -604,9 +633,12 @@ export function Microbiome() {
         params: { method: "picrust2" },
       });
     } else {
-      response = await runAnalysis("pathway", sessionId, {
-        method: "hypergeometric",
-      });
+      const keggBody: Record<string, unknown> = { method: "hypergeometric" };
+      if (keggGroup) {
+        keggBody.group_column = keggGroup;
+        if (keggLevels.length > 2 && keggReference && keggCase) keggBody.comparisons = [keggReference, keggCase];
+      }
+      response = await runAnalysis("pathway", sessionId, keggBody);
       sessionStore.addAnalysisHistoryItem({
         id: response.job_id,
         type: "Pathway Analysis",
@@ -619,7 +651,8 @@ export function Microbiome() {
         params: { database: "KEGG" },
       });
     }
-  }, [networkSubTab, corrMethod, corrThreshold, networkTopN, runAnalysis, sessionId, clearResult, sessionStore]);
+  }, [networkSubTab, corrMethod, corrThreshold, networkTopN, keggGroup, keggLevels, keggReference, keggCase,
+      runAnalysis, sessionId, clearResult, sessionStore]);
 
   const handleRunAdvanced = useCallback(async () => {
     clearResult();
@@ -727,21 +760,21 @@ export function Microbiome() {
       });
     } else {
       response = await runAnalysis("source-tracking", sessionId, {
-        source_column: sourceTrackingSink,
+        source_column: sourceTrackingColumn,
       });
       sessionStore.addAnalysisHistoryItem({
         id: response.job_id,
         type: "Source Tracking",
-        label: "FEAST",
+        label: `FEAST (${sourceTrackingColumn})`,
         timestamp: new Date().toISOString(),
         status: "success",
         plotData: response.plot_data,
         statistics: response.statistics,
         tableData: response.data,
-        params: { sink: sourceTrackingSink },
+        params: { source_column: sourceTrackingColumn },
       });
     }
-  }, [advancedSubTab, dimredMethod, dimredPerplexity, dimredNeighbors, dimredGroup, hclustMethod, hclustDistance, hclustTopN, sourceTrackingSink, aldex2Group, aldex2Method, songbirdGroup, songbirdEpochs, wgcnaPower, wgcnaMinModule, wgcnaGroup, enterotypeN, enterotypeDistance, runAnalysis, sessionId, clearResult, sessionStore]);
+  }, [advancedSubTab, dimredMethod, dimredPerplexity, dimredNeighbors, dimredGroup, hclustMethod, hclustDistance, hclustTopN, sourceTrackingColumn, aldex2Group, aldex2Method, songbirdGroup, songbirdEpochs, wgcnaPower, wgcnaMinModule, wgcnaGroup, enterotypeN, enterotypeDistance, runAnalysis, sessionId, clearResult, sessionStore]);
 
   return (
     <div data-testid="analysis-microbiome-page" className={cn("space-y-6")}>
@@ -869,8 +902,6 @@ export function Microbiome() {
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="braycurtis">Bray-Curtis</SelectItem>
-                            <SelectItem value="unifrac">UniFrac</SelectItem>
-                            <SelectItem value="weighted_unifrac">Weighted UniFrac</SelectItem>
                             <SelectItem value="jaccard">Jaccard</SelectItem>
                             <SelectItem value="euclidean">Euclidean</SelectItem>
                           </SelectContent>
@@ -980,8 +1011,6 @@ export function Microbiome() {
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="braycurtis">Bray-Curtis</SelectItem>
-                            <SelectItem value="unifrac">UniFrac</SelectItem>
-                            <SelectItem value="weighted_unifrac">Weighted UniFrac</SelectItem>
                             <SelectItem value="jaccard">Jaccard</SelectItem>
                           </SelectContent>
                         </Select>
@@ -1002,8 +1031,6 @@ export function Microbiome() {
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="braycurtis">Bray-Curtis</SelectItem>
-                              <SelectItem value="unifrac">UniFrac</SelectItem>
-                              <SelectItem value="weighted_unifrac">Weighted UniFrac</SelectItem>
                               <SelectItem value="jaccard">Jaccard</SelectItem>
                             </SelectContent>
                           </Select>
@@ -1129,7 +1156,7 @@ export function Microbiome() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunCommunity}
+                onRun={inAlertOnly(handleRunCommunity)}
               />
 
               {communitySubTab === "alpha" && !isLoading && result?.recommendation && (
@@ -1254,6 +1281,29 @@ export function Microbiome() {
                     <p className="text-xs text-muted-foreground">
                       Two groups detected ({diffLevels.join(" vs ")}); they will be compared directly.
                     </p>
+                  )}
+                  {(diffMethod === "lefse" || diffMethod === "MaAsLin3") && (
+                    <div
+                      data-testid="approximation-opt-in"
+                      className="p-3 rounded-lg text-xs space-y-2 border border-amber-300 bg-amber-50 text-amber-900"
+                    >
+                      <p>
+                        {diffMethod === "lefse"
+                          ? "LEfSe is not implemented on this server: the run is a Kruskal-Wallis screen with a standardised mean difference in place of the LDA effect size."
+                          : "MaAsLin3 needs the R package maaslin3; when it is absent the server can run a per-feature linear-model approximation."}{" "}
+                        Either way the result is a <strong>Python approximation, not the published method</strong>, and is labelled as such.
+                      </p>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="allow-approximation"
+                          checked={diffAllowApproximation}
+                          onCheckedChange={(checked) => setDiffAllowApproximation(checked === true)}
+                        />
+                        <Label htmlFor="allow-approximation" className="cursor-pointer">
+                          Run the approximation anyway (required to run)
+                        </Label>
+                      </div>
+                    </div>
                   )}
                   <ParameterItem label="Multiple Testing Correction">
                     <Select value={diffCorrection} onValueChange={setDiffCorrection}>
@@ -1386,7 +1436,7 @@ export function Microbiome() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunDifferential}
+                onRun={inAlertOnly(handleRunDifferential)}
               />
 
               <Card>
@@ -1396,11 +1446,11 @@ export function Microbiome() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                    <Button variant="outline" onClick={handleRunVolcano} disabled={isLoading} className="gap-2">
+                    <Button variant="outline" onClick={inAlertOnly(handleRunVolcano)} disabled={isLoading} className="gap-2">
                       {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
                       Generate Volcano Plot
                     </Button>
-                    <Button variant="outline" onClick={handleRunRandomForest} disabled={isLoading} className="gap-2">
+                    <Button variant="outline" onClick={inAlertOnly(handleRunRandomForest)} disabled={isLoading} className="gap-2">
                       {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
                       Random Forest Importance
                     </Button>
@@ -1472,9 +1522,48 @@ export function Microbiome() {
                   )}
 
                   {networkSubTab === "metabolomics" && (
-                    <div className="p-3 bg-amber-50 rounded-lg text-xs text-amber-700">
-                      KEGG pathway enrichment analysis identifies significantly over-represented pathways in your dataset.
-                    </div>
+                    <>
+                      <ParameterItem
+                        label="Grouping Variable"
+                        tooltip="Needs a KO table (uploaded as a functional gene table). The foreground set is the KOs that differ between the two groups of this column (Wilcoxon rank-sum, BH); the enrichment asks which KEGG pathways those KOs belong to."
+                      >
+                        <Select value={keggGroup} onValueChange={(v) => { setKeggGroup(v); setKeggReference(""); setKeggCase(""); }}>
+                          <SelectTrigger data-testid="select-kegg-group"><SelectValue placeholder="Select a column…" /></SelectTrigger>
+                          <SelectContent>
+                            {metadataColumns.map((c) => (
+                              <SelectItem key={c} value={c}>{c}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </ParameterItem>
+                      {keggLevels.length > 2 && (
+                        <>
+                          <ParameterItem label="Reference Group">
+                            <Select value={keggReference} onValueChange={setKeggReference}>
+                              <SelectTrigger data-testid="select-kegg-reference"><SelectValue placeholder="Select reference…" /></SelectTrigger>
+                              <SelectContent>
+                                {keggLevels.map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </ParameterItem>
+                          <ParameterItem label="Comparison Group">
+                            <Select value={keggCase} onValueChange={setKeggCase}>
+                              <SelectTrigger data-testid="select-kegg-case"><SelectValue placeholder="Select comparison…" /></SelectTrigger>
+                              <SelectContent>
+                                {keggLevels.filter((g) => g !== keggReference).map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </ParameterItem>
+                        </>
+                      )}
+                      <div className="p-3 bg-amber-50 rounded-lg text-xs text-amber-700">
+                        KEGG enrichment tests which pathways the KOs that differ between the two groups belong to. It needs a KO gene-families table, not a taxon table.
+                      </div>
+                    </>
                   )}
                 </CardContent>
               </Card>
@@ -1492,7 +1581,7 @@ export function Microbiome() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunNetworkFunction}
+                onRun={inAlertOnly(handleRunNetworkFunction)}
               />
             </div>
           </div>
@@ -1608,18 +1697,18 @@ export function Microbiome() {
 
                   {advancedSubTab === "network" && (
                     <>
-                      <ParameterItem label="Sink Definition" tooltip="Define how sink samples are identified">
-                        <Select value={sourceTrackingSink} onValueChange={setSourceTrackingSink}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                      <ParameterItem label="Source / sink column" tooltip="Metadata column whose values are 'source' and 'sink'">
+                        <Select value={sourceTrackingColumn} onValueChange={setSourceTrackingColumn}>
+                          <SelectTrigger><SelectValue placeholder="source_type" /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="sample">By Sample ID</SelectItem>
-                            <SelectItem value="group">By Group Column</SelectItem>
-                            <SelectItem value="auto">Auto-detect</SelectItem>
+                            {metadataColumns.map((c) => (
+                              <SelectItem key={c} value={c}>{c}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </ParameterItem>
                       <div className="p-3 bg-emerald-50 rounded-lg text-xs text-emerald-700">
-                        FEAST (Fast Expectation-Maximization for microbial Source Tracking) estimates the proportion of each source community contributing to a sink sample.
+                        FEAST (Fast Expectation-Maximization for microbial Source Tracking) estimates the proportion of each source community contributing to a sink sample. Samples must be marked <code>source</code> or <code>sink</code> in the chosen metadata column; without such a column the analysis says what is missing instead of guessing.
                       </div>
                     </>
                   )}
@@ -1739,7 +1828,7 @@ export function Microbiome() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunAdvanced}
+                onRun={inAlertOnly(handleRunAdvanced)}
               />
             </div>
           </div>

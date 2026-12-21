@@ -13,7 +13,7 @@ other tests are out of scope v1.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -34,6 +34,7 @@ def run_power_analysis(
     pilot_df: Optional[pd.DataFrame] = None,
     pilot_target_column: Optional[str] = None,
     pilot_group_column: Optional[str] = None,
+    pilot_groups: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Compute required n (given d) or achieved power (given n); optionally
     derive d from pilot data (pilot_df: samples x columns incl. target+group
@@ -53,14 +54,29 @@ def run_power_analysis(
             raise ValueError(
                 f"power_analysis: pilot group column "
                 f"'{pilot_group_column}' not found")
+        shown_values = [str(v) for v in pilot_df[pilot_target_column].dropna().unique()[:3]]
+        pilot_df = pilot_df.copy()
+        pilot_df[pilot_target_column] = pd.to_numeric(pilot_df[pilot_target_column], errors="coerce")
+        if pilot_df[pilot_target_column].notna().sum() == 0:
+            # "could not convert string to float: 'No'" was the whole message
+            numeric = [c for c in pilot_df.columns if c not in (pilot_group_column, pilot_target_column)
+                       and pd.to_numeric(pilot_df[c], errors="coerce").notna().sum() > 0]
+            raise ValueError(
+                f"power_analysis: pilot target column '{pilot_target_column}' is not numeric (values such "
+                f"as {', '.join(shown_values)}); the "
+                "pilot effect size is a difference in means. Pass a numeric pilot_target_column (numeric "
+                f"metadata columns: {', '.join(numeric) or 'none'}).")
         grouped = pilot_df.dropna(
             subset=[pilot_target_column, pilot_group_column]).groupby(
             pilot_group_column)[pilot_target_column]
         levels = sorted(grouped.groups)
+        if len(levels) > 2 and pilot_groups and set(map(str, pilot_groups)) <= set(levels):
+            # a multi-level column: the named pair selects the two to compare
+            levels = sorted(map(str, pilot_groups))
         if len(levels) != 2:
             raise ValueError(
                 f"power_analysis pilot needs exactly 2 group levels, got "
-                f"{levels}")
+                f"{levels}; pass case_group and reference_group to compare two of them")
         a = grouped.get_group(levels[0]).astype(float).values
         b = grouped.get_group(levels[1]).astype(float).values
         if min(len(a), len(b)) < 3:

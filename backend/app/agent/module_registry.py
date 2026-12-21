@@ -295,6 +295,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "p_threshold": {"type": "float", "default": 0.05},
             "n_bootstrap": {"type": "int", "default": 20},
             "cv_folds": {"type": "int", "default": 5},
+            "max_features": {"type": "int", "default": 200, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"results": "per-target mean_r2, ci95, t_padj, top_features with reproducibility"},
         constraints=["Feature selection happens inside each training fold - no leakage"],
@@ -343,6 +344,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "r_threshold": {"type": "float", "default": 0.3},
             "p_threshold": {"type": "float", "default": 0.05},
             "top_hubs": {"type": "int", "default": 5},
+            "max_features": {"type": "int", "default": 300, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"site_hubs": "dict", "shared_targets": "list", "n_edges": "int"},
         constraints=["FDR correction applied within each site"],
@@ -374,6 +376,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "sparsity_x": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
             "sparsity_y": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
             "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
+            "max_features": {"type": "int", "default": 300, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"plot_data": "plotly", "correlations": "array", "loadings": "dict"},
     ),
@@ -440,8 +443,9 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         # Executor data wiring only knows microbiome/metabolome/metadata/data;
         # "features" meant no dataframe was ever passed and the step died with
         # "missing required positional argument: 'df'".
-        input_requirements={"microbiome": "required"},
+        input_requirements={"microbiome": "required", "metadata": "optional"},
         parameters={
+            "group_column": {"type": "string", "default": None, "description": "two-level metadata column: when no differential step of the plan supplies KOs, the KOs that differ between its two groups (Wilcoxon rank-sum, BH) are the foreground set"},
             "pathway_db": {"type": "enum", "options": ["KEGG"], "default": "KEGG", "description": "MetaCyc is not implemented and is refused"},
             "pvalue_threshold": {"type": "float", "default": 0.05},
             "top_n_plot": {"type": "int", "default": 15},
@@ -460,13 +464,21 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "functional_prediction": ModuleSpec(
         name="functional_prediction",
-        description="PICRUSt2 functional prediction from 16S rRNA gene sequencing data",
+        description=("PICRUSt2-style functional prediction against the platform's toy KO "
+                     "reference (a dozen gut genera with hand-written copy numbers); "
+                     "refused unless demo_mode=true, and then labelled as a demo"),
         category="individual_omics",
         input_requirements={"microbiome": "required"},
         parameters={
             "database": {"type": "enum", "options": ["KEGG", "COG", "EC"], "default": "KEGG"},
+            "demo_mode": {"type": "bool", "default": False,
+                          "description": "run on the toy reference; the result is flagged as a demo"},
         },
         output_spec={"function_table": "dataframe", "pathway_abundance": "dataframe"},
+        constraints=[
+            "The platform carries no PICRUSt2 reference data: without demo_mode the step is refused",
+            "For KEGG pathways run PICRUSt2 or HUMAnN3 outside the platform and upload the KO table for pathway_kegg",
+        ],
     ),
 
     # ── Advanced Methods ────────────────────────────────────────
@@ -561,6 +573,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "group_column": {"type": "string", "default": "Visit"},
             "epochs": {"type": "int", "default": 1000},
             "top_n": {"type": "int", "default": 50},
+            "max_features": {"type": "int", "default": 300, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"rankings": "dataframe", "plot_data": "plotly", "statistics": "dict"},
     ),
@@ -700,6 +713,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "folds": {"type": "int", "default": 5},
             "nrepeat": {"type": "int", "default": 3},
             "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ"},
+            "max_features": {"type": "int", "default": 300, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"plot_data": "plotly", "statistics": "dict"},
         constraints=["Requires R mixOmics; there is no approximation"],
@@ -729,17 +743,28 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "unifrac": ModuleSpec(
         name="unifrac",
-        description="UniFrac-style phylogenetic diversity (DISCLOSED APPROXIMATION: distances computed on a simulated feature dendrogram because no phylogeny input is accepted in v1): weighted/unweighted UniFrac-formula distances, Faith's-PD analogue, NMDS and PERMANOVA",
+        description=(
+            "UniFrac / Faith's PD (DISCLOSED APPROXIMATION, refused unless demo_mode=true): UniFrac "
+            "needs a phylogenetic tree and no session has one, so a request for it is refused with "
+            "the alternatives (microbiome_pcoa / permanova with distance_metric braycurtis or "
+            "jaccard). With demo_mode=true it runs weighted/unweighted UniFrac-formula distances on "
+            "a simulated feature dendrogram, a Faith's-PD analogue, NMDS and PERMANOVA -- "
+            "development only, never reportable as UniFrac"
+        ),
         category="individual_omics",
         input_requirements={"microbiome": "required", "metadata": "optional"},
         parameters={
             "weighted": {"type": "bool", "default": True},
             "group_column": {"type": "string", "default": "Visit"},
             "n_permutations": {"type": "int", "default": 999},
+            "demo_mode": {"type": "bool", "default": False,
+                          "description": "run the simulated-tree stand-in (development only; "
+                                         "refused without it)"},
         },
         output_spec={"plot_data": "plotly", "distance_matrix": "dataframe", "faith_pd": "dataframe"},
-            constraints=[
+        constraints=[
             "Simulated feature dendrogram (no phylogeny input in v1) -- disclosed in every output as tree_provenance",
+            "Refused unless demo_mode=true: the distances are not UniFrac",
         ],
     ),
 
@@ -759,14 +784,21 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "source_tracking": ModuleSpec(
         name="source_tracking",
-        description="Source tracking (FEAST-style NNLS/EM) estimating source contributions to sink samples",
+        description=("Source tracking (FEAST-style NNLS/EM) estimating source contributions "
+                     "to sink samples; needs samples designated as sources and sinks"),
         category="individual_omics",
         input_requirements={"microbiome": "required", "metadata": "optional"},
         parameters={
-            "source_column": {"type": "string", "default": "source_type"},
+            "source_column": {"type": "string", "default": "source_type",
+                              "description": "metadata column whose values are 'source' and 'sink'"},
+            "sink_samples": {"type": "list", "default": None, "description": "sink sample IDs when metadata has no source/sink column"},
+            "source_samples": {"type": "list", "default": None, "description": "source sample IDs when metadata has no source/sink column"},
             "method": {"type": "enum", "options": ["nnls", "em"], "default": "nnls"},
         },
         output_spec={"plot_data": "plotly", "source_proportions": "dataframe"},
+        constraints=[
+            "Without a source/sink designation (source_column in metadata, or sink_samples and source_samples) the step is refused",
+        ],
     ),
 
     # ── Preprocessing (R-dependent) ───────────────────────────
@@ -927,6 +959,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
             "lambda_min_ratio": {"type": "float", "default": 0.01},
             "nlambda": {"type": "int", "default": 100},
             "rep_num": {"type": "int", "default": 20},
+            "max_features": {"type": "int", "default": 60, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"adjacency_matrix": "dataframe", "network_data": "dict", "stability_scores": "array", "plot_data": "plotly"},
         constraints=["Infers conditional dependencies, not marginal correlations"],
@@ -1040,6 +1073,10 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         input_requirements={"data": "required", "metadata": "required"},
         parameters={
             "group_column": {"type": "string", "required": True},
+            "case_group": {"type": "string", "default": None,
+                           "description": "of a multi-level group_column: the level treated as case"},
+            "reference_group": {"type": "string", "default": None,
+                                "description": "of a multi-level group_column: the level treated as reference"},
             "presence_threshold": {"type": "float", "default": 0.0,
                                    "description": "abundance above this counts as detected"},
             "fdr_alpha": {"type": "float", "default": 0.05},
@@ -1047,7 +1084,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         output_spec={"table": "per-feature prevalence/diff/CrI/q rows",
                      "statistics": "summary", "plot_data": "plotly",
                      "provenance": "mandatory implementation disclosure"},
-        constraints=["Exactly two group levels (v1)",
+        constraints=["Exactly two group levels (a case_group/reference_group pair picks two of a multi-level column)",
                     "No covariate adjustment or random effects (v1) -- NOT the R DiPPER package"],
     ),
 
@@ -1098,6 +1135,10 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
                             "description": "give n to compute achieved power instead"},
             "pilot_target_column": {"type": "string", "default": None},
             "pilot_group_column": {"type": "string", "default": None},
+            "case_group": {"type": "string", "default": None,
+                           "description": "of a multi-level pilot_group_column: the level treated as case"},
+            "reference_group": {"type": "string", "default": None,
+                                "description": "of a multi-level pilot_group_column: the level treated as reference"},
         },
         output_spec={"required_n_per_group": "int", "power_curve": "list",
                      "plot_data": "plotly", "provenance": "disclosure"},

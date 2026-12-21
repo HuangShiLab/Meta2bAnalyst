@@ -71,7 +71,13 @@ def _distance_matrix(
         clr = log_vals.subtract(log_vals.mean(axis=1), axis=0)
         dist = squareform(pdist(clr.values, metric="euclidean"))
     else:
-        dist = squareform(pdist(X, metric="euclidean"))
+        # an unknown name used to fall back to Euclidean while the result kept
+        # saying the requested metric; UniFrac in particular cannot be computed
+        raise ValueError(
+            f"unknown distance metric {metric!r} for permanova_strata; available: braycurtis, "
+            "jaccard, euclidean, manhattan, canberra, aitchison (phylogenetic distances need a "
+            "tree, which no session has)"
+        )
 
     return pd.DataFrame(dist, index=df.columns, columns=df.columns)
 

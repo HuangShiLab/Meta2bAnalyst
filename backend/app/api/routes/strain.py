@@ -119,6 +119,24 @@ def _save_strain_result(session_id: str, job: AnalysisJob, result_data: Dict[str
     job.result_data = result_data
 
 
+def _group_column(request, metadata_df: pd.DataFrame, what: str) -> str:
+    """The metadata column that names the groups for a strain analysis.
+
+    These routes read ``parameters.group_var``; the rest of the API says
+    ``group_column``, and a body copied from another analysis page used to be
+    answered with the bare "Valid group_var parameter required in metadata".
+    Accept both spellings and say what is missing."""
+    params = request.parameters or {}
+    group = (params.get('group_var') or params.get('group_column')
+             or getattr(request, 'group_column', None))
+    if not group or group not in metadata_df.columns:
+        raise HTTPException(status_code=400, detail=(
+            f"{what} needs the metadata column that names the groups: pass parameters.group_var "
+            f"(group_column is accepted too); {group!r} is not a metadata column. Available "
+            f"columns: {', '.join(map(str, metadata_df.columns))}"))
+    return group
+
+
 def _should_use_async(df: pd.DataFrame) -> bool:
     """Determine if analysis should run asynchronously based on data size."""
     n_rows = len(df)
@@ -191,7 +209,11 @@ async def get_strain_job_status(
                 'job_id': job.id,
                 'status': celery_status['status'],
                 'progress': celery_status.get('progress', 0),
-                'message': celery_status.get('message', ''),
+                # a failed task carries its reason under 'error'; the empty
+                # message here showed every large analysis (they all take the
+                # worker path) as a bare "Analysis job failed"
+                'message': (celery_status.get('message') or celery_status.get('error')
+                            or (job.error_message if celery_status['status'] == 'failed' else '') or ''),
                 'celery_task_id': celery_task_id,
             }
 
@@ -537,9 +559,7 @@ async def analyze_strain_differential(
     if metadata_df is None:
         raise HTTPException(status_code=400, detail='Metadata is required for differential analysis')
 
-    group_var = request.parameters.get('group_var') if request.parameters else None
-    if group_var is None or group_var not in metadata_df.columns:
-        raise HTTPException(status_code=400, detail=f'Valid group_var parameter required in metadata')
+    group_var = _group_column(request, metadata_df, 'Strain differential analysis')
 
     try:
         job = AnalysisJob(
@@ -729,12 +749,10 @@ async def analyze_strain_replacement(
     if metadata_df is None:
         raise HTTPException(status_code=400, detail='Metadata is required for replacement analysis')
 
-    group_var = request.parameters.get('group_var') if request.parameters else None
+    group_var = _group_column(request, metadata_df, 'Strain replacement analysis')
     group1 = request.parameters.get('group1') if request.parameters else None
     group2 = request.parameters.get('group2') if request.parameters else None
 
-    if group_var is None or group_var not in metadata_df.columns:
-        raise HTTPException(status_code=400, detail='Valid group_var parameter required in metadata')
     if group1 is None or group2 is None:
         raise HTTPException(status_code=400, detail='group1 and group2 parameters are required')
 

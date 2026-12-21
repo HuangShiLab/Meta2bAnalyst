@@ -1,0 +1,1965 @@
+[
+ {
+  "dataset": "microbiome",
+  "path": "alpha-diversity",
+  "body": {
+   "parameters": {
+    "indices": [
+     "shannon",
+     "simpson"
+    ],
+    "group_column": "Group",
+    "test_method": "Kruskal-Wallis"
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 1.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 64601,
+  "result_keys": [
+   "data",
+   "group_statistics",
+   "method_recommendation",
+   "plot_data",
+   "recommended_test_results",
+   "sample_diversity",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "beta-diversity",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis"
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 1.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 2192178,
+  "result_keys": [
+   "distance_matrix",
+   "group_statistics",
+   "metric",
+   "plot_data",
+   "sample_count"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "ordination": "pcoa"
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.7,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 836900,
+  "result_keys": [
+   "coordinates",
+   "eigenvalues",
+   "group_metadata",
+   "metric",
+   "plot_data",
+   "variance_explained"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "nmds",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "ordination": "nmds"
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 14.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 54894,
+  "result_keys": [
+   "coordinates",
+   "group_metadata",
+   "metric",
+   "n_components",
+   "plot_data",
+   "raw_stress",
+   "stress",
+   "stress_type"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "permanova",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "n_permutations": 99
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 151,
+  "result_keys": [
+   "df_between",
+   "df_within",
+   "groups",
+   "n_permutations",
+   "n_samples",
+   "permutation_scheme",
+   "pseudo_f",
+   "pvalue",
+   "r_squared",
+   "random_seed",
+   "significant",
+   "ssb",
+   "sst",
+   "ssw",
+   "subject_column",
+   "warnings"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "anosim",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "n_permutations": 99
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 135,
+  "result_keys": [
+   "groups",
+   "mean_rank_between",
+   "mean_rank_within",
+   "n_permutations",
+   "n_samples",
+   "pvalue",
+   "r_between",
+   "r_statistic",
+   "r_within",
+   "random_seed",
+   "significant"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "wilcoxon",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 26719,
+  "result_keys": [
+   "all_features",
+   "engine",
+   "fold_change_direction",
+   "group1",
+   "group2",
+   "group_column",
+   "is_approximation",
+   "plot_data",
+   "reference_group",
+   "significant_features",
+   "test_method",
+   "volcano_pvalue_column"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "ttest",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 27518,
+  "result_keys": [
+   "all_features",
+   "engine",
+   "fold_change_direction",
+   "group1",
+   "group2",
+   "group_column",
+   "is_approximation",
+   "plot_data",
+   "reference_group",
+   "significant_features",
+   "test_method",
+   "volcano_pvalue_column"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "lefse",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH",
+    "lda_threshold": 2.0
+   }
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "'lefse' is not available as the published method on this server: LEfSe itself is not implemented on this server. What runs is a Kruskal-Wallis screen with a standardised mean difference in place of the LDA effect size; no pairwise Wilcoxon nesting, and no R package changes that. To run the approximation anyway (every result is labelled as one), re-send the request with \"allow_approximation\": true ",
+  "hidden_error": "",
+  "content_size": 420,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "lefse",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH",
+    "lda_threshold": 2.0,
+    "allow_approximation": true
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 9840,
+  "result_keys": [
+   "all_features",
+   "approximation_note",
+   "engine",
+   "group_column",
+   "is_approximation",
+   "lda_threshold",
+   "plot_data",
+   "r_available",
+   "reporting_guidance",
+   "significant_features",
+   "test_method"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "ancombc",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH",
+    "zero_cut": 0.9,
+    "lib_cut": 0,
+    "struc_zero": true
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 2.6,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 33203,
+  "result_keys": [
+   "all_features",
+   "engine",
+   "fold_change_direction",
+   "group1",
+   "group2",
+   "group_column",
+   "is_approximation",
+   "lib_cut",
+   "p_adj_method",
+   "plot_data",
+   "r_available",
+   "reference_group",
+   "significant_features",
+   "struc_zero",
+   "test_method",
+   "volcano_pvalue_column",
+   "zero_cut"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "maaslin3",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH",
+    "normalization": "TSS",
+    "transform": "LOG",
+    "fixed_effects": [
+     "Group"
+    ]
+   }
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.1,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "'maaslin3' requires the R package 'maaslin3', which is not installed on this server, so the published method cannot be run. A Python approximation is available but it is NOT maaslin3: Per-feature linear models; no MaAsLin3 normalisation, prevalence/abundance joint modelling or random effects. Install maaslin3 in R, or re-send the request with \"allow_approximation\": true in `parameters` to accept t",
+  "hidden_error": "",
+  "content_size": 464,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "differential",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "test_method": "maaslin3",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH",
+    "normalization": "TSS",
+    "transform": "LOG",
+    "fixed_effects": [
+     "Group"
+    ],
+    "allow_approximation": true
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 23501,
+  "result_keys": [
+   "all_features",
+   "approximation_note",
+   "engine",
+   "fixed_effects",
+   "is_approximation",
+   "normalization",
+   "plot_data",
+   "r_available",
+   "reporting_guidance",
+   "significant_features",
+   "test_method",
+   "transform"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "lefse",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "lda_threshold": 2.0
+   }
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "'lefse' is not available as the published method on this server: LEfSe itself is not implemented on this server. What runs is a Kruskal-Wallis screen with a standardised mean difference in place of the LDA effect size; no pairwise Wilcoxon nesting, and no R package changes that. To run the approximation anyway (every result is labelled as one), re-send the request with \"allow_approximation\": true ",
+  "hidden_error": "",
+  "content_size": 420,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "lefse",
+  "body": {
+   "group_column": "Group",
+   "parameters": {
+    "lda_threshold": 2.0,
+    "allow_approximation": true
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 9519,
+  "result_keys": [
+   "all_features",
+   "engine",
+   "group_column",
+   "is_approximation",
+   "lda_threshold",
+   "plot_data",
+   "significant_features",
+   "test_method"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "random-forest",
+  "body": {
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 2.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 20088,
+  "result_keys": [
+   "accuracy",
+   "class_labels",
+   "confusion_matrix",
+   "confusion_matrix_plot",
+   "cv_folds",
+   "cv_mean_accuracy",
+   "cv_std_accuracy",
+   "feature_importance",
+   "n_estimators",
+   "n_features",
+   "n_samples",
+   "plot_data"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "heatmap",
+  "body": {
+   "parameters": {
+    "top_n": 50,
+    "cluster_method": "complete"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 630031,
+  "result_keys": [
+   "col_order",
+   "matrix",
+   "normalize",
+   "plot_data",
+   "row_order"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "stacked-bar",
+  "body": {
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 188479,
+  "result_keys": [
+   "plot_data"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "library-size",
+  "body": {
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 11942,
+  "result_keys": [
+   "plot_data"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "rarefaction",
+  "body": {
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.6,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 19476,
+  "result_keys": [
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "taxonomy-bar",
+  "body": {
+   "group_column": "Group",
+   "tax_level": "genus",
+   "top_n": 15
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 141767,
+  "result_keys": [
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "core-microbiome",
+  "body": {
+   "group_column": "Group",
+   "prevalence_threshold": 0.5,
+   "abundance_threshold": 0.01
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 13780,
+  "result_keys": [
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "network",
+  "body": {
+   "method": "sparcc",
+   "threshold": 0.3,
+   "pvalue_threshold": 0.05,
+   "n_permutations": 20,
+   "top_n_features": 45
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 410113,
+  "result_keys": [
+   "correlation_edges",
+   "feature_count",
+   "method",
+   "network",
+   "plot_data",
+   "pvalue_threshold",
+   "threshold"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "correlation",
+  "body": {
+   "target": "feature",
+   "method": "spearman",
+   "threshold": 0.3,
+   "pvalue_threshold": 0.05,
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 112836,
+  "result_keys": [
+   "fdr_threshold",
+   "feature_correlation",
+   "method",
+   "target",
+   "threshold"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "phylogenetic",
+  "body": {
+   "weighted": true,
+   "group_column": "Group",
+   "n_permutations": 99
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "'UniFrac/Faith PD' is not available: the phylogenetic distances are simulated from taxonomic name string similarity plus random noise (see _simulate_phylogenetic_tree in app/services/phylogenetic_analysis.py), not read from a real tree. Results from it must not be reported as UniFrac/Faith PD. To run it anyway for development purposes, resend with \"acknowledge_unvalidated\": true in `parameters`.",
+  "hidden_error": "",
+  "content_size": 402,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "unifrac",
+    "ordination": "pcoa"
+   },
+   "group_column": "Group"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.1,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "distance metric 'unifrac' cannot be computed from a feature table: UniFrac and Faith's PD need a phylogenetic tree, and no tree is attached to this session. Use braycurtis (or jaccard for presence/absence) instead; the platform's development-only stand-in, a tree simulated from taxon names, is refused here because its distances are not UniFrac.",
+  "hidden_error": "",
+  "content_size": 348,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "permanova",
+  "body": {
+   "parameters": {
+    "metric": "weighted_unifrac",
+    "n_permutations": 99
+   },
+   "group_column": "Group"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "distance metric 'weighted_unifrac' cannot be computed from a feature table: UniFrac and Faith's PD need a phylogenetic tree, and no tree is attached to this session. Use braycurtis (or jaccard for presence/absence) instead; the platform's development-only stand-in, a tree simulated from taxon names, is refused here because its distances are not UniFrac.",
+  "hidden_error": "",
+  "content_size": 357,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "aitchison",
+    "ordination": "pcoa"
+   },
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 366832,
+  "result_keys": [
+   "coordinates",
+   "eigenvalues",
+   "group_metadata",
+   "metric",
+   "plot_data",
+   "variance_explained"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "pathway",
+  "body": {},
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "pathway_kegg needs a KO-indexed functional table, but only 0 of 45 features look like KOs (K#####); e.g. Vei_Selenomonas., Lep_Leptotrichia., Pre_Prevotella., Act_Actinomyces., Act_Actinomycetaceae_Group.. A taxon abundance table cannot be mapped to KEGG pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene families, uploaded as a functional gene table), or ",
+  "hidden_error": "",
+  "content_size": 444,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "functional-prediction",
+  "body": {
+   "method": "picrust2",
+   "group_column": "Group"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "'PICRUSt2/Tax4Fun' is not available: the KO reference database is a small mock table hard-coded in app/services/functional_prediction.py, not the PICRUSt2 reference data. Results from it must not be reported as PICRUSt2/Tax4Fun. To run it anyway for development purposes, resend with \"acknowledge_unvalidated\": true in `parameters`.",
+  "hidden_error": "",
+  "content_size": 336,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "advanced-dimred",
+  "body": {
+   "method": "tsne",
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 36982,
+  "result_keys": [
+   "maaslin",
+   "method",
+   "plots",
+   "tsne",
+   "umap"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "advanced-dimred",
+  "body": {
+   "method": "umap",
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 37447,
+  "result_keys": [
+   "maaslin",
+   "method",
+   "plots",
+   "tsne",
+   "umap"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "hierarchical-clustering",
+  "body": {
+   "cluster_axis": "both",
+   "distance_metric": "braycurtis",
+   "linkage_method": "ward",
+   "n_clusters": 3,
+   "top_n_features": 45,
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 265851,
+  "result_keys": [
+   "cluster_axis",
+   "distance_metric",
+   "feature_clusters",
+   "linkage_method",
+   "n_clusters",
+   "plots",
+   "sample_clusters",
+   "silhouette_scores"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "source-tracking",
+  "body": {
+   "source_column": "source_type"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "source tracking needs to know which samples are sources and which are sinks: the metadata has no column 'source_type'. Give a metadata column named by source_column (default 'source_type') whose values are 'source' and 'sink', or pass sink_samples and source_samples lists. Metadata columns available: Host_ID, PNO_identity, Plaque, Timepoint, Day, Visit, Plaque_weight, Bleeding, Mazza, Halimeter, G",
+  "hidden_error": "",
+  "content_size": 419,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "aldex2",
+  "body": {
+   "group_column": "Group",
+   "test_method": "welch"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.3,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 20310,
+  "result_keys": [
+   "engine",
+   "is_approximation",
+   "plot_data",
+   "plot_spec",
+   "r_available",
+   "results_table",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "songbird",
+  "body": {
+   "group_column": "Group",
+   "epochs": 100
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 30986,
+  "result_keys": [
+   "model",
+   "plot_data",
+   "plot_spec",
+   "results_table",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "enterotype",
+  "body": {
+   "n_clusters": 3,
+   "distance_metric": "jaccard"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 1450062,
+  "result_keys": [
+   "assignment_protocol",
+   "cluster_assignments",
+   "composition",
+   "distance_matrix",
+   "pcoa_coords",
+   "plot_data",
+   "plot_spec",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "microbiome",
+  "path": "wgcna",
+  "body": {
+   "power": 6,
+   "min_module_size": 10,
+   "merge_cut_height": 0.25,
+   "group_column": "Group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 2.5,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 48960,
+  "result_keys": [
+   "engine",
+   "is_approximation",
+   "method",
+   "module",
+   "n_features",
+   "n_samples",
+   "n_significant",
+   "parameters",
+   "plot_data",
+   "provenance",
+   "r_available",
+   "report_table",
+   "report_text",
+   "significant_features",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "n_components": 3
+   },
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.6,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 847067,
+  "result_keys": [
+   "coordinates",
+   "eigenvalues",
+   "group_metadata",
+   "metric",
+   "plot_data",
+   "variance_explained"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "metabolomics",
+  "body": {
+   "analysis_type": "pca",
+   "group_column": "Visit",
+   "n_components": 5,
+   "transformation": "zscore"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.3,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 314086,
+  "result_keys": [
+   "pca"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "permanova",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "n_permutations": 99
+   },
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 161,
+  "result_keys": [
+   "df_between",
+   "df_within",
+   "groups",
+   "n_permutations",
+   "n_samples",
+   "permutation_scheme",
+   "pseudo_f",
+   "pvalue",
+   "r_squared",
+   "random_seed",
+   "significant",
+   "ssb",
+   "sst",
+   "ssw",
+   "subject_column",
+   "warnings"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "metabolomics",
+  "body": {
+   "analysis_type": "marker_discovery",
+   "group_column": "Visit",
+   "reference_group": "T4",
+   "test_method": "welch",
+   "pvalue_threshold": 0.05,
+   "fc_threshold": 1.5,
+   "transformation": "log1p"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 3.6,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 2330873,
+  "result_keys": [
+   "marker_discovery"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "metabolomics",
+  "body": {
+   "analysis_type": "marker_discovery",
+   "data_source": "microbiome",
+   "group_column": "Visit",
+   "reference_group": "T4",
+   "test_method": "mannwhitney",
+   "pvalue_threshold": 0.05,
+   "fc_threshold": 1.5,
+   "transformation": "clr"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 120723,
+  "result_keys": [
+   "marker_discovery"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "cross-omics",
+  "body": {
+   "analysis_type": "procrustes",
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.3,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 167186,
+  "result_keys": [
+   "analysis_type",
+   "plot_data",
+   "plots",
+   "procrustes",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "cross-omics",
+  "body": {
+   "analysis_type": "mantel"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 2797697,
+  "result_keys": [
+   "analysis_type",
+   "mantel",
+   "plot_data",
+   "plots",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "cross-omics",
+  "body": {
+   "analysis_type": "correlation",
+   "correlation_method": "spearman"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.5,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 124450,
+  "result_keys": [
+   "analysis_type",
+   "correlation",
+   "data",
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "sparse-cca",
+  "body": {
+   "n_components": 2,
+   "sparsity_x": 0.3,
+   "sparsity_y": 0.3,
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 95.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 129268,
+  "result_keys": [
+   "canonical_correlations",
+   "canonical_scores",
+   "n_components",
+   "n_metabolome_features",
+   "n_microbiome_features",
+   "n_samples",
+   "plot_data",
+   "pvalues",
+   "sparsity_x",
+   "sparsity_y",
+   "top_metabolome_features",
+   "top_microbiome_features",
+   "u_loadings",
+   "v_loadings"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "rda",
+  "body": {
+   "n_components": 2,
+   "test_permutation": true,
+   "n_permutations": 99,
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 11.2,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 145676,
+  "result_keys": [
+   "constrained_eigenvalues",
+   "constrained_proportions",
+   "metabolite_loadings",
+   "n_metabolites",
+   "n_samples",
+   "n_taxa",
+   "permutation_pvalue",
+   "plot_data",
+   "proportion_constrained",
+   "proportion_unconstrained",
+   "pseudo_f",
+   "rda_scores",
+   "taxa_loadings",
+   "top_metabolites",
+   "top_taxa"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "o2pls",
+  "body": {
+   "n_joint": 2,
+   "n_ortho_x": 1,
+   "n_ortho_y": 1,
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 6.7,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 157806,
+  "result_keys": [
+   "X_loadings",
+   "Y_loadings",
+   "inner_correlations",
+   "joint_scores_X",
+   "joint_scores_Y",
+   "n_joint_components",
+   "n_metabolites",
+   "n_ortho_x",
+   "n_ortho_y",
+   "n_samples",
+   "n_taxa",
+   "plot_data",
+   "top_metabolome_features",
+   "top_microbiome_features",
+   "variance"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "mofa",
+  "body": {
+   "n_factors": 5,
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 0.8,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 96668,
+  "result_keys": [
+   "alignment",
+   "engine",
+   "factor_scores",
+   "method",
+   "module",
+   "n_samples",
+   "n_significant",
+   "parameters",
+   "plot_data",
+   "provenance",
+   "report_table",
+   "report_text",
+   "significant_features",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-omics",
+  "path": "diablo",
+  "body": {
+   "n_components": 2,
+   "group_column": "Visit"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 7.8,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 222194,
+  "result_keys": [
+   "alignment",
+   "engine",
+   "is_approximation",
+   "method",
+   "module",
+   "n_samples",
+   "n_significant",
+   "parameters",
+   "plot_data",
+   "provenance",
+   "r_available",
+   "report_text",
+   "significant_features",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-pcoa",
+  "body": {
+   "site_column": "Position",
+   "group_column": "Group",
+   "distance_metric": "braycurtis",
+   "ordination_method": "pcoa"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.5,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 41886,
+  "result_keys": [
+   "centroids",
+   "coordinates",
+   "eigenvalues",
+   "n_samples",
+   "n_sites",
+   "plot_data",
+   "site_column",
+   "sites",
+   "subject_column"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-permanova",
+  "body": {
+   "site_column": "Position",
+   "group_column": "Group",
+   "permutations": 99
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 1.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 286,
+  "result_keys": [
+   "group_column",
+   "n_samples",
+   "n_sites",
+   "permutations",
+   "site_column",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-markers",
+  "body": {
+   "site_column": "Position",
+   "reference_site": "S"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 6.6,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 1983424,
+  "result_keys": [
+   "n_total_significant",
+   "paired_analysis",
+   "reference_site",
+   "site_column",
+   "site_results"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-temporal",
+  "body": {
+   "site_column": "Position",
+   "time_column": "Visit",
+   "subject_column": "Subject"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.3,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "subject_column 'Subject' not found in metadata. Available columns: Group, Gender, Age, Position",
+  "hidden_error": "",
+  "content_size": 97,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-temporal",
+  "body": {
+   "site_column": "Position",
+   "distance_metric": "braycurtis"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.3,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "Multi-site temporal failed: No time column found.",
+  "hidden_error": "",
+  "content_size": 51,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-markers",
+  "body": {
+   "site_column": "Position",
+   "reference_site": "Oral"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.4,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "Multi-site markers failed: reference_site 'Oral' is not a site in column 'Position'; sites: U, S. Pick the reference from that column's values.",
+  "hidden_error": "",
+  "content_size": 145,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-pcoa",
+  "body": {
+   "site_column": "Position",
+   "group_column": "Gender",
+   "distance_metric": "aitchison"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.8,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 40570,
+  "result_keys": [
+   "centroids",
+   "coordinates",
+   "eigenvalues",
+   "n_samples",
+   "n_sites",
+   "plot_data",
+   "site_column",
+   "sites",
+   "subject_column"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-network-compare",
+  "body": {
+   "site_column": "Position",
+   "threshold": 0.3
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 2.4,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 1883225,
+  "result_keys": [
+   "hub_taxa",
+   "n_shared_edges",
+   "n_sites",
+   "networks",
+   "shared_edges",
+   "site_column",
+   "unique_edges"
+  ]
+ },
+ {
+  "dataset": "multi-site-multi-omics",
+  "path": "multisite-pcoa",
+  "body": {
+   "site_column": "Site",
+   "group_column": "Group"
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.4,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "site_column 'Site' not found in metadata. Available columns: Group, Gender, Age, Position",
+  "hidden_error": "",
+  "content_size": 91,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/composition",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "visualization_type": "stacked",
+    "group_column": "Group"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 7190,
+  "result_keys": [
+   "plot_data"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/alpha",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "analysis_type": "alpha",
+    "group_column": "Group"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 3794,
+  "result_keys": [
+   "alpha_diversity",
+   "data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/beta",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "analysis_type": "beta",
+    "group_column": "Group"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 64828,
+  "result_keys": [
+   "data",
+   "distance_matrix",
+   "distance_metric",
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/differential",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "scope": "within-species",
+    "method": "wilcoxon",
+    "group_column": "Group"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 5529,
+  "result_keys": [
+   "differential_results",
+   "significant_strains",
+   "total_strains_tested"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/dominance",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "group_column": "Group"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 53661,
+  "result_keys": [
+   "data",
+   "dominance_index",
+   "plot_data",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/replacement",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "group_var": "Group",
+    "group1": "Case",
+    "group2": "Control"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 682,
+  "result_keys": [
+   "group1",
+   "group1_strains",
+   "group2",
+   "group2_strains",
+   "replacement_score",
+   "shared_strains",
+   "unique_to_group1",
+   "unique_to_group2"
+  ]
+ },
+ {
+  "dataset": "strain",
+  "path": "strain/differential",
+  "body": {
+   "analysis_type": "strain_profile",
+   "parameters": {
+    "group_var": "Treatment"
+   }
+  },
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "Strain differential analysis needs the metadata column that names the groups: pass parameters.group_var (group_column is accepted too); 'Treatment' is not a metadata column. Available columns: Group",
+  "hidden_error": "",
+  "content_size": 200,
+  "result_keys": [
+   "detail"
+  ]
+ },
+ {
+  "dataset": "2brad-m-example",
+  "path": "pathway",
+  "body": {
+   "group_column": "group"
+  },
+  "expect": "content",
+  "status": 200,
+  "elapsed_s": 3.9,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 67133,
+  "result_keys": [
+   "engine",
+   "enrichment_results",
+   "foreground_source",
+   "is_demo",
+   "method",
+   "module",
+   "n_background_features",
+   "n_ko_features",
+   "n_pathways_significant",
+   "n_pathways_tested",
+   "n_samples",
+   "n_significant_features",
+   "pathway_map",
+   "plot_data",
+   "plots",
+   "provenance",
+   "pvalue_threshold",
+   "report_text",
+   "significant_features",
+   "significant_pathways",
+   "test_method"
+  ]
+ },
+ {
+  "dataset": "2brad-m-example",
+  "path": "alpha-diversity",
+  "body": {
+   "parameters": {
+    "indices": [
+     "shannon",
+     "simpson"
+    ],
+    "group_column": "group",
+    "test_method": "Kruskal-Wallis"
+   },
+   "group_column": "group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 18161,
+  "result_keys": [
+   "data",
+   "group_statistics",
+   "method_recommendation",
+   "plot_data",
+   "recommended_test_results",
+   "sample_diversity",
+   "statistics"
+  ]
+ },
+ {
+  "dataset": "2brad-m-example",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "ordination": "pcoa"
+   },
+   "group_column": "group"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 28685,
+  "result_keys": [
+   "coordinates",
+   "eigenvalues",
+   "group_metadata",
+   "metric",
+   "plot_data",
+   "variance_explained"
+  ]
+ },
+ {
+  "dataset": "2brad-m-example",
+  "path": "differential",
+  "body": {
+   "group_column": "group",
+   "parameters": {
+    "test_method": "wilcoxon",
+    "pvalue_threshold": 0.05,
+    "p_adj_method": "BH"
+   }
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.1,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 44233,
+  "result_keys": [
+   "all_features",
+   "engine",
+   "fold_change_direction",
+   "group1",
+   "group2",
+   "group_column",
+   "is_approximation",
+   "plot_data",
+   "reference_group",
+   "significant_features",
+   "test_method",
+   "volcano_pvalue_column"
+  ]
+ },
+ {
+  "dataset": "humann3-page-example",
+  "path": "pcoa",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "ordination": "pcoa"
+   },
+   "group_column": "Bleeding"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 17507,
+  "result_keys": [
+   "coordinates",
+   "eigenvalues",
+   "group_metadata",
+   "metric",
+   "plot_data",
+   "variance_explained"
+  ]
+ },
+ {
+  "dataset": "humann3-page-example",
+  "path": "permanova",
+  "body": {
+   "parameters": {
+    "metric": "braycurtis",
+    "n_permutations": 99
+   },
+   "group_column": "Bleeding"
+  },
+  "expect": "content",
+  "status": 201,
+  "elapsed_s": 0.0,
+  "verdict": "ok",
+  "job_status": "completed",
+  "detail": "",
+  "hidden_error": "",
+  "content_size": 134,
+  "result_keys": [
+   "df_between",
+   "df_within",
+   "groups",
+   "n_permutations",
+   "n_samples",
+   "permutation_scheme",
+   "pseudo_f",
+   "pvalue",
+   "r_squared",
+   "random_seed",
+   "significant",
+   "ssb",
+   "sst",
+   "ssw",
+   "subject_column",
+   "warnings"
+  ]
+ },
+ {
+  "dataset": "humann3-page-example",
+  "path": "pathway",
+  "body": {},
+  "expect": "refusal",
+  "status": 400,
+  "elapsed_s": 0.0,
+  "verdict": "refused",
+  "job_status": null,
+  "detail": "pathway_kegg needs a KO-indexed functional table, but this table's rows are pathway ids (MetaCyc), e.g. UNMAPPED, UNINTEGRATED, GLYCOLYSIS, PENTOSE_PHOSPHATE_PATHWAY, TCA_CYCLE: pathway abundance is already the outcome of pathway mapping and cannot be mapped to KEGG pathways. For a KEGG enrichment upload a KO gene-families table (HUMAnN3: humann_regroup_table -g kology on the genefamilies table) a",
+  "hidden_error": "",
+  "content_size": 474,
+  "result_keys": [
+   "detail"
+  ]
+ }
+]

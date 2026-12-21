@@ -304,20 +304,34 @@ def run_source_tracking_analysis(
     
     # Determine sinks and sources from metadata if provided
     if metadata_df is not None and source_column in metadata_df.columns:
-        sink_mask = metadata_df[source_column] == "sink"
-        source_mask = metadata_df[source_column] == "source"
+        # case-insensitive: "Sink"/"Source" is how people write the column
+        flags = metadata_df[source_column].astype(str).str.strip().str.lower()
+        sink_mask = flags == "sink"
+        source_mask = flags == "source"
         
         sink_samples = metadata_df[sink_mask].index.intersection(df.columns).tolist()
         source_samples = metadata_df[source_mask].index.intersection(df.columns).tolist()
     
-    # If still not determined, use first sample as sink, rest as sources
+    if len(df.columns) < 2:
+        return {"error": "Need at least 2 samples for source tracking"}
+
+    # No designation at all.  This used to fall back to "first sample is the
+    # sink, every other sample its own source" and return a completed analysis
+    # (on the 261-sample demo: one sink, 260 single-sample "sources", every
+    # proportion 0.0) -- a source-tracking plot that means nothing.
     if not sink_samples and not source_samples:
-        if len(df.columns) >= 2:
-            sink_samples = [df.columns[0]]
-            source_samples = df.columns[1:].tolist()
+        have = "none" if metadata_df is None else ", ".join(map(str, metadata_df.columns[:12]))
+        if metadata_df is not None and source_column in metadata_df.columns:
+            values = ", ".join(sorted(map(str, metadata_df[source_column].dropna().unique()))[:10])
+            found = f"the metadata column '{source_column}' exists but holds {values}"
         else:
-            return {"error": "Need at least 2 samples for source tracking"}
-    
+            found = f"the metadata has no column '{source_column}'"
+        return {"error": (
+            f"source tracking needs to know which samples are sources and which are sinks: "
+            f"{found}. Give a metadata column named by source_column (default 'source_type') "
+            f"whose values are 'source' and 'sink', or pass sink_samples and source_samples "
+            f"lists. Metadata columns available: {have}")}
+
     if not sink_samples:
         return {"error": "No sink samples specified"}
     

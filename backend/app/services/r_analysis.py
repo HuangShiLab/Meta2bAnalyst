@@ -173,8 +173,13 @@ APPROXIMATION_NOTES: Dict[str, tuple] = {
     'maaslin3': ('maaslin3', 'Per-feature linear models; no MaAsLin3 normalisation, '
                              'prevalence/abundance joint modelling or random effects.'),
     'aldex2': ('ALDEx2', 'Single CLR point estimate; no Monte-Carlo Dirichlet sampling.'),
-    'lefse': ('lefser', 'Kruskal-Wallis screen with a standardised mean difference in '
-                        'place of the LDA effect size; no pairwise Wilcoxon nesting.'),
+    # No package: LEfSe itself is not implemented here (run_lefse is always the
+    # Python stand-in, whatever R holds), so the message must not send anyone
+    # off to install one.
+    'lefse': (None, 'LEfSe itself is not implemented on this server. What runs is a '
+                     'Kruskal-Wallis screen with a standardised mean difference in place of '
+                     'the LDA effect size; no pairwise Wilcoxon nesting, and no R package '
+                     'changes that.'),
     'wgcna': ('WGCNA', 'Correlation matrix with a TOM approximation and simplified '
                        'tree cut; not the WGCNA module-detection algorithm.'),
     'diablo': ('mixOmics', 'PLS-style projection; not the DIABLO multi-block algorithm.'),
@@ -205,6 +210,12 @@ def engine_for(method: str, allow_approximation: bool = False) -> Dict[str, Any]
         }
 
     if not allow_approximation:
+        if pkg is None:
+            raise ApproximationRefused(
+                f"'{method}' is not available as the published method on this server: {note} "
+                f"To run the approximation anyway (every result is labelled as one), re-send "
+                f'the request with "allow_approximation": true in `parameters`.'
+            )
         raise ApproximationRefused(
             f"'{method}' requires the R package '{pkg}', which is not installed on "
             f"this server, so the published method cannot be run. A Python "

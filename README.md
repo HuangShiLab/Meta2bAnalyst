@@ -21,7 +21,7 @@ Meta2bAnalyst 是面向 2bRAD 工具群的一站式下游统计分析平台，�
 - **Alpha 多样性**: Shannon, Simpson, Chao1, ACE, Observed, Pielou
 - **Beta 多样性**: Bray-Curtis, Jaccard, Euclidean, Manhattan + PCoA/NMDS
 - **差异分析**: t-test, Wilcoxon, ANOVA, Kruskal-Wallis
-- **生物标志物**: LEfSe 线性判别分析
+- **生物标志物**: LEfSe（Python 近似：Kruskal-Wallis 筛选 + 标准化均差，非 Segata 原实现；需勾选允许，结果标注为近似）
 - **机器学习**: Random Forest 分类与特征重要性
 - **可视化**: 热图、火山图、箱线图、散点图、网络图
 
@@ -299,7 +299,7 @@ npm run dev
 | **Kruskal-Wallis** | 非参数检验 | 多组比较，不假设分布 | 小样本、多组比较 |
 | **DESeq2** | 广义线性模型 | 基于负二项分布，保守，控制 FDR | 原始计数数据，严格统计 |
 | **edgeR** | 广义线性模型 | 基于负二项分布，较敏感，检验效能高 | 原始计数数据，探索性分析 |
-| **LEfSe** | 线性判别 + 效应大小 | 两步骤：Kruskal-Wallis + LDA | 生物标志物发现，多组比较 |
+| **LEfSe** | Python 近似（非原实现） | Kruskal-Wallis 筛选 + 标准化均差代替 LDA 效应量；需勾选“允许近似” | 生物标志物发现，多组比较；结果标注为近似，不可按 LEfSe 报告 |
 
 > **方法选择建议**:
 > - 两组比较，样本量 < 30: 优先 Wilcoxon
@@ -398,7 +398,7 @@ meta2bAnalyst/
 | 缓存/队列 | Redis + Celery | 异步任务处理，分析结果缓存 |
 | 数据处理 | Pandas + NumPy | 数据清洗、矩阵运算 |
 | 统计 | SciPy + scikit-learn | 统计检验、机器学习 |
-| R 集成 | rpy2 / subprocess | DESeq2, edgeR, vegan, LEfSe 等 R 包 |
+| R 集成 | rpy2 / subprocess | DESeq2, edgeR, vegan, ANCOMBC, ALDEx2, WGCNA, mixOmics 等 R 包（镜像未装 lefser / maaslin3：LEfSe、MaAsLin3 为需勾选的 Python 近似） |
 | 部署 | Docker + Docker Compose | 环境一致性，一键部署 |
 | 反向代理 | Nginx | 静态文件服务、负载均衡、SSL 终端 |
 

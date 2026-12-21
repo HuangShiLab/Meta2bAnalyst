@@ -15,7 +15,7 @@ import { useMetadataColumns } from "@/hooks/useMetadataColumns";
 import { NoSessionBanner } from "@/components/shared/NoSessionBanner";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { StatusAlert } from "@/components/shared/StatusAlert";
-import { useAnalysis } from "@/hooks/useAnalysis";
+import { useAnalysis, inAlertOnly } from "@/hooks/useAnalysis";
 import { downloadFigure, downloadCSV } from "@/utils/api";
 import type { AnalysisJobResponse } from "@/types";
 import {
@@ -496,7 +496,7 @@ export function AnalysisStrain() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunComposition}
+                onRun={inAlertOnly(handleRunComposition)}
               />
             </div>
           </div>
@@ -598,7 +598,7 @@ export function AnalysisStrain() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunDiversity}
+                onRun={inAlertOnly(handleRunDiversity)}
               />
             </div>
           </div>
@@ -662,7 +662,7 @@ export function AnalysisStrain() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunDifferential}
+                onRun={inAlertOnly(handleRunDifferential)}
               />
             </div>
           </div>
@@ -763,7 +763,7 @@ export function AnalysisStrain() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunNetwork}
+                onRun={inAlertOnly(handleRunNetwork)}
               />
             </div>
           </div>

@@ -127,6 +127,13 @@ def run_bidirectional_mediation(
         raise ValueError(
             f"mediation needs >=10 samples shared by both layers and metadata; got {len(common)}"
         )
+    for label, table in (("microbiome", df), ("metabolome", df2)):
+        n_dup = int(table.index.duplicated().sum())
+        if n_dup:
+            raise ValueError(
+                f"bidirectional_mediation needs unique feature names; the {label} table has "
+                f"{n_dup} duplicated name(s) (e.g. {table.index[table.index.duplicated()][0]!r})"
+            )
     x_tab = df[common].astype(float)
     m_tab = df2[common].astype(float)
     y_raw = metadata_df.loc[common, outcome_column]

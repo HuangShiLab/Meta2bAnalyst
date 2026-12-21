@@ -10,6 +10,7 @@ import { PlotlyChart } from "@/components/shared/PlotlyChart";
 import { useSessionStore } from "@/stores/sessionStore";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { useSectionAnalysis } from "@/hooks/useAnalysis";
+import { useMetadataColumns } from "@/hooks/useMetadataColumns";
 import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
 import type { PlotlyFigure } from "@/types";
 import {
@@ -345,8 +346,28 @@ export function MultiOmics() {
     }, "DIABLO", `${diabloComponents} Components`);
   }, [runWithHistory, diabloComponents, diabloGroup]);
 
-  const metadataColumns = ["Visit", "Plaque", "Subject", "Bleeding"];
-  const referenceGroups = ["T1", "T4", "T5", "T6", "T7", "T8", "T9"];
+  // Grouping variables come from the uploaded metadata, not a fixed list: the
+  // old list offered "Subject", which the sample metadata does not have, and
+  // its reference groups skipped T2/T3.
+  const { groupingColumns, levelsOf } = useMetadataColumns(sessionId ?? "");
+  const metadataColumns = groupingColumns.map((c) => c.name);
+  const referenceGroups = levelsOf(groupColumn);
+
+  useEffect(() => {
+    if (metadataColumns.length === 0) return;
+    const snap = (current: string): string =>
+      metadataColumns.includes(current) ? current : metadataColumns[0];
+    setGroupColumn((v) => snap(v));
+    setMofaGroup((v) => snap(v));
+    setDiabloGroup((v) => snap(v));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metadataColumns.join(",")]);
+
+  useEffect(() => {
+    if (referenceGroups.length === 0) return;
+    setReferenceGroup((v) => (referenceGroups.includes(v) ? v : referenceGroups[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [referenceGroups.join("|")]);
 
   const sectionProps = (key: string) => ({
     plotData: results[key]?.plot_data,
@@ -427,7 +448,7 @@ export function MultiOmics() {
                           </SelectContent>
                         </Select>
                       </ParameterItem>
-                      <ParameterItem label="Reference Group (Day 0)">
+                      <ParameterItem label="Reference Group">
                         <Select value={referenceGroup} onValueChange={setReferenceGroup}>
                           <SelectTrigger>
                             <SelectValue />

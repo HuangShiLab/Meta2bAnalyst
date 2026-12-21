@@ -404,7 +404,11 @@ def run_dmi(
         raise ValueError("No matching samples between data and metadata.")
 
     if subject_column not in metadata_df.columns:
-        raise ValueError(f"Subject column '{subject_column}' not found in metadata.")
+        from app.services.multiomics_common import missing_column_error
+        raise missing_column_error("dmi", "subject_column", subject_column, metadata_df,
+                                   "naming the individual each sample comes from, so that "
+                                   "within- and between-subject distances can be compared "
+                                   "(pass subject_column)")
 
     subjects = metadata_df.loc[common, subject_column]
     n_subjects = subjects.nunique()

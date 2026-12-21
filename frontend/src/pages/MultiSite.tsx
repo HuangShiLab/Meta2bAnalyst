@@ -2,7 +2,6 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
@@ -15,7 +14,8 @@ import { useMetadataColumns } from "@/hooks/useMetadataColumns";
 import { NoSessionBanner } from "@/components/shared/NoSessionBanner";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { StatusAlert } from "@/components/shared/StatusAlert";
-import { useAnalysis } from "@/hooks/useAnalysis";
+import { EngineNotice } from "@/components/shared/EngineNotice";
+import { useAnalysis, inAlertOnly } from "@/hooks/useAnalysis";
 import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
 import type { PlotlyFigure, AnalysisJobResponse } from "@/types";
 import {
@@ -36,7 +36,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const siteOptions = ["Oral", "Gut", "Skin", "Nasal", "Vaginal"];
+/** Select value for "this session has no such column". */
+const NO_COLUMN = "__none__";
+const SITE_LIKE = /site|position|location|cohort|body|plaque|tissue|sample.?type|region/i;
+const SUBJECT_LIKE = /subject|participant|patient|individual|host|person|donor/i;
+const TIME_LIKE = /visit|time|day|week|month|date|period/i;
 
 function ParameterItem({ label, children, tooltip }: { label: string; children: React.ReactNode; tooltip?: string }) {
   return (
@@ -65,6 +69,8 @@ function ResultSection({
   isLoading,
   onRun,
   runLabel = "Run Analysis",
+  runDisabled = false,
+  runHint,
 }: {
   title: string;
   plotData?: PlotlyFigure;
@@ -73,18 +79,33 @@ function ResultSection({
   isLoading: boolean;
   onRun: () => void;
   runLabel?: string;
+  /** The analysis cannot run with the current mapping (e.g. no time column). */
+  runDisabled?: boolean;
+  runHint?: string;
 }) {
   const resultRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Button onClick={onRun} disabled={isLoading} className="gap-2">
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-          {isLoading ? "Running..." : runLabel}
-        </Button>
+        <div className="space-y-1">
+          <Button
+            onClick={onRun}
+            disabled={isLoading || runDisabled}
+            title={runHint}
+            data-testid="multi-site-run"
+            className="gap-2"
+          >
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+            {isLoading ? "Running..." : runLabel}
+          </Button>
+          {runDisabled && runHint && (
+            <p className="text-xs text-muted-foreground max-w-xs">{runHint}</p>
+          )}
+        </div>
         {isLoading && <Progress value={65} className="w-40 h-2" />}
       </div>
+      {!isLoading && <EngineNotice stats={stats} />}
 
       {isLoading && (
         <div className="flex items-center justify-center h-64 rounded-lg border border-border bg-muted/50">
@@ -194,10 +215,13 @@ export function MultiSite() {
   }, [setCurrentStep]);
 
   // Data mapping state
-  const [siteColumn, setSiteColumn] = useState("Site");
-  const [subjectColumn, setSubjectColumn] = useState("Subject");
-  const [timeColumn, setTimeColumn] = useState("Visit");
-  const [referenceSite, setReferenceSite] = useState("Oral");
+  // "" = the metadata has no such column: it is left out of the request
+  // instead of being replaced by the first metadata column (which sent
+  // "Group" as both subject and time on the saliva/urine demo)
+  const [siteColumn, setSiteColumn] = useState("");
+  const [subjectColumn, setSubjectColumn] = useState("");
+  const [timeColumn, setTimeColumn] = useState("");
+  const [referenceSite, setReferenceSite] = useState("");
 
   // Tab 1: Cross-Site Comparison state
   const [comparisonType, setComparisonType] = useState<"pcoa" | "permanova" | "pairwise">("pcoa");
@@ -205,25 +229,21 @@ export function MultiSite() {
   const [comparisonShapeBy, setComparisonShapeBy] = useState("Site");
 
   // Tab 2: Site-Specific Markers state
-  const [markerMethod, setMarkerMethod] = useState("Wilcoxon");
-  const [markerComparison, setMarkerComparison] = useState("Each vs Reference");
   const [markerPvalue, setMarkerPvalue] = useState(0.05);
-  const [markerCorrection, setMarkerCorrection] = useState("BH");
-  const [showVenn, setShowVenn] = useState(true);
 
   // Tab 3: Temporal/Progression Analysis state
   const [temporalType, setTemporalType] = useState<"trajectory" | "anova" | "trend">("trajectory");
   const [temporalDistance, setTemporalDistance] = useState("Bray-Curtis");
 
   // Tab 4: Cross-Site Network state
-  const [networkType, setNetworkType] = useState<"compare" | "shared" | "hubs">("compare");
-  const [networkCorrMethod, setNetworkCorrMethod] = useState("Spearman");
   const [networkThreshold, setNetworkThreshold] = useState(0.3);
 
   const { sessionId, hasSession } = useRequiredSession();
   // Grouping variables come from the uploaded metadata, not a fixed list.
-  const { groupingColumns } = useMetadataColumns(sessionId);
+  const { groupingColumns, levelsOf } = useMetadataColumns(sessionId);
   const metadataColumns = groupingColumns.map((c) => c.name);
+  /** The sites present in the selected site column (reference-site choices). */
+  const siteLevels = levelsOf(siteColumn);
 
   // Snap the column defaults to columns that actually exist in the uploaded
   // metadata. The hard-coded defaults ("Site"/"Subject"/"Visit") 400 with a
@@ -231,19 +251,45 @@ export function MultiSite() {
   // urine demo, where site lives in "Position").
   useEffect(() => {
     if (metadataColumns.length === 0) return;
-    const pick = (current: string, preferred: RegExp): string => {
+    const pickSite = (current: string): string => {
       if (metadataColumns.includes(current)) return current;
-      const hit = metadataColumns.find((c) => preferred.test(c));
-      return hit ?? metadataColumns[0];
+      const hit = metadataColumns.find((c) => SITE_LIKE.test(c));
+      if (hit) return hit;
+      // no site-named column: the categorical column with the fewest levels
+      // that is neither a subject nor a time variable
+      const rest = groupingColumns.filter(
+        (c) => !SUBJECT_LIKE.test(c.name) && !TIME_LIKE.test(c.name),
+      );
+      return [...rest].sort((a, b) => a.n_levels - b.n_levels)[0]?.name ?? metadataColumns[0];
     };
-    setSiteColumn((v) => pick(v, /site|position|location|cohort|body/i));
-    setSubjectColumn((v) => pick(v, /subject|participant|patient|individual/i));
-    setTimeColumn((v) => pick(v, /visit|time|day|week|month|date/i));
-    // Shape-by defaults to the site column; it is sent as group_column and
-    // 400s the same way when it names a nonexistent column.
-    setComparisonShapeBy((v) => pick(v, /site|position|location|cohort|body/i));
+    // an optional mapping stays empty when nothing plausible exists
+    const pickOptional = (current: string, preferred: RegExp): string =>
+      metadataColumns.includes(current)
+        ? current
+        : (metadataColumns.find((c) => preferred.test(c)) ?? "");
+    const nextSite = pickSite(siteColumn);
+    setSiteColumn(nextSite);
+    setSubjectColumn((v) => pickOptional(v, SUBJECT_LIKE));
+    setTimeColumn((v) => pickOptional(v, TIME_LIKE));
+    // shape-by: another grouping variable when the metadata has one, else the site
+    const shapeCandidates = groupingColumns.filter(
+      (c) => c.name !== nextSite && !SUBJECT_LIKE.test(c.name) && c.n_levels <= 12,
+    );
+    setComparisonShapeBy((v) =>
+      metadataColumns.includes(v) && v !== nextSite
+        ? v
+        : ([...shapeCandidates].sort((a, b) => a.n_levels - b.n_levels)[0]?.name ?? nextSite));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metadataColumns.join(",")]);
+
+  // The reference site must be one of the sites in the data (the fixed list
+  // Oral/Gut/Skin/... made marker discovery report "0 significant" on every
+  // other dataset: an unknown reference matches no sample).
+  useEffect(() => {
+    if (siteLevels.length === 0) return;
+    setReferenceSite((v) => (siteLevels.includes(v) ? v : siteLevels[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteLevels.join("|")]);
 
   const handleRunComparison = useCallback(async () => {
     clearResult();
@@ -254,7 +300,7 @@ export function MultiSite() {
         distance_metric: comparisonDistance === "Bray-Curtis" ? "braycurtis" : comparisonDistance.toLowerCase(),
         site_column: siteColumn,
         group_column: comparisonShapeBy,
-        subject_column: subjectColumn,
+        subject_column: subjectColumn || undefined,
         connect_subjects: false,
       });
     } else if (comparisonType === "permanova") {
@@ -270,7 +316,7 @@ export function MultiSite() {
         distance_metric: comparisonDistance === "Bray-Curtis" ? "braycurtis" : comparisonDistance.toLowerCase(),
         site_column: siteColumn,
         group_column: comparisonShapeBy,
-        subject_column: subjectColumn,
+        subject_column: subjectColumn || undefined,
         connect_subjects: false,
       });
     }
@@ -298,7 +344,7 @@ export function MultiSite() {
     const response = await runAnalysis("multisite-markers", sessionId, {
       site_column: siteColumn,
       reference_site: referenceSite,
-      subject_column: subjectColumn,
+      subject_column: subjectColumn || undefined,
       pvalue_threshold: markerPvalue,
       fc_threshold: 1.5,
     });
@@ -306,22 +352,19 @@ export function MultiSite() {
     sessionStore.addAnalysisHistoryItem({
       id: response.job_id,
       type: "Site-Specific Markers",
-      label: markerMethod,
+      label: "Wilcoxon vs reference site",
       timestamp: new Date().toISOString(),
       status: "success",
       plotData: response.plot_data,
       statistics: response.statistics,
       tableData: response.data,
       params: {
-        method: markerMethod,
         siteColumn,
         referenceSite,
-        comparisonMode: markerComparison,
         pValueThreshold: markerPvalue,
-        correctionMethod: markerCorrection,
       },
     });
-  }, [markerMethod, siteColumn, subjectColumn, referenceSite, markerComparison, markerPvalue, markerCorrection, runAnalysis, sessionId, clearResult, sessionStore]);
+  }, [siteColumn, subjectColumn, referenceSite, markerPvalue, runAnalysis, sessionId, clearResult, sessionStore]);
 
   const handleRunTemporal = useCallback(async () => {
     clearResult();
@@ -330,8 +373,8 @@ export function MultiSite() {
     if (temporalType === "trajectory") {
       response = await runAnalysis("multisite-temporal", sessionId, {
         distance_metric: temporalDistance === "Bray-Curtis" ? "braycurtis" : temporalDistance.toLowerCase(),
-        subject_column: subjectColumn,
-        time_column: timeColumn,
+        subject_column: subjectColumn || undefined,
+        time_column: timeColumn || undefined,
         site_column: siteColumn,
       });
     } else if (temporalType === "anova") {
@@ -344,8 +387,8 @@ export function MultiSite() {
     } else {
       response = await runAnalysis("multisite-temporal", sessionId, {
         distance_metric: temporalDistance === "Bray-Curtis" ? "braycurtis" : temporalDistance.toLowerCase(),
-        subject_column: subjectColumn,
-        time_column: timeColumn,
+        subject_column: subjectColumn || undefined,
+        time_column: timeColumn || undefined,
         site_column: siteColumn,
       });
     }
@@ -371,37 +414,26 @@ export function MultiSite() {
 
   const handleRunNetwork = useCallback(async () => {
     clearResult();
-    let response: AnalysisJobResponse;
-
-    if (networkType === "compare" || networkType === "shared" || networkType === "hubs") {
-      response = await runAnalysis("multisite-network-compare", sessionId, {
-        site_column: siteColumn,
-        threshold: networkThreshold,
-      });
-    } else {
-      response = await runAnalysis("multisite-network-compare", sessionId, {
-        site_column: siteColumn,
-        threshold: networkThreshold,
-      });
-    }
+    const response = await runAnalysis("multisite-network-compare", sessionId, {
+      site_column: siteColumn,
+      threshold: networkThreshold,
+    });
 
     sessionStore.addAnalysisHistoryItem({
       id: response.job_id,
       type: "Cross-Site Network",
-      label: networkType,
+      label: "Spearman network comparison",
       timestamp: new Date().toISOString(),
       status: "success",
       plotData: response.plot_data,
       statistics: response.statistics,
       tableData: response.data,
       params: {
-        networkType,
-        correlationMethod: networkCorrMethod,
         threshold: networkThreshold,
         siteColumn,
       },
     });
-  }, [networkType, networkCorrMethod, networkThreshold, siteColumn, runAnalysis, sessionId, clearResult, sessionStore]);
+  }, [networkThreshold, siteColumn, runAnalysis, sessionId, clearResult, sessionStore]);
 
   return (
     <div data-testid="multi-site-page" className={cn("space-y-6")}>
@@ -450,12 +482,14 @@ export function MultiSite() {
               </Select>
             </ParameterItem>
 
-            <ParameterItem label="Subject Column" tooltip="Column identifying individual subjects">
-              <Select value={subjectColumn} onValueChange={setSubjectColumn}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+            <ParameterItem label="Subject Column" tooltip="Column identifying individual subjects (needed for paired comparisons)">
+              <Select
+                value={subjectColumn || NO_COLUMN}
+                onValueChange={(v) => setSubjectColumn(v === NO_COLUMN ? "" : v)}
+              >
+                <SelectTrigger data-testid="select-subject-column"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NO_COLUMN}>(none — samples are treated as unpaired)</SelectItem>
                   {metadataColumns.map((col) => (
                     <SelectItem key={col} value={col}>{col}</SelectItem>
                   ))}
@@ -464,11 +498,13 @@ export function MultiSite() {
             </ParameterItem>
 
             <ParameterItem label="Time/Visit Column" tooltip="Column for longitudinal timepoints (optional)">
-              <Select value={timeColumn} onValueChange={setTimeColumn}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+              <Select
+                value={timeColumn || NO_COLUMN}
+                onValueChange={(v) => setTimeColumn(v === NO_COLUMN ? "" : v)}
+              >
+                <SelectTrigger data-testid="select-time-column"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NO_COLUMN}>(none — cross-sectional data)</SelectItem>
                   {metadataColumns.map((col) => (
                     <SelectItem key={col} value={col}>{col}</SelectItem>
                   ))}
@@ -478,11 +514,9 @@ export function MultiSite() {
 
             <ParameterItem label="Reference Site" tooltip="Reference site for differential comparisons">
               <Select value={referenceSite} onValueChange={setReferenceSite}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Pick the site column first" /></SelectTrigger>
                 <SelectContent>
-                  {siteOptions.map((site) => (
+                  {siteLevels.map((site) => (
                     <SelectItem key={site} value={site}>{site}</SelectItem>
                   ))}
                 </SelectContent>
@@ -603,7 +637,7 @@ export function MultiSite() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunComparison}
+                onRun={inAlertOnly(handleRunComparison)}
               />
             </div>
           </div>
@@ -619,41 +653,16 @@ export function MultiSite() {
                   <CardDescription>Configure site-specific biomarker analysis</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <ParameterItem label="Differential Method">
-                    <Select value={markerMethod} onValueChange={setMarkerMethod}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Wilcoxon">Wilcoxon</SelectItem>
-                        <SelectItem value="t-test">t-test</SelectItem>
-                        <SelectItem value="ANOVA">ANOVA</SelectItem>
-                        <SelectItem value="ANCOM-BC">ANCOM-BC</SelectItem>
-                        <SelectItem value="lefse">LEfSe</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </ParameterItem>
-
-                  <ParameterItem label="Comparison Mode">
-                    <Select value={markerComparison} onValueChange={setMarkerComparison}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Each vs Reference">Each Site vs Reference</SelectItem>
-                        <SelectItem value="All Pairwise">All Pairwise</SelectItem>
-                        <SelectItem value="One-vs-Rest">One-vs-Rest</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </ParameterItem>
-
+                  <p className="text-xs text-muted-foreground">
+                    Each site is compared with the reference site on CLR-transformed abundances
+                    (Wilcoxon rank-sum; paired Wilcoxon when the same subjects appear at both sites),
+                    with Benjamini-Hochberg correction.
+                  </p>
                   <ParameterItem label="Reference Site">
                     <Select value={referenceSite} onValueChange={setReferenceSite}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="Pick the site column first" /></SelectTrigger>
                       <SelectContent>
-                        {siteOptions.map((site) => (
+                        {siteLevels.map((site) => (
                           <SelectItem key={site} value={site}>{site}</SelectItem>
                         ))}
                       </SelectContent>
@@ -670,29 +679,6 @@ export function MultiSite() {
                     />
                   </ParameterItem>
 
-                  <ParameterItem label="Multiple Testing Correction">
-                    <Select value={markerCorrection} onValueChange={setMarkerCorrection}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="BH">Benjamini-Hochberg (BH)</SelectItem>
-                        <SelectItem value="Bonferroni">Bonferroni</SelectItem>
-                        <SelectItem value="None">None</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </ParameterItem>
-
-                  <ParameterItem label="Show Marker Overlap">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="show-venn"
-                        checked={showVenn}
-                        onCheckedChange={(checked) => setShowVenn(checked === true)}
-                      />
-                      <Label htmlFor="show-venn" className="cursor-pointer text-sm">Display Venn-style overlap</Label>
-                    </div>
-                  </ParameterItem>
                 </CardContent>
               </Card>
             </div>
@@ -704,7 +690,7 @@ export function MultiSite() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunMarkers}
+                onRun={inAlertOnly(handleRunMarkers)}
               />
             </div>
           </div>
@@ -758,11 +744,13 @@ export function MultiSite() {
                   )}
 
                   <ParameterItem label="Subject Column">
-                    <Select value={subjectColumn} onValueChange={setSubjectColumn}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                    <Select
+                      value={subjectColumn || NO_COLUMN}
+                      onValueChange={(v) => setSubjectColumn(v === NO_COLUMN ? "" : v)}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
+                        <SelectItem value={NO_COLUMN}>(none — samples are treated as unpaired)</SelectItem>
                         {metadataColumns.map((col) => (
                           <SelectItem key={col} value={col}>{col}</SelectItem>
                         ))}
@@ -771,11 +759,13 @@ export function MultiSite() {
                   </ParameterItem>
 
                   <ParameterItem label="Time/Visit Column">
-                    <Select value={timeColumn} onValueChange={setTimeColumn}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                    <Select
+                      value={timeColumn || NO_COLUMN}
+                      onValueChange={(v) => setTimeColumn(v === NO_COLUMN ? "" : v)}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
+                        <SelectItem value={NO_COLUMN}>(none — cross-sectional data)</SelectItem>
                         {metadataColumns.map((col) => (
                           <SelectItem key={col} value={col}>{col}</SelectItem>
                         ))}
@@ -799,7 +789,13 @@ export function MultiSite() {
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunTemporal}
+                onRun={inAlertOnly(handleRunTemporal)}
+                runDisabled={!timeColumn}
+                runHint={
+                  !timeColumn
+                    ? "The metadata has no time/visit column, so there is no trajectory to follow (pick one under Time/Visit Column if it is named differently)."
+                    : undefined
+                }
               />
             </div>
           </div>
@@ -815,40 +811,10 @@ export function MultiSite() {
                   <CardDescription>Configure cross-site network analysis</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <ParameterItem label="Analysis Type">
-                    <RadioGroup
-                      value={networkType}
-                      onValueChange={(v) => setNetworkType(v as "compare" | "shared" | "hubs")}
-                      className="grid grid-cols-1 gap-2"
-                    >
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="compare" id="compare" />
-                        <Label htmlFor="compare" className="cursor-pointer">Network Comparison</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="shared" id="shared" />
-                        <Label htmlFor="shared" className="cursor-pointer">Shared vs Unique Edges</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="hubs" id="hubs" />
-                        <Label htmlFor="hubs" className="cursor-pointer">Hub Taxa Across Sites</Label>
-                      </div>
-                    </RadioGroup>
-                  </ParameterItem>
-
-                  <ParameterItem label="Correlation Method">
-                    <Select value={networkCorrMethod} onValueChange={setNetworkCorrMethod}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Pearson">Pearson</SelectItem>
-                        <SelectItem value="Spearman">Spearman</SelectItem>
-                        <SelectItem value="SparCC">SparCC (compositional)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </ParameterItem>
-
+                  <p className="text-xs text-muted-foreground">
+                    A Spearman correlation network is built per site above the threshold; the result
+                    lists shared and site-specific edges and the hub taxa of each site.
+                  </p>
                   <ParameterItem label={`Correlation Threshold (${networkThreshold.toFixed(2)})`}>
                     <Slider
                       value={[networkThreshold]}
@@ -864,18 +830,12 @@ export function MultiSite() {
 
             <div className="lg:col-span-2">
               <ResultSection
-                title={
-                  networkType === "compare"
-                    ? "Cross-Site Network Comparison"
-                    : networkType === "shared"
-                    ? "Shared vs Unique Edges"
-                    : "Hub Taxa Across Sites"
-                }
+                title="Cross-Site Network Comparison"
                 plotData={result?.plot_data}
                 tableData={result?.data}
                 stats={result?.statistics}
                 isLoading={isLoading}
-                onRun={handleRunNetwork}
+                onRun={inAlertOnly(handleRunNetwork)}
               />
             </div>
           </div>

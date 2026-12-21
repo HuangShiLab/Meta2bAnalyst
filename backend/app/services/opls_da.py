@@ -192,6 +192,12 @@ def run_opls_da(
         raise ValueError(f"metadata must contain group column '{group_column}'")
     if scaling not in ("pareto", "uv", "center"):
         raise ValueError(f"scaling must be one of pareto|uv|center, got '{scaling}'")
+    named = {str(g) for g in (case_group, reference_group) if g is not None}
+    all_levels = set(metadata_df[group_column].astype(str).dropna().unique())
+    if len(all_levels) > 2 and len(named) == 2 and named <= all_levels:
+        # a multi-level column: the named case/reference pair selects the two
+        # levels to compare (the saliva/urine demo's Group has five grades)
+        metadata_df = metadata_df[metadata_df[group_column].astype(str).isin(named)]
 
     common = df.index.intersection(metadata_df.index)
     if len(common) < 8:
@@ -201,7 +207,9 @@ def run_opls_da(
 
     levels = sorted(groups.dropna().unique())
     if len(levels) != 2:
-        raise ValueError(f"OPLS-DA needs exactly 2 groups in '{group_column}', found {levels}")
+        raise ValueError(
+            f"OPLS-DA needs exactly 2 groups in '{group_column}', found {levels}; pass case_group "
+            "and reference_group to compare two of them")
     # Same reference-level resolution as dysbiosis_index
     _REF_HINTS = ("control", "healthy", "normal", "hc", "baseline", "neg")
     if case_group in levels and reference_group in levels:

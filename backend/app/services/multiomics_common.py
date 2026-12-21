@@ -166,6 +166,20 @@ def check_orientation(df: Optional[pd.DataFrame], metadata_df: Optional[pd.DataF
             "transpose the table before calling this module")
 
 
+def missing_column_error(module: str, kind: str, column: Optional[str],
+                        metadata_df: Optional[pd.DataFrame], what: str) -> ValueError:
+    """A refusal a user can act on: which column parameter, what it must hold,
+    and what the metadata offers (plans that omit the parameter used to get
+    "Subject column 'None' not found in metadata.")."""
+    given = f"{kind} '{column}'" if column else f"no {kind}"
+    have = (", ".join(str(c) for c in metadata_df.columns)
+            if isinstance(metadata_df, pd.DataFrame) else "none (no metadata uploaded)")
+    return ValueError(
+        f"{module} needs a metadata column {what}; {given} is not in the metadata. "
+        f"Metadata columns: {have}."
+    )
+
+
 def _keys(index: Sequence[str], meta: Optional[pd.DataFrame], link_by: Sequence[str]) -> pd.Series:
     """Design key per sample ID (tuple of the link columns' values); samples
     without metadata or with a missing key value are left out."""

@@ -143,7 +143,15 @@ def run_causal_effect(
     a_full, ref_level, treated_level = _treatment_encode(meta[treatment_column],
                                                          reference_level)
     y_full = pd.to_numeric(meta[outcome_column], errors="coerce")
-
+    if y_full.notna().sum() == 0:
+        # "only 0 complete samples" sent users looking for missing values
+        numeric = [c for c in meta.columns if c not in (treatment_column, outcome_column)
+                   and pd.to_numeric(meta[c], errors="coerce").notna().sum() > 0]
+        raise ValueError(
+            f"outcome_column '{outcome_column}' is not numeric (values such as "
+            f"{', '.join(str(v) for v in meta[outcome_column].dropna().unique()[:3])}): the causal "
+            "effect is a difference in the mean of a numeric outcome between treatment groups. Pass a "
+            f"numeric outcome_column (numeric metadata columns: {', '.join(numeric) or 'none'}).")
     design = _design_matrix(meta, exclude=[treatment_column, outcome_column],
                             covariate_columns=covariate_columns)
     common = design.index.intersection(a_full.dropna().index).intersection(

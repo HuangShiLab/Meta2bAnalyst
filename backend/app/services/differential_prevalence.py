@@ -38,11 +38,15 @@ def run_differential_prevalence(
     n_draws: int = 20000,
     fdr_alpha: float = 0.05,
     random_state: int = 42,
+    case_group: Optional[str] = None,
+    reference_group: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Presence/absence group comparison for every feature.
 
     ``df`` is the session-standard features x samples table; presence is
-    abundance > ``presence_threshold`` (0 = any nonzero signal).
+    abundance > ``presence_threshold`` (0 = any nonzero signal).  When the
+    grouping column holds more than two levels, ``case_group`` and
+    ``reference_group`` name the two to compare.
     """
     if df is None or getattr(df, "empty", False):
         raise ValueError("differential_prevalence needs a feature table")
@@ -65,9 +69,14 @@ def run_differential_prevalence(
     meta = metadata_df.loc[common, group_column].dropna()
     levels = sorted(str(v) for v in meta.unique())
     if len(levels) != 2:
-        raise ValueError(
-            f"differential_prevalence needs exactly 2 group levels, got "
-            f"{levels}")
+        named = {str(g) for g in (case_group, reference_group) if g is not None}
+        if len(named) == 2 and named <= set(levels):
+            meta = meta[meta.astype(str).isin(named)]
+            levels = sorted(named)
+        else:
+            raise ValueError(
+                f"differential_prevalence needs exactly 2 group levels, got "
+                f"{levels}; pass case_group and reference_group to compare two of them")
 
     g1_samples = [s for s in meta.index if str(meta[s]) == levels[0]]
     g2_samples = [s for s in meta.index if str(meta[s]) == levels[1]]

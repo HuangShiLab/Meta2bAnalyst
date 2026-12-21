@@ -55,6 +55,10 @@ _DIFFERENTIAL_MODULES = (
 )
 
 
+#: MetaCyc pathway ids (HUMAnN3 pathway-abundance rows): UNMAPPED, GLYCOLYSIS, PWY-3841
+_PATHWAY_ROW = re.compile(r"^(UNMAPPED|UNINTEGRATED|PWY-\d+|[A-Z0-9]+(_[A-Z0-9]+)+)$")
+
+
 def is_ko_feature(feature_id: str) -> Optional[str]:
     """The KO of a feature id such as ``K00001``, ``ko:K00001`` or ``K00001|g__Bacteroides``; None if it is not a KO."""
     m = _KO_RE.match(str(feature_id).strip())
@@ -574,17 +578,33 @@ def run_pathway_analysis(
     else:
         if n_ko < max(1, 0.5 * len(background_features)):
             seen = ", ".join(background_features[:5])
+            head = [str(f) for f in background_features[:200]]
+            if sum(1 for f in head if _PATHWAY_ROW.match(f)) >= 0.5 * len(head):
+                raise ValueError(
+                    f"pathway_kegg needs a KO-indexed functional table, but this table's rows are pathway ids "
+                    f"(MetaCyc), e.g. {seen}: pathway abundance is already the outcome of pathway mapping and "
+                    "cannot be mapped to KEGG pathways. For a KEGG enrichment upload a KO gene-families table "
+                    "(HUMAnN3: humann_regroup_table -g kology on the genefamilies table) as a functional gene "
+                    "table, or pass demo_mode=true for the demo map only.")
             raise ValueError(
                 f"pathway_kegg needs a KO-indexed functional table, but only {n_ko} of {len(background_features)} "
                 f"features look like KOs (K#####); e.g. {seen}. A taxon abundance table cannot be mapped to KEGG "
                 "pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene "
-                "families) as the session's microbiome layer, or pass demo_mode=true for the demo map only.")
+                "families, uploaded as a functional gene table), or pass demo_mode=true for the demo map only.")
         pathway_map = kegg_link_ko_pathway(force_refresh=bool(params.get("refresh_map", False)))
         map_meta = dict(pathway_map.get("_meta", {}))
         pathway_map = {k: v for k, v in pathway_map.items() if k != "_meta"}
         ko_mapping = dict(ko_of)
         foreground = _significant_list(diff_result_data)
-        foreground_source = "diff_result_data" if foreground else None
+        foreground_source = None
+        if foreground and isinstance(diff_result_data, dict):
+            # say where the foreground came from, not just its argument name
+            foreground_source = " ".join(str(x) for x in (
+                diff_result_data.get("test_method"),
+                f"{diff_result_data.get('group1')} vs {diff_result_data.get('group2')}"
+                if diff_result_data.get("group1") and diff_result_data.get("group2") else "",
+                f"on '{diff_result_data.get('group_column')}'" if diff_result_data.get("group_column") else "",
+            ) if x) or "diff_result_data"
         if not foreground and params.get("significant_features"):
             foreground = [str(f) for f in params["significant_features"]]
             foreground_source = "significant_features parameter"
@@ -598,7 +618,8 @@ def run_pathway_analysis(
         if not foreground:
             raise ValueError(
                 "pathway_kegg has no foreground set: run a differential-abundance step on this KO table first "
-                "(for example microbiome_marker or aldex2), or pass significant_features.")
+                "(for example microbiome_marker or aldex2), or pass significant_features (a list of KO ids; "
+                "the KEGG page builds it from the grouping variable you choose).")
         engine = "KEGG REST (rest.kegg.jp link/pathway/ko)"
         provenance = {"engine": engine, "fidelity": "published database", "is_demo": False,
                       "note": "Real KO -> KEGG pathway map; one-sided Fisher exact test per pathway, BH-FDR."}

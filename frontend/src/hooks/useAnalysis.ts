@@ -125,6 +125,19 @@ const errorMessage = (err: unknown): string => {
   return err instanceof Error ? err.message : "Analysis failed";
 };
 
+/**
+ * Wrap an analysis click handler. runAnalysis rethrows after it has put the
+ * backend's explanation into the error state, and nothing above the page
+ * handlers catches -- so a refused analysis ("KEGG pathways need a KO-indexed
+ * table") surfaced as an unhandled promise rejection on every page but
+ * Multi-omics. The alert is the message; the rejection is console noise.
+ */
+export const inAlertOnly =
+  (fn: () => Promise<unknown>) =>
+  () => {
+    fn().catch(() => undefined);
+  };
+
 export function useAnalysis() {
   const [state, setState] = useState<AnalysisState>(initialState);
   const [resultsCache, setResultsCache] = useState<Record<string, AnalysisJobResponse>>({});

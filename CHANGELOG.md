@@ -4,6 +4,108 @@
 
 ## [Unreleased]
 
+### 样例数据全量复检：80 个 Agent 模块 × 6 个数据集、分析页 74 个接口（2026-12-21–22）
+
+**做法**。`scripts/sample_data_module_matrix.py` 在一次性容器里用真实的上传接口装入四个 demo 数据集与上传页“使用示例数据”
+装入的两个示例管线（2bRAD-M、HUMAnN3），按生产执行器（先 `data_validator`）逐格运行 80 个模块，每格一个子进程、
+15 分钟上限；`scripts/sample_data_endpoint_check.py` 用分析页实际发送的请求体调用 74 个接口；界面层用
+`frontend/e2e/modules.spec.ts`（51 例）在开发栈上逐个点击。矩阵与全量测试都跑在**代码快照**上——
+在工作树上边改边跑时，子进程会读到写了一半的文件（首轮有 64 格因此作废：33 格因 validator 导入失败被跳过、31 格直接以 SyntaxError 崩溃）。
+
+**看起来成功、其实不对的结果（本轮发现并修正）**
+
+- **“UniFrac”和“Aitchison”其实是 Bray-Curtis**：`AnalysisEngine.beta_diversity` 对不认识的度量名静默回退
+  Bray-Curtis，而结果仍写 `metric: "unifrac"`。Microbiome 页的 Beta Diversity / PERMANOVA / ANOSIM 都提供
+  UniFrac 选项，Shibl 2025 的已保存计划里也有两步 `microbiome_pcoa` 用 UniFrac。现在：需要树的度量
+  （unifrac / weighted_unifrac / …）抛出说明（没有树、为什么不能用、改用什么）；Aitchison 按定义实现
+  （相对丰度、零值乘性替换、CLR 后的欧氏距离）；其他未知度量名拒绝；接口对分析抛出的 `ValueError`
+  一律返回 400 与原句（此前 500）。界面去掉 UniFrac 选项
+- **Agent 的 `unifrac` 模块**在一棵用名字相似度模拟的树上算距离（Huang 数据 152 秒），而 HTTP 接口早已拒绝它。
+  与 `functional_prediction` 同样处理：默认拒绝并说明，`demo_mode=true` 才演示
+- **LEfSe / MaAsLin3 在 worker 里静默跑近似**：同步路径要求 `allow_approximation`，但样本量超过 100 的会话
+  都走 Celery 任务，任务里没有这道检查——界面上这两个方法的结果是近似，界面从不显示 `is_approximation`。
+  现在任务里同样检查（`differential_task`）；`/analyze/lefse` 同样；LEfSe 的说明不再让人去装 R 包
+  （仓库里的 `run_lefse` 永远是 Python 实现）。界面上选择这两个方法时出现琥珀色说明与勾选框
+  （“Run the approximation anyway”），结果顶部显示 *Python approximation — not the published method*（`EngineNotice`）
+- **失败的异步任务只显示 “Analysis job failed”**：状态接口对失败的任务返回空的 `message`。现在带出 worker 的原因
+  （analysis.py 与 strain.py 两处）
+- **`omics_qc` / `sample_linkage` 把代谢组叫成 microbiome**：没有菌群表的会话把代谢组作为 `df` 传入，两个服务写死
+  `df` = microbiome——Huang 代谢组 demo 的 QC 报告写 “261 microbiome sample(s) x 1125 features”，统计键是
+  `microbiome_*`，批次 PERMANOVA 还因此用了菌群的距离（TSS 后 Bray-Curtis）。新增 `layer1` / `layer2`，
+  执行器按会话实际持有的表命名（代谢组；KO 表叫 `functional (KO)`），单层报告不再提到不存在的第二层
+- **多位点页的参考位点是写死的 Oral / Gut / Skin / Nasal / Vaginal**：唾液 + 尿液 demo 里 `reference_site='Oral'`
+  匹配不到任何样本，marker 分析“成功”返回 0 个显著特征。现在服务拒绝并列出部位列的实际取值；界面只能从这些取值里选
+- **多位点页的受试者列 / 时间列默认落到元数据的第一列**（demo 上把 `Group` 同时当作受试者和时间），
+  Differential Method / Comparison Mode / Correction / Venn、网络的 Analysis Type / Correlation Method
+  这些控件从不随请求发送。现在：没有合适的列时选“none”并不发送；没有时间列时 Temporal 的运行按钮禁用并说明；
+  装饰性控件换成一段说明该分析实际计算什么；Aitchison 距离在多位点服务里可用；轨迹图按时间而不是按 PC1 连线
+- **合并的代谢组表保留重复特征名**（demo 的四张表有 473 个重名）：按特征取值时一次取回多行，
+  `bidirectional_mediation` 与 `cross_site_network` 崩溃，DIABLO / MOFA 拒绝。合并时以 `[表名]` 区分重名；
+  两个服务对重名给出说明
+- **`metabolite_class_enrichment` 永远“无显著类”**：它从上游 marker 结果读 `group_results` 键，而 marker 发现写的是
+  `comparisons`——同一个计划里刚找到 28 个差异代谢物，富集步骤却说没有可分类的输入。现在读实际写入的键
+- **种级表上六个模块超过 15 分钟**：`spiec_easi`、`songbird`、`sparse_cca`、`spls`、`cross_omics_gbdt`、
+  `cross_site_network` 的运行时间随特征数超线性增长（SPIEC-EASI 对每个子样本拟合 nlambda × p 个 Lasso；songbird 的
+  Newton 步要解 (p × 类别数)² 的 Hessian；两个跨层模块逐对筛查所有特征对）。多位点 demo 的 5186 个物种上六格全部超时
+  （`spls` 是 R 的时限）。执行器现在让它们只看方差最大的若干特征（在 ≥5% 样本中出现的特征里选）：`spiec_easi`
+  （默认 60 个）与 `songbird`（300 个）在单表超过上限时缩减；另外四个逐对看所有特征对，只在特征对总数超过 6 万时缩减
+  （每表最多 300 个，较小的表尽量保留整张，Huang 多组学 demo 的 45 × 1125 不受影响）；`params.max_features` 可改。
+  结果的 `feature_selection` 字段与 warning 写明保留了多少、原有多少、按什么规则；同一张表上六格改为 1.6–64 秒完成
+- **上传页的两个示例管线（`backend/examples`，“使用示例数据”）此前都跑不通**：
+  - 表头以 `#NAME` 开头的表（2bRAD-M 的物种表与 KO 表）在解析时丢掉表头行——第一个物种成了列名、某个样本的数值成了
+    特征名：100 个物种 × 30 个样本的表变成 83 个无名特征 × 29 个样本，所有分析页都拿它当菌群表算；
+    QIIME 导出的 `#OTU ID` 表头同样受影响。现在表头行与第二行字段数相同时保留为表头，表头上方的注释行照旧跳过；
+    元数据预览里的 `#SampleID` 表头同样修复（261 个样本的 Huang 元数据此前预览成 260 × 19，而分析读的是正确表）
+  - 2bRAD-M 管线上传的 KO 表（文件类型 `function`）对 Agent 和 KEGG 页不可见：`pathway_kegg` 与 `/analyze/pathway`
+    拿到的都是物种表，然后回答“需要 KO 表”。现在 Agent 的会话加载把 `function` 表当作第二层（KO 表叫
+    `functional (KO)`），`pathway_kegg` 取会话里 KO 索引的那一层，KEGG 接口优先取 KO 表
+  - KEGG 页只发送 `{method: "hypergeometric"}`，而富集分析需要前景集：即使在 KO 表上，页面得到的一律是
+    “has no foreground set”。现在面板提供分组变量（多于两水平时再选两组），接口用 Wilcoxon 秩和检验（BH）取两组间
+    差异的 KO 作为前景集并在结果里写明对比；没有 KO 差异时给出说明。结果里写明对比与检验
+    （`foreground_source`），不再只写 `diff_result_data`。Agent 的 `pathway_kegg` 同样：计划里的差异步骤若跑在物种表上
+    （此前只说“has no foreground set”），现在说明原因；给了 `group_column` 时自己按同一规则取差异 KO 作前景集
+  - HUMAnN3 管线（通路丰度表 + 元数据）里没有任何页面认作特征表的文件：每个分析页 404，Agent 的每个模块被拒绝。
+    现在 `function` 表是 `get_dataframe` 的最后回退，页面按特征表分析它；模块矩阵改为用这两个管线的真实上传内容
+    （函数表按页面发送的 `function` 类型），不再用仓库里那张 UniRef90 基因家族表
+- **ComBat-seq 把相对丰度截成整数**（唾液 GTDB 表每个样本列和为 1，截断后全零）：R 报
+  “'counts' must contain at least one value”，Python 回退再崩在 `.replace`。现在对非整数表拒绝并提示改用
+  `combat`；回退里的崩溃已修
+- **`get_dataframe` 一类的“最新一张为准”**没有改动：按部位分开上传的会话在 Agent 里仍只读最新的一张菌群表。
+  跨部位模块的拒绝语现在说明这一点并指向 Multi-site 页；`sample_data/multi-site-multi-omics/README.md` 记录了
+  这份数据的用法与上游打包错误（两个 `*_urin` 代谢组 CSV 的样本 ID 全是唾液）
+
+**崩溃变成说明**
+
+- 会话缺少模块所需的表时，`metabolome_pca`、`diablo`、`mmvec`、`mofa`、`o2pls`、`rda`、`sparse_cca`、
+  `opls_da`、`metabolome_alpha` 等以 `'NoneType' object has no attribute …` 崩溃：执行器统一用一句话拒绝
+  （需要哪一层、会话有什么）
+- `/analyze/pathway` 在属水平表上 500：现在是 400 与说明（需要 KO 表、如何上传 HUMAnN3 输出）
+- 两组比较模块（`differential_prevalence`、`dysbiosis_index`、`opls_da`、`power_analysis` 的
+  试点数据、`cross_site_concordance`）只支持两水平分组：多水平列上现在可以用 `case_group` / `reference_group` 指定其中
+  两个（多位点 demo 的 `Group` 有 5 个等级）；未指定时说明需要指定
+- `dmi` / `icc_stability` / `mefisto` / `paired_differential_test` 在计划没给列名时说 “Subject column 'None' not found”：
+  现在说明需要什么、列出元数据列；菌株接口接受 `group_column` 作为 `group_var` 的同义词，并把可用列名写进错误
+- `strain_analyzer` 在菌群表上说 “pass an explicit 'species' parameter”（没有这样的参数可传）：现在说明需要
+  Strain2bScan 输出、如何上传
+- `spatial_gradient` 在单部位数据上说 “Site column 'None' not found in metadata”；`causal_effect` 对非数值的结局列、
+  `power_analysis` 对非数值的试点目标列分别说 “only 0 complete samples” 与 “could not convert string to float”：
+  现在说明缺的是哪一列、它应当是什么，并列出元数据里的可用列
+- `_run_cross_site_concordance` 在多水平分组上崩溃；PERMANOVA 分层的未知距离名静默回退欧氏距离，现在拒绝
+- `gbdt_interaction`：两个部位之间没有共同受试者时（Huang 的每名受试者只采一个部位）说明原因并指向
+  `target_column`；只找到一个部位时说明“按部位分开上传的会话只读最新一张”并指向 Multi-site 页
+
+**界面**。Microbiome / Multi-site / Strain 页把点击处理包在 `inAlertOnly` 里（被拒绝的分析此前是一次未处理的
+Promise 拒绝）；来源追踪改为选择元数据列；Multi-omics 页的分组列与参考组来自元数据
+（此前的写死列表含不存在的 `Subject`，参考组还缺 T2 / T3）；E2E 的两个 spec 结束时删除自己创建的会话
+（课堂账号 500 MB 的存储配额已被历次测试耗尽，demo 数据上传返回 413）
+
+**测试**。新增 `tests/test_sample_data_refusals.py`（54）、`tests/test_layer_naming.py`（9）、
+`tests/test_sample_data_fixes.py`（53）、`tests/test_example_pipelines.py`（18）；全量后端测试在最终代码快照上 1624 通过、1 跳过。E2E：`modules.spec.ts` 51 / 51（含“被拒绝与给出
+说明”、“多位点 demo”与“上传页示例管线”用例）、`playbooks.spec.ts` 2 / 2、`paper_saved_plan.spec.ts` 2 / 2、`upload.spec.ts` 6 / 6。
+接口检查 74 例：59 个返回内容、15 个按预期拒绝。模块矩阵见
+`docs/validation/sample_data_modules/`。Huang 2021 已保存计划的回归从 11 / 11 变为 10 / 11：第 10 步
+`functional_prediction` 现在是被说明的拒绝（冻结的 `m2b-*` 论文评估容器保持原行为）。
+
 ### 论文复现：LLM 限流时的已保存计划与可操作的报错（2026-12-21）
 
 **起因**：在 Agent 页上传 Zhang 等 2026（*Microbiome*，doi:10.1186/s40168-026-02405-w）的 PDF，等了约 100 秒后得到

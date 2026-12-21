@@ -105,17 +105,27 @@ def _correction_kinds(by_step, step_id):
 
 
 class TestHuang2021Plan:
-    """The sample-data paper: the full 11-step plan must run clean."""
+    """The sample-data paper: the 11-step plan runs, with one honest refusal.
+
+    Step 10 is the paper's PICRUSt2 prediction.  The platform's KO reference
+    is a toy table (a dozen gut genera with hand-written copy numbers); the
+    step used to "complete" on it and the report showed toy KOs as the
+    paper's functional profile.  It is now refused in one sentence unless the
+    plan says demo_mode (see TestFunctionalPredictionGuard), and the report
+    still compiles the other ten steps.
+    """
 
     @pytest.mark.asyncio
-    async def test_full_plan_completes(self, huang_like_data, tmp_path, monkeypatch):
+    async def test_full_plan_completes_except_the_toy_reference_step(self, huang_like_data, tmp_path, monkeypatch):
         executor, by_step, finals = await _run("huang2021_mbio", huang_like_data, tmp_path, monkeypatch)
         assert finals, "workflow must reach the complete event"
         final = finals[0]["payload"]
         errors = {sid: d["payload"].get("error") for sid, d in by_step.items()
                   if d["event_type"] == "step_error"}
-        assert not errors, f"steps failed on Huang-like data: {errors}"
-        assert final["completed"] == 11 and final["failed"] == 0
+        assert set(errors) == {"step10_functional_prediction"}, errors
+        assert "hand-written table" in errors["step10_functional_prediction"]
+        assert final["completed"] == 10 and final["failed"] == 1
+        assert isinstance(executor.get_result("step11_report"), dict)
 
     @pytest.mark.asyncio
     async def test_parameter_normalization_is_applied(self, huang_like_data, tmp_path, monkeypatch):

@@ -66,9 +66,19 @@ def run_dysbiosis_index(
 
     levels = sorted(groups.dropna().unique())
     if len(levels) != 2:
-        raise ValueError(
-            f"MD-index needs exactly 2 groups in '{group_column}', found {levels}"
-        )
+        # a multi-level column: an explicit case/reference pair names the two
+        # levels to compare (the saliva/urine demo's Group has five grades)
+        named = {str(g) for g in (case_group, reference_group) if g is not None}
+        if len(named) == 2 and named <= set(levels):
+            keep = groups.isin(named)
+            table, groups = table.loc[:, keep], groups[keep]
+            common = list(groups.index)                 # the per-sample rows below
+            levels = sorted(named)
+        else:
+            raise ValueError(
+                f"MD-index needs exactly 2 groups in '{group_column}', found {levels}; pass "
+                "case_group and reference_group to compare two of them"
+            )
     # Group-level resolution: explicit labels win; otherwise a reference-like
     # level name (control/healthy/...) is preferred as reference, falling back
     # to the alphabetically first level.

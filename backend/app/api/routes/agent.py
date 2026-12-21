@@ -641,6 +641,10 @@ def _load_session_data(session_id: str, db: DBSession):
         ("file_type=humann3", lambda: get_dataframe_by_type(session_id, db, "humann3")),
         ("name~metabolome", lambda: get_dataframe_by_name(session_id, db, "metabolome")),
         ("name~met", lambda: get_dataframe_by_name(session_id, db, "met")),
+        # a functional table (KO gene families / pathway abundance) is the
+        # upload page's "function" type; it is the session's second layer so
+        # pathway_kegg (and the two-layer modules) can see it
+        ("file_type=function", lambda: get_dataframe_by_type(session_id, db, "function")),
     ])
 
     microbiome_df = _first_table(session_id, db, [
@@ -1159,7 +1163,7 @@ _MICROBIOME_FILE_TYPES = {
     "normalized_relative", "normalized_tss", "normalized_rarefaction",
     "normalized_clr", "normalized_css", "microbiome", "metaphlan",
 }
-_METABOLOME_FILE_TYPES = {"metabolome", "humann3"}
+_METABOLOME_FILE_TYPES = {"metabolome", "humann3", "function"}
 
 
 def _derive_data_summary(session_id: str, db: DBSession) -> Dict[str, Any]:

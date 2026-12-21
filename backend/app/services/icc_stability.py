@@ -444,7 +444,11 @@ def run_icc_stability(
         raise ValueError("No matching samples between data and metadata.")
 
     if subject_column not in metadata_df.columns:
-        raise ValueError(f"Subject column '{subject_column}' not found in metadata.")
+        from app.services.multiomics_common import missing_column_error
+        raise missing_column_error("icc_stability", "subject_column", subject_column, metadata_df,
+                                   "naming the individual each sample comes from, so that "
+                                   "repeated samples can be compared within a subject "
+                                   "(pass subject_column)")
 
     subjects = metadata_df.loc[common, subject_column]
     n_subjects = subjects.nunique()

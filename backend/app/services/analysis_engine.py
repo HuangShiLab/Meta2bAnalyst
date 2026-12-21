@@ -22,6 +22,39 @@ from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)
 
+#: distance names AnalysisEngine.beta_diversity computes -> scipy metric
+_DISTANCE_METRICS = {
+    'braycurtis': 'braycurtis',
+    'jaccard': 'jaccard',
+    'euclidean': 'euclidean',
+    'manhattan': 'cityblock',
+    'aitchison': 'aitchison',
+}
+
+#: phylogenetic distances: no session carries a tree, so these are refused
+_TREE_DISTANCE_METRICS = frozenset({
+    'unifrac', 'weightedunifrac', 'unweightedunifrac', 'generalizedunifrac', 'faithpd',
+})
+
+
+def _clr_coordinates(X: np.ndarray, delta: float = 1e-6) -> np.ndarray:
+    """Centred log-ratio coordinates of a samples x features composition.
+
+    Zeros are replaced multiplicatively (each zero becomes ``delta``, the
+    non-zero parts give up the same total), the standard treatment for
+    Aitchison distance; a sample with no signal at all has no composition and
+    is given the uniform one so that its distances stay defined.
+    """
+    tot = X.sum(axis=1, keepdims=True)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        P = np.where(tot > 0, X / np.where(tot > 0, tot, 1.0), np.nan)
+    zeros = ~(P > 0)
+    n_zeros = zeros.sum(axis=1, keepdims=True)
+    P = np.where(P > 0, P * (1.0 - n_zeros * delta), delta)
+    P[~np.isfinite(P).all(axis=1)] = 1.0 / P.shape[1]
+    logP = np.log(P)
+    return logP - logP.mean(axis=1, keepdims=True)
+
 
 # ─────────────────────────────── Shared statistics helpers
 
@@ -435,9 +468,16 @@ class AnalysisEngine:
 
         Distances:
             - braycurtis: Bray-Curtis dissimilarity.
-            - jaccard: Jaccard distance (1 - shared / union).
+            - jaccard: Jaccard distance (1 - shared / union), on presence/absence.
             - euclidean: Euclidean distance.
             - manhattan: Manhattan / city-block distance.
+            - aitchison: Euclidean distance between CLR coordinates (zeros
+              replaced multiplicatively, delta = 1e-6, on relative abundances).
+
+        A metric this engine cannot compute raises ValueError. It used to fall
+        back to Bray-Curtis silently, so a request for "unifrac" (offered by the
+        Microbiome page) or "aitchison" returned Bray-Curtis numbers under the
+        requested name; UniFrac needs a phylogenetic tree, which no session has.
 
         Args:
             df: Feature table (features x samples).
@@ -448,13 +488,20 @@ class AnalysisEngine:
         """
         df_t = df.T.fillna(0)
 
-        metric_map = {
-            'braycurtis': 'braycurtis',
-            'jaccard': 'jaccard',
-            'euclidean': 'euclidean',
-            'manhattan': 'cityblock',
-        }
-        scipy_metric = metric_map.get(distance, 'braycurtis')
+        metric = re.sub(r'[\s_\-]+', '', str(distance or 'braycurtis').strip().lower())
+        if metric in _TREE_DISTANCE_METRICS:
+            raise ValueError(
+                f"distance metric {distance!r} cannot be computed from a feature table: UniFrac and "
+                "Faith's PD need a phylogenetic tree, and no tree is attached to this session. Use "
+                "braycurtis (or jaccard for presence/absence) instead; the platform's development-only "
+                "stand-in, a tree simulated from taxon names, is refused here because its distances "
+                "are not UniFrac."
+            )
+        scipy_metric = _DISTANCE_METRICS.get(metric)
+        if scipy_metric is None:
+            raise ValueError(
+                f"unknown distance metric {distance!r}; available: {', '.join(_DISTANCE_METRICS)}"
+            )
 
         if scipy_metric == 'jaccard':
             # Jaccard is a presence/absence metric. scipy's implementation on
@@ -464,6 +511,16 @@ class AnalysisEngine:
             # first so the metric means what its name says.
             values = (df_t.values > 0)
             distances = pdist(values, metric='jaccard')
+        elif scipy_metric == 'aitchison':
+            X = df_t.values.astype(float)
+            if (X < 0).any():
+                # log-ratios are defined on non-negative compositions only
+                raise ValueError(
+                    "distance metric 'aitchison' needs non-negative values (relative abundances or "
+                    "counts); this table holds negative values (a standardised metabolome?), for "
+                    "which CLR is undefined -- use euclidean there"
+                )
+            distances = pdist(_clr_coordinates(X), metric='euclidean')
         else:
             if scipy_metric == 'braycurtis':
                 # Abundance-based Bray-Curtis is scale-sensitive: raw integer
@@ -2638,9 +2695,9 @@ def run_correlation_analysis(df, metadata_df=None, parameters=None):
     return _run(df, metadata_df, parameters)
 
 
-def run_pathway_analysis(df, metadata_df=None, parameters=None):
+def run_pathway_analysis(df, metadata_df=None, parameters=None, diff_result_data=None):
     from app.services.functional_analysis import run_pathway_analysis as _run
-    return _run(df, diff_result_data=None, parameters=parameters)
+    return _run(df, diff_result_data=diff_result_data, parameters=parameters)
 
 
 def run_functional_prediction(df, metadata_df=None, parameters=None):

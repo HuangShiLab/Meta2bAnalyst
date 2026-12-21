@@ -23,6 +23,25 @@ def _text_opener(file_path):
     return open(file_path, "r", encoding="utf-8")
 
 
+def _read_delimited(file_path: str, sep: str, **kwargs) -> pd.DataFrame:
+    """pd.read_csv for a table whose header line may itself start with '#'.
+
+    "#NAME,S01,..." (2bRAD-M exports) and "#OTU ID,taxon,..." (QIIME 1 / BIOM
+    exports) are headers, not comments. Reading them with ``comment='#'``
+    dropped the header, so the first species became the column names and a
+    sample's values the feature labels: the 2bRAD-M example table (100 species
+    x 30 samples) arrived as 83 unnamed features x 29 samples.  A first line
+    with as many fields as the second line is the header and is kept; comment
+    lines above a table (a different field count) are still skipped.
+    """
+    with _text_opener(file_path) as f:
+        head = [f.readline() for _ in range(2)]
+    if (len(head) == 2 and head[0].startswith('#')
+            and head[0].count(sep) > 0 and head[0].count(sep) == head[1].count(sep)):
+        return pd.read_csv(file_path, sep=sep, header=0, engine='python', **kwargs)
+    return pd.read_csv(file_path, sep=sep, header=0, comment='#', engine='python', **kwargs)
+
+
 class DataParser:
     """Parser for various microbiome data formats."""
 
@@ -50,20 +69,10 @@ class DataParser:
 
         chunks = []
         try:
-            # Read first line to check for #NAME header
-            with _text_opener(file_path) as f:
-                first_line = f.readline().strip()
-
-            skiprows = 1 if first_line.startswith('#NAME') else 0
-
-            chunk_iter = pd.read_csv(
+            chunk_iter = _read_delimited(
                 file_path,
                 sep=sep,
                 index_col=0,
-                header=0,
-                skiprows=skiprows,
-                comment='#',
-                engine='python',
                 chunksize=chunksize,
                 dtype=str,  # Read as string first, then convert
             )
@@ -115,6 +124,8 @@ class DataParser:
             logger.info(f'Taxonomy table detected; using "{feature_col}" as feature labels')
         else:
             raw = raw.set_index(cols[0])
+        if str(raw.index.name) == '#NAME':
+            raw.index.name = None
         # Drop unlabeled rows and collapse duplicate labels.
         raw = raw[raw.index.notna()]
         raw = raw.apply(pd.to_numeric, errors='coerce')
@@ -141,48 +152,7 @@ class DataParser:
             ValueError: If the file cannot be parsed.
         """
         try:
-            # Read first line to check for #NAME header
-            with _text_opener(file_path) as f:
-                first_line = f.readline().strip()
-
-            # Check if first line starts with #NAME
-            if first_line.startswith('#NAME'):
-                # Remove #NAME prefix and treat first line as header row.
-                # The format is: #NAME,S01,S02,... — after stripping #NAME we get the sample IDs.
-                # We'll rewrite a temporary cleaned file so pandas can parse correctly.
-                import tempfile, os as _os
-                fd, tmp_path = tempfile.mkstemp(suffix='.csv', text=True)
-                try:
-                    with _os.fdopen(fd, 'w', encoding='utf-8') as fw:
-                        # Write header row (strip #NAME from first line)
-                        header_line = first_line.replace('#NAME,', '', 1)
-                        if header_line.startswith('#NAME'):
-                            header_line = header_line.replace('#NAME', '', 1).lstrip(',')
-                        fw.write(header_line + '\n')
-                        # Copy remaining lines
-                        with _text_opener(file_path) as fr:
-                            next(fr)  # skip original first line
-                            for line in fr:
-                                fw.write(line)
-                    df = pd.read_csv(
-                        tmp_path,
-                        sep=sep,
-                        header=0,
-                        engine='python',
-                    )
-                finally:
-                    try:
-                        _os.unlink(tmp_path)
-                    except Exception:
-                        pass
-            else:
-                df = pd.read_csv(
-                    file_path,
-                    sep=sep,
-                    header=0,
-                    comment='#',
-                    engine='python',
-                )
+            df = _read_delimited(file_path, sep=sep)
 
             # Pick the feature-label column (handles taxonomy-rank tables)
             df = self._set_feature_index(df)
@@ -423,17 +393,18 @@ class DataParser:
             # UTF-8 parsing (e.g. the column name "PPD≥3").
             from app.utils.tabular import ENCODINGS
             sep = '\t' if first_line.count('\t') >= first_line.count(',') else ','
-            kwargs = dict(index_col=0, header=0, engine='python')
+            kwargs = dict(index_col=0)      # header / engine / comment handling: _read_delimited
             df = None
             last_error = None
             for encoding in ENCODINGS:
                 try:
-                    if first_line.startswith('#NAME'):
-                        df = pd.read_csv(file_path, sep=sep, skiprows=1,
-                                         comment='#', encoding=encoding, **kwargs)
-                    else:
-                        df = pd.read_csv(file_path, sep=sep,
-                                         comment='#', encoding=encoding, **kwargs)
+                    # "#SampleID\tGroup\t..." and "#NAME,..." are header
+                    # lines, not comments: with comment='#' the first sample's
+                    # values named the columns and that sample was lost (the
+                    # upload preview said 260 x 19 for the 261-sample Huang
+                    # metadata, while analyses -- read_indexed_table -- saw
+                    # the real header).  _read_delimited keeps such a header.
+                    df = _read_delimited(file_path, sep=sep, encoding=encoding, **kwargs)
                     break
                 except UnicodeDecodeError as e:
                     last_error = e

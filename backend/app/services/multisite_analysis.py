@@ -47,6 +47,41 @@ def _detect_site_column(metadata_df: pd.DataFrame) -> Optional[str]:
     return None
 
 
+def _sample_distances(X: pd.DataFrame, metric: str) -> np.ndarray:
+    """Pairwise distances between the rows of a samples x features table.
+
+    The Multi-site page offers Aitchison, which scipy does not know (the call
+    died with "Unknown Distance Metric: aitchison"): it is the Euclidean
+    distance between CLR coordinates, as in AnalysisEngine.beta_diversity.
+    """
+    if str(metric).strip().lower() == "aitchison":
+        from app.services.analysis_engine import _clr_coordinates
+        return pdist(_clr_coordinates(X.to_numpy(dtype=float)), metric="euclidean")
+    return pdist(X, metric=metric)
+
+
+def _require_sites(meta: pd.DataFrame, site_column: str, min_per_site: int = 2) -> list:
+    """The levels of the site column and their sample counts, or a refusal.
+
+    A site column that does not separate sites used to run straight through:
+    PCoA coloured by one site, PERMANOVA swallowing skbio's error into
+    ``statistics.site.error``, markers reporting "0 significant". On the
+    sample data this is what a single-site session (or the saliva/urine demo
+    loaded without its second table) looks like.
+    """
+    counts = meta[site_column].astype(str).value_counts()
+    usable = [site for site, n in counts.items() if n >= min_per_site]
+    described = ", ".join(f"{site} ({n})" for site, n in counts.items())
+    if len(usable) < 2:
+        raise ValueError(
+            f"site column '{site_column}' does not separate sites: {described} sample(s) per site. "
+            f"A multi-site comparison needs at least 2 sites with at least {min_per_site} samples "
+            "each -- upload one feature table and metadata file per site, or one merged table "
+            "whose metadata has a site column."
+        )
+    return counts.index.tolist()
+
+
 def _detect_subject_column(metadata_df: pd.DataFrame) -> Optional[str]:
     """Auto-detect the subject ID column for paired analysis."""
     candidates = ['Subject', 'subject', 'SubjectID', 'subject_id',
@@ -104,11 +139,11 @@ def run_multisite_pcoa(
 
     df_aligned = df.loc[common_samples]
     meta_aligned = metadata_df.loc[common_samples]
-    sites = meta_aligned[site_column].unique()
+    sites = _require_sites(meta_aligned, site_column, min_per_site=1)
 
     # Calculate distance matrix
     rel_abund = df_aligned.div(df_aligned.sum(axis=1), axis=0)
-    dm = squareform(pdist(rel_abund.values, metric=distance_metric))
+    dm = squareform(_sample_distances(rel_abund, distance_metric))
 
     # Ordination
     if ordination_method == 'pcoa':
@@ -224,37 +259,33 @@ def run_multisite_permanova(
     common = df.index.intersection(metadata_df.index)
     df_aligned = df.loc[common]
     meta = metadata_df.loc[common]
+    _require_sites(meta, site_column)
 
     rel_abund = df_aligned.div(df_aligned.sum(axis=1), axis=0)
-    dm = squareform(pdist(rel_abund.values, metric=distance_metric))
+    dm = squareform(_sample_distances(rel_abund, distance_metric))
     dm_obj = DistanceMatrix(dm, ids=common.tolist())
 
     results = {}
 
-    # Test 1: Site effect
-    try:
-        result_site = skbio_permanova(dm_obj, meta, column=site_column, permutations=permutations)
-        results['site'] = {
-            'F': float(result_site['test statistic']),
-            'p': float(result_site['p-value']),
-            'n_groups': meta[site_column].nunique(),
-            'significant': float(result_site['p-value']) < 0.05,
-        }
-    except Exception as e:
-        results['site'] = {'error': str(e)}
+    # Test 1: Site effect. A failure here is a refusal (a "completed" job
+    # whose only content is statistics.site.error is what this used to be).
+    result_site = skbio_permanova(dm_obj, meta, column=site_column, permutations=permutations)
+    results['site'] = {
+        'F': float(result_site['test statistic']),
+        'p': float(result_site['p-value']),
+        'n_groups': meta[site_column].nunique(),
+        'significant': float(result_site['p-value']) < 0.05,
+    }
 
     # Test 2: Group effect (if provided)
     if group_column and group_column in meta.columns:
-        try:
-            result_group = skbio_permanova(dm_obj, meta, column=group_column, permutations=permutations)
-            results['group'] = {
-                'F': float(result_group['test statistic']),
-                'p': float(result_group['p-value']),
-                'n_groups': meta[group_column].nunique(),
-                'significant': float(result_group['p-value']) < 0.05,
-            }
-        except Exception as e:
-            results['group'] = {'error': str(e)}
+        result_group = skbio_permanova(dm_obj, meta, column=group_column, permutations=permutations)
+        results['group'] = {
+            'F': float(result_group['test statistic']),
+            'p': float(result_group['p-value']),
+            'n_groups': meta[group_column].nunique(),
+            'significant': float(result_group['p-value']) < 0.05,
+        }
 
     # Test 3: Pairwise between sites
     pairwise = []
@@ -312,10 +343,18 @@ def run_multisite_markers(
     common = df.index.intersection(metadata_df.index)
     df_aligned = df.loc[common]
     meta = metadata_df.loc[common]
-    sites = meta[site_column].unique()
+    sites = _require_sites(meta, site_column)
 
     if reference_site is None:
         reference_site = sites[0]
+    elif str(reference_site) not in sites:
+        # an unknown reference used to match no sample, so every site was
+        # skipped and the result read "0 significant markers" (the page's
+        # hard-coded reference list offered Oral/Gut/Skin for saliva/urine data)
+        raise ValueError(
+            f"reference_site {reference_site!r} is not a site in column '{site_column}'; "
+            f"sites: {', '.join(sites)}. Pick the reference from that column's values."
+        )
 
     # CLR transformation
     def _clr(df_counts):
@@ -403,7 +442,7 @@ def run_multisite_markers(
         'reference_site': str(reference_site),
         'n_total_significant': len(all_sig_features),
         'site_column': site_column,
-        'paired_analysis': paired if 'paired' in dir() else False,
+        'paired_analysis': bool(paired if 'paired' in locals() else False),
     }
 
 
@@ -431,6 +470,24 @@ def run_multisite_temporal(
     df_aligned = df.loc[common]
     meta = metadata_df.loc[common]
 
+    if meta[time_column].nunique() < 2:
+        raise ValueError(
+            f"time column '{time_column}' holds a single timepoint; a trajectory or time effect "
+            "needs samples from at least two timepoints."
+        )
+    if subject_column and subject_column in meta.columns:
+        repeats = meta.groupby(subject_column)[time_column].nunique()
+        if int((repeats >= 2).sum()) < 3:
+            # e.g. the saliva/urine demo, where the page fell back to its first
+            # metadata column as both subject and time: every "subject" at one
+            # "timepoint", i.e. no trajectory at all
+            raise ValueError(
+                f"no longitudinal structure: fewer than 3 subjects in '{subject_column}' are "
+                f"sampled at more than one timepoint of '{time_column}'. A trajectory needs "
+                "repeated samples; leave the subject column empty for a time-coloured PCoA and "
+                "a PERMANOVA by time."
+            )
+
     # Ensure time is numeric.
     # Both branches must yield the same type: pd.to_numeric returns a Series
     # (which has .values) while pd.Categorical(...).codes returns a bare ndarray
@@ -451,7 +508,7 @@ def run_multisite_temporal(
     from skbio.stats.ordination import pcoa as skbio_pcoa
 
     rel_abund = df_aligned.div(df_aligned.sum(axis=1), axis=0)
-    dm = squareform(pdist(rel_abund.values, metric=distance_metric))
+    dm = squareform(_sample_distances(rel_abund, distance_metric))
     dm_obj = DistanceMatrix(dm, ids=common.tolist())
     pcoa_result = skbio_pcoa(dm_obj)
     coords = pcoa_result.samples.iloc[:, :2]
@@ -485,7 +542,10 @@ def run_multisite_temporal(
         for subj in meta[subject_column].unique():
             subj_mask = meta[subject_column] == subj
             if subj_mask.sum() > 1:
-                subj_coords = coords.loc[subj_mask].sort_values(by='PC1')
+                # in time order -- sorted by PC1 the lines used to zig-zag
+                # between visits instead of following the trajectory
+                subj_coords = coords.loc[subj_mask].assign(
+                    _t=time_numeric.loc[subj_mask].values).sort_values(by='_t')[['PC1', 'PC2']]
                 fig.add_trace(go.Scatter(
                     x=subj_coords['PC1'],
                     y=subj_coords['PC2'],
@@ -557,7 +617,7 @@ def run_multisite_network_compare(
     common = df.index.intersection(metadata_df.index)
     df_aligned = df.loc[common]
     meta = metadata_df.loc[common]
-    sites = meta[site_column].unique()
+    sites = _require_sites(meta, site_column)
 
     # Build network per site
     networks = {}
