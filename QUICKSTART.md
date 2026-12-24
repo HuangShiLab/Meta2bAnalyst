@@ -1,91 +1,123 @@
 # Meta2bAnalyst — 试用指南（Docker）
 
-面向**本地单人试用**：每位测试者在自己机器上跑一个容器，只访问 `localhost`。
-
-> ⚠️ **本版本没有任何身份验证。**
-> `GET /api/v1/sessions` 会列出该服务器上的**全部** session，`DELETE /api/v1/sessions/{id}`
-> 会连同磁盘文件一起删除。因此 compose 只把端口绑在 `127.0.0.1`。
-> **不要把它暴露到局域网或公网**——需要多人共享时必须先加鉴权。
+面向**第一次把平台跑起来的人**：在自己机器上用 Docker 启动，用示例数据走一遍，知道哪些现象是设计如此。
+完整的功能说明见 [README](README.md)，逐页操作见[用户手册](docs/user_manual.md)。
 
 ---
 
 ## 1. 前置条件
 
-- Docker Desktop（或 Docker Engine）+ Docker Compose v2
-- 磁盘约 **8 GB**（镜像含 R 与 Bioconductor，约 4–5 GB）
-- 首次构建约 **30–60 分钟**（R 包从源码编译）。之后启动是秒级。
+- Docker Desktop（或 Docker Engine）+ Docker Compose v2（`docker compose` 子命令）
+- 磁盘：镜像含 R 与 Bioconductor，需要数 GB
+- 源码构建时，R 包从源码编译，首次构建视机器而定需要数十分钟；之后启动是秒级
 
 ## 2. 启动
 
 ```bash
-git clone https://github.com/HuangShiLab/meta2banalyst.git
-cd meta2banalyst
-docker compose -f docker/docker-compose.yml up --build
+git clone https://github.com/HuangShiLab/Meta2bAnalyst.git
+cd Meta2bAnalyst
+cp docker/.env.example docker/.env        # 填 AUTH_SECRET（openssl rand -hex 32）与 ADMIN_PASSWORD
+docker compose -f docker/docker-compose.yml up --build -d
 ```
 
-构建完成后打开 **<http://localhost:8080>**（API 文档在 <http://localhost:8000/docs>）。
+打开 <http://localhost:8080>（API 文档在 <http://localhost:8000/docs>）。
 
-停止：`Ctrl-C`；彻底清掉数据：
+端口默认只绑定 `127.0.0.1`，只有本机能访问。要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`。
+
+停止与清数据：
 
 ```bash
-docker compose -f docker/docker-compose.yml down -v
+docker compose -f docker/docker-compose.yml down       # 停止，保留数据
+docker compose -f docker/docker-compose.yml down -v    # 连同数据库与上传文件一起删除
 ```
 
-## 3. 用自带的示例数据走一遍
+## 3. 登录
 
-仓库根目录里有 Huang mBio 2021 口腔数据（261 样本 × 44 属 + 1125 代谢物）：
+平台默认要求登录（`AUTH_REQUIRED`）。
 
-| 文件 | 上传时选的类型 |
+| 账号 | 来源 |
 |---|---|
-| `Huang_mBio_metadata.tsv` | `metadata` |
-| `Huang_mBio_microbiome.tsv` | `feature_table` |
-| `Huang_mBio_metabolome.tsv` | `metabolome` |
+| `admin` | 用户表为空时创建；密码是 `docker/.env` 里的 `ADMIN_PASSWORD`，没设则是启动日志里打印一次的随机密码：`docker compose -f docker/docker-compose.yml logs backend \| grep -i admin` |
+| `student01`–`student10` | 课堂账号（`SEED_STUDENT_ACCOUNTS=true`，默认开启）；密码见 `STUDENT_ACCOUNT_PASSWORD` |
 
-**请先传 metadata**：特征表的方向（样本在行还是在列）是靠 metadata 的样本 ID 判定的。这份数据是"样本在行"，上传后应显示 **261 samples / 44 features**；如果显示 44 samples 就说明方向判错了，请报 bug。
+首次登录后请修改密码（My Data 页）。
 
-可用的分组变量：`Visit`（7 个时间点）、`Plaque`（2 个位点）、`Subject`（24 人）。
+## 4. 用示例数据走一遍
 
-## 4. 一条命令自检
+**最快**：登录后进 Upload 页 → *Example Data* 标签 → 点一个 demo 数据集，平台会新建会话并上传全部文件：
 
-容器内置了全流程冒烟测试，覆盖 63 条流水线：
+| 数据集 | 内容 | 形状 |
+|---|---|---|
+| Microbiome | 属水平丰度表 + 元数据（Huang et al., mBio 2021） | 45 × 261 |
+| Metabolome | 代谢物丰度表 + 元数据 | 1125 × 261 |
+| Multi-omics | 以上两张表 + 合并的元数据 | |
+| Multi-site Multi-omics | 唾液 + 尿液，各一张物种表、四张代谢组表、各部位元数据 | 101 名受试者 |
+
+**按管线试**：Upload 页 → *Upload Now* → 选管线（2bRAD-M / QIIME 2 / BIOM / Mothur / MetaPhlAn / HUMAnN3）→ *Load example files for this pipeline* → *Upload & Use*。示例文件在 `backend/examples/`。
+
+上传完成后：
+
+- *Microbiome Analysis* 进入物种水平分析页；
+- *Data Inspection* 查看数据检查（样本是否与元数据对上、每个样本的测序量、稀疏度），再依次进入过滤与标准化页。
+
+## 5. 自检
+
+后端日志：
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python scripts/pipeline_smoke.py
+docker compose -f docker/docker-compose.yml logs backend --tail 200
 ```
 
-退出码 = 失败条数。这是判断"环境是否正常"最快的方式。
+后端测试（在本机构建的镜像里跑，本机不需要 R）：
 
-## 5. 试用时请特别留意这些行为（都是有意为之）
+```bash
+docker build -f docker/backend.Dockerfile -t meta2banalyst-backend:local .
+docker run --rm -v "$PWD/backend/app:/app/app:ro" -v "$PWD/backend/tests:/app/tests:ro" -w /app \
+  -e REDIS_URL=redis://127.0.0.1:1/0 -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
+  meta2banalyst-backend:local python -m pytest tests -q -p no:cacheprovider
+```
+
+端到端测试（需要开发栈在运行；**不要**对配置了真实大语言模型密钥的栈运行 `paper2agent.spec.ts`）：
+
+```bash
+cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test \
+  e2e/upload.spec.ts e2e/modules.spec.ts e2e/playbooks.spec.ts e2e/paper_saved_plan.spec.ts --workers=1
+```
+
+## 6. 请留意这些行为（都是有意为之）
 
 | 现象 | 原因 |
 |---|---|
-| 差异分析对 7 个 `Visit` 返回 **400**，要求指定 `comparisons` | 不再默认"取前两组"静默比较。请显式传 `"comparisons": ["T4","T9"]` |
-| UniFrac / PICRUSt2 返回 **400** | 这两个实现分别基于**模拟的系统发育树**和**源码内置的假 KO 库**，不是真方法，已默认停用 |
-| 某些方法返回 `is_approximation: true` | 该结果来自 Python 近似而非原始 R 包，**不可以按原方法名报告** |
+| 上传返回 **422**，提示 *Could not read … was not added to the session* | 文件读不懂（不是表格、只有表头、编码错误）或数据类型选错；文件不会进入会话，改正后重传 |
+| 差异分析对多组变量返回 **400**，要求指定 `comparisons` | 不默认“取前两组”静默比较；请显式指定，如 `"comparisons": ["T4","T9"]` |
+| UniFrac / PICRUSt2 功能预测返回 **400** | 分别需要系统发育树和真实的 KO 参考表，上传数据里都没有；默认停用并说明替代做法 |
+| 结果里有 `is_approximation: true` | 该结果来自 Python 近似而非原始实现，**不可以按原方法名报告**（LEfSe、MaAsLin3） |
 | 结果里有 `engine` 字段 | `R::DESeq2` 表示真的跑了 R 包；`python-approx::*` 表示是近似 |
-| 用 `jaccard` 做 enterotype 报错 | 该数据每个样本都含全部菌属，Jaccard 距离全为 0；请用 `braycurtis` |
+| 分析返回 400 和一段说明 | 数据不支持这项分析（缺分组列、缺受试者列、需要两层而只有一层……）；说明里写了需要什么 |
+| 用 Jaccard 距离做肠型分析报错 | 有些数据每个样本都含全部特征，Jaccard 距离全为 0；换 Bray-Curtis |
 
-本镜像内置了 R，所以 **DESeq2 / edgeR / ANCOM-BC / ALDEx2 / WGCNA / mixOmics 是真实执行**的（可在结果的 `engine` 字段确认）。
+本镜像内置 R，所以 DESeq2 / edgeR / ANCOM-BC / ALDEx2 / WGCNA / mixOmics 是真实执行的（可在结果的 `engine` 字段确认）。
 
-## 6. Agent 功能的当前限制
+## 7. Agent 页
 
-Agent（`/agent` 页面）可以规划并执行分析，但请注意：
+- 大语言模型是可选的：`docker/.env` 里不填密钥时，Agent 使用基于规则的规划器和模板化解读，所有分析模块照常可用。
+  填入任意 OpenAI 兼容接口的密钥（`KIMI_API_KEY` / `KIMI_BASE_URL` / `KIMI_MODEL`，或 `LLM_PROVIDER` 预设）后启用自然语言规划与解读
+- 每个用户每天的大语言模型调用次数默认 20 次（`M2B_LLM_DAILY_QUOTA`）；用完后当天退回规则规划器
+- 生成的论文段落里凡是 `[方括号]` 的字段都是平台无法知道的实验事实，必须自己填；伦理声明不会自动生成
+- “从论文到计划”需要论文 PDF；已收录的论文使用事先保存的计划，不调用大语言模型接口
 
-- 生成的论文段落里凡是 `[方括号]` 的字段都是**平台无法知道的实验事实**，必须自己填；伦理声明不会自动生成。
-- 知识库只有 60 个菌种且**偏肠道**，对口腔数据命中率低。
-
-## 7. 报 bug 时请附上
+## 8. 报 bug 时请附上
 
 ```bash
 docker compose -f docker/docker-compose.yml logs backend --tail 200 > backend.log
-docker compose -f docker/docker-compose.yml exec backend python scripts/pipeline_smoke.py --json smoke.json
 ```
 
-连同 `backend.log`、`smoke.json`、以及触发问题的请求体一起提交。
+连同触发问题的步骤（上传的文件类型、所在页面、填写的参数）一起提交到 [GitHub Issues](https://github.com/HuangShiLab/Meta2bAnalyst/issues)。
+**不要**附上 `docker/.env` 或任何密钥。
 
 ---
 
-## 附：不用 Docker 的本地开发方式
+## 附：不用 Docker 的本地开发
 
 ```bash
 # 后端
@@ -93,8 +125,8 @@ cd backend && python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload           # http://localhost:8000
 
-# 前端（需 Node >= 20.19）
+# 前端（Node 22）
 cd frontend && npm ci && npm run dev    # http://localhost:5173
 ```
 
-这种方式**不装 R**，因此 DESeq2 等方法会返回 400 说明未安装——这是预期行为，不是 bug。
+这种方式**不装 R**，DESeq2 等需要 R 包的方法会返回 400 说明未安装——这是预期行为，不是 bug。

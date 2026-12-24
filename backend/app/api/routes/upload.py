@@ -128,6 +128,15 @@ def _describe_upload(
 
     if file_type == "metadata":
         sample_names, feature_names = list(df.index), list(df.columns)
+    elif file_type == "taxonomy":
+        # an annotation table has features but no samples
+        sample_names, feature_names = [], list(df.index)
+    elif file_type in ("strain", "tag2bmap") and "sample_id" in df.columns:
+        # long format: one row per sample x species x strain
+        sample_names = sorted(df["sample_id"].astype(str).unique().tolist())
+        feature_names = [
+            f"{s} | {t}" for (s, t) in sorted(set(zip(df.get("species", ""), df.get("strain", ""))))
+        ] if "species" in df.columns and "strain" in df.columns else []
     else:
         sample_names, feature_names = list(df.columns), list(df.index)
 
@@ -140,6 +149,45 @@ def _describe_upload(
         "feature_names": [str(f) for f in feature_names],
         "extra_metadata": {"orientation": orientation} if orientation else None,
     }
+
+
+def _describe_or_refuse(
+    file_path: Path,
+    file_type: str,
+    original_name: str,
+    session_id: str,
+    db: DBSession,
+    use_chunks: bool = False,
+) -> dict:
+    """Describe a saved upload, or refuse it.
+
+    A file that could not be parsed -- or parsed to no rows -- used to be
+    recorded anyway and answered "File uploaded successfully"; the user met
+    the failure later, as a table of 0 rows or a page finding no feature
+    table. It is refused here instead, and the saved copy is removed so that
+    nothing half-usable stays in the session.
+    """
+    try:
+        df, _ = parse_data_file(file_path, file_type, use_chunks=use_chunks)
+        if df is None or len(df) == 0:
+            raise ValueError("the file parsed to a table with 0 rows")
+    except Exception as parse_error:
+        logger.warning(f"File parsing failed for {original_name}: {parse_error}")
+        file_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"Could not read '{original_name}' as a {file_type} table: {parse_error}. "
+                "The file was not added to the session. Check that it is a table in the "
+                "format of the selected pipeline and that the data type is the right one."
+            ),
+        )
+    try:
+        return _describe_upload(df, file_type, session_id, db)
+    except Exception as describe_error:
+        # the table itself is usable; only its description failed
+        logger.warning(f"Could not describe {original_name}: {describe_error}")
+        return {}
 
 
 async def save_upload_file(
@@ -328,12 +376,10 @@ async def complete_chunk_upload(
         # Over quota: the assembled file must not linger on disk unrecorded.
         file_path.unlink(missing_ok=True)
         raise
-    described = {}
-    try:
-        df, detected_format = parse_data_file(file_path, upload_state["file_type"], use_chunks=True)
-        described = _describe_upload(df, upload_state["file_type"], session_id, db)
-    except Exception as parse_error:
-        logger.warning(f"File parsing failed for {upload_state['original_filename']}: {parse_error}")
+    described = _describe_or_refuse(
+        file_path, upload_state["file_type"], upload_state["original_filename"], session_id, db,
+        use_chunks=True,
+    )
 
     data_file = DataFile(
         session_id=session_id,
@@ -406,6 +452,7 @@ async def get_upload_progress(upload_id: str, session_id: str):
         400: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
         413: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
 )
@@ -456,14 +503,8 @@ async def upload_file(
         # Save file to disk
         file_path = await save_upload_file(file, session_id, file_type)
         
-        # Parse file to derive sample/feature structure
-        described = {}
-        try:
-            df, detected_format = parse_data_file(file_path, file_type)
-            described = _describe_upload(df, file_type, session_id, db)
-        except Exception as parse_error:
-            logger.warning(f"File parsing failed for {file.filename}: {parse_error}")
-            # File saved but parsing failed; still record it
+        # Parse file to derive sample/feature structure (or refuse the file)
+        described = _describe_or_refuse(file_path, file_type, file.filename, session_id, db)
 
         # Create database record
         data_file = DataFile(

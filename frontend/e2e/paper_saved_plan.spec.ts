@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { deleteSessionsCreatedSince } from './helpers/sessions';
 
 /**
  * plan-from-paper fallback card: when the LLM cannot read the paper and the
@@ -66,7 +67,18 @@ const SAVED_PAYLOAD = {
   next_step: 'Review the plan; POST /agent/execute with this plan to run it.',
 };
 
+let startedAt = '';
+
 test.describe('plan-from-paper saved-plan card', () => {
+  test.beforeAll(() => {
+    startedAt = new Date().toISOString().slice(0, 19);
+  });
+
+  // each test loads the demo dataset, which makes a session: remove them
+  test.afterAll(async () => {
+    await deleteSessionsCreatedSince(startedAt);
+  });
+
   test('a saved plan is announced as such and remains a proposal to confirm', async ({ page }) => {
     test.setTimeout(180_000);
     await login(page);

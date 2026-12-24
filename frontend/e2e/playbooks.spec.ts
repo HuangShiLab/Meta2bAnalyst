@@ -1,4 +1,5 @@
-import { test, expect, request } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { deleteSessionsCreatedSince } from './helpers/sessions';
 
 /**
  * Playbook picker UI chain: Agent page -> "Playbooks" button -> study-type
@@ -30,8 +31,6 @@ async function loadDemoMultiOmics(page: import('@playwright/test').Page) {
   ).toBeVisible({ timeout: 120_000 });
 }
 
-const BASE = process.env.E2E_BASE_URL || 'http://localhost:4173';
-const API = `${BASE}/api/v1`;
 let startedAt = '';
 
 test.describe('Playbook picker (live stack)', () => {
@@ -45,25 +44,7 @@ test.describe('Playbook picker (live stack)', () => {
   // they fill the classroom account's storage quota and the demo can no longer
   // be loaded (HTTP 413). Delete the demo sessions this run created.
   test.afterAll(async () => {
-    const ctx = await request.newContext({ baseURL: BASE });
-    const loginRes = await ctx.post(`${API}/auth/login`, {
-      data: { username: 'student01', password: 'Meta2b-2026' },
-    });
-    const token = (await loginRes.json()).token as string;
-    const headers = { Authorization: `Bearer ${token}` };
-    for (let skip = 0; ; skip += 100) {
-      const res = await ctx.get(`${API}/sessions?skip=${skip}&limit=100`, { headers });
-      const body = await res.json();
-      const list: Array<{ id: string; name?: string; created_at?: string }> =
-        Array.isArray(body) ? body : (body.items ?? []);
-      for (const s of list) {
-        if (s.name?.startsWith('Demo - ') && (s.created_at ?? '').slice(0, 19) >= startedAt) {
-          await ctx.delete(`${API}/sessions/${s.id}`, { headers });
-        }
-      }
-      if (list.length < 100) break;
-    }
-    await ctx.dispose();
+    await deleteSessionsCreatedSince(startedAt);
   });
 
   test('cards -> mapping -> plan -> confirm -> execution completes', async ({ page }) => {

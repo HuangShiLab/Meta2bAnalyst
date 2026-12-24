@@ -116,25 +116,6 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string) {
 }
 
 /**
- * The counterpart of runModule for the worker path: on the deployed stack a
- * large dataset's request is accepted (2xx) and the job then fails in the
- * worker. The page must surface the worker's reason, not a bare "failed".
- */
-async function runModuleExpectingAlert(page: Page, runLabel: RegExp, urlHint: string, text: RegExp) {
-  const btn = page.getByRole('button', { name: runLabel }).first();
-  await expect(btn).toBeVisible({ timeout: 15_000 });
-  await expect(btn).toBeEnabled();
-  const respPromise = page.waitForResponse(
-    (r) => r.url().includes(urlHint) && r.request().method() === 'POST',
-    { timeout: RUN_TIMEOUT },
-  );
-  await btn.click();
-  await respPromise;
-  await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: RUN_TIMEOUT });
-  await expect(page.locator('[role="alert"]')).toContainText(text, { timeout: RUN_TIMEOUT });
-}
-
-/**
  * The counterpart of runModule: an analysis the data cannot support must be
  * refused with an explanation, not a crash. Asserts the 4xx, the visible
  * sentence, and that the page itself threw nothing (no unhandled rejection).

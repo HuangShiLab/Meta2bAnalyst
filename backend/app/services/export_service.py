@@ -14,6 +14,9 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
+# Formats a feature or metadata table can be written in
+DATA_FORMATS = ("csv", "tsv", "txt", "xlsx", "json", "biom")
+
 
 def export_data(
     source_path: str,
@@ -49,14 +52,32 @@ def export_data(
             raise RuntimeError("biom-format not installed, cannot export BIOM file")
     else:
         df = pd.read_csv(source_path, sep="\t", index_col=0)
-    
+
+    write_table(df, export_path, format)
+    logger.info(f"Exported data to {export_path} (format: {format})")
+
+
+def write_table(df: pd.DataFrame, export_path: str, format: str) -> None:
+    """Write a table that is already in memory (features x samples) in one of
+    ``DATA_FORMATS``: the same writers ``export_data`` uses, for a table that
+    did not come straight off disk (the analysis pages' current feature
+    table)."""
     # Export based on format
     if format == "csv":
         df.to_csv(export_path)
     elif format in ("tsv", "txt"):
         df.to_csv(export_path, sep="\t")
     elif format == "xlsx":
-        df.to_excel(export_path)
+        try:
+            df.to_excel(export_path)
+        except ImportError as e:
+            # pandas writes .xlsx through openpyxl; an image built before that
+            # requirement was added does not carry it
+            raise RuntimeError(
+                "xlsx export needs the openpyxl package, which this deployment lacks "
+                "(it is listed in backend/requirements.txt: rebuild the image, "
+                "or pip install openpyxl into it)"
+            ) from e
     elif format == "json":
         df.to_json(export_path, orient="records", indent=2)
     elif format == "biom":
@@ -70,8 +91,6 @@ def export_data(
             raise RuntimeError("biom-format not installed, cannot export to BIOM")
     else:
         raise ValueError(f"Unsupported export format for data: {format}")
-    
-    logger.info(f"Exported data to {export_path} (format: {format})")
 
 
 def export_result(

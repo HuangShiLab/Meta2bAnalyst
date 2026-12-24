@@ -100,7 +100,7 @@ export function UploadPage() {
                 <Link to="/strain">Strain Analysis</Link>
               </Button>
               <Button asChild size="sm" variant="outline">
-                <Link to="/inspect">Data Inspection</Link>
+                <Link to="/inspection">Data Inspection</Link>
               </Button>
             </div>
           </CardContent>

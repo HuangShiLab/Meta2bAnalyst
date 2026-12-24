@@ -1,7 +1,22 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, request } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const LIVE = !!process.env.E2E_BASE_URL;
+const BASE = process.env.E2E_BASE_URL || 'http://localhost:8080';
+const API = '/api/v1';
+
+/** Sessions the live tests create, deleted again in afterAll. */
+const createdSessions: string[] = [];
+
+/** Click "Upload & Use" and remember the session it creates. */
+async function uploadStaged(page: Page): Promise<void> {
+  const created = page.waitForResponse(
+    (r) => r.url().endsWith(`${API}/sessions`) && r.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: /Upload & Use/i }).click();
+  const sid = (await (await created).json()).id;
+  if (sid) createdSessions.push(sid);
+}
 
 /** Sign in through the UI with the built-in classroom account. */
 async function login(page: Page) {
@@ -65,21 +80,77 @@ test.describe('Upload Page', () => {
     await login(page);
     await page.goto('/upload');
     await stagePipelineExamples(page, 'QIIME 2 / BIOM', ['qiime_feature_table.biom', 'qiime_metadata.csv']);
-    await page.getByRole('button', { name: /Upload & Use/i }).click();
+    await uploadStaged(page);
     await expect(page.getByText('Data Ready', { exact: true })).toBeVisible({ timeout: 60000 });
     // listed twice once the upload is done: under Current Session and in the Data Ready card
     await expect(page.getByText('qiime_feature_table.biom', { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Session ID/i)).toBeVisible();
   });
 
-  test('should proceed to inspection after upload (live stack)', async ({ page }) => {
+  test('the Mothur example pipeline uploads with every file read (live stack)', async ({ page }) => {
+    test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
+    await login(page);
+    await page.goto('/upload');
+    await stagePipelineExamples(page, 'Mothur', [
+      'mothur_otu_table.shared',
+      'mothur_otu_taxonomy.taxonomy',
+      'mothur_metadata.csv',
+    ]);
+    await uploadStaged(page);
+    await expect(page.getByText('Data Ready', { exact: true })).toBeVisible({ timeout: 60000 });
+    // 100 OTUs x 30 samples in the shared file, 100 entries in the taxonomy file
+    // (the taxonomy file used to be stored unparsed, with no row count)
+    await expect(page.getByText('100 rows', { exact: true })).toHaveCount(2, { timeout: 15000 });
+  });
+
+  test('should proceed to inspection and on to filtering after upload (live stack)', async ({ page }) => {
     test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
     await login(page);
     await page.goto('/upload');
     await stagePipelineExamples(page, '2bRAD-M', ['2brad_m_species.csv', 'metadata_gut.csv', '2brad_m_function.csv']);
-    await page.getByRole('button', { name: /Upload & Use/i }).click();
+    await uploadStaged(page);
     await expect(page.getByText('Data Ready', { exact: true })).toBeVisible({ timeout: 60000 });
+    // the link used to point at /inspect, a route that does not exist: a blank page
     await page.getByRole('link', { name: /Data Inspection/i }).click();
-    await expect(page).toHaveURL(/.*\/inspect/);
+    await expect(page).toHaveURL(/\/inspection$/);
+    await expect(page.getByRole('heading', { name: 'Data Integrity Check' })).toBeVisible();
+    // the species table (100 x 30) is the table shown, with all 30 samples in the metadata
+    await expect(page.getByText('30/30 matched')).toBeVisible({ timeout: 30000 });
+    await page.getByRole('button', { name: /Proceed to Filter/i }).click();
+    await expect(page).toHaveURL(/\/filter$/);
+    await expect(page.getByRole('heading', { name: 'Data Filtering' })).toBeVisible();
+  });
+
+  test('a file the platform cannot read is refused with the reason shown (live stack)', async ({ page }) => {
+    test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
+    await login(page);
+    await page.goto('/upload');
+    await page.getByRole('tab', { name: /Upload Now/i }).click();
+    await page.getByRole('checkbox', { name: /Microbiome abundance table/i }).check();
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('this is not a table\n'),
+    });
+    await expect(page.getByText('notes.txt', { exact: true })).toBeVisible();
+    await uploadStaged(page);
+    // the server's sentence, not axios's "Request failed with status code 422"
+    await expect(page.getByText(/Could not read 'notes.txt'/)).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText(/was not added to the session/)).toBeVisible();
+    await expect(page.getByText('Data Ready', { exact: true })).toHaveCount(0);
+  });
+
+  test.afterAll(async () => {
+    // every run used to leave its sessions behind until the account's quota filled up
+    if (createdSessions.length === 0) return;
+    const ctx = await request.newContext({ baseURL: BASE });
+    const signedIn = await ctx.post(`${API}/auth/login`, {
+      data: { username: 'student01', password: 'Meta2b-2026' },
+    });
+    const auth = { Authorization: `Bearer ${(await signedIn.json()).token}` };
+    for (const sid of createdSessions) {
+      await ctx.delete(`${API}/sessions/${sid}`, { headers: auth });
+    }
+    await ctx.dispose();
   });
 });

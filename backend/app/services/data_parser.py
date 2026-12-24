@@ -23,6 +23,19 @@ def _text_opener(file_path):
     return open(file_path, "r", encoding="utf-8")
 
 
+def _long_table_delimiter(file_path: str) -> str:
+    """Comma or tab: whichever the header line of a long-format table uses.
+
+    The strain-level readers assumed tabs. Read as tab-separated, the
+    repository's own comma-separated Strain2bScan example collapsed into a
+    single column and came out as a 0-row table whose "samples" were the
+    column names.
+    """
+    with _text_opener(file_path) as f:
+        header = f.readline()
+    return '\t' if header.count('\t') > header.count(',') else ','
+
+
 def _read_delimited(file_path: str, sep: str, **kwargs) -> pd.DataFrame:
     """pd.read_csv for a table whose header line may itself start with '#'.
 
@@ -330,6 +343,13 @@ class DataParser:
             # Ensure numeric
             df = df.apply(pd.to_numeric, errors='coerce')
             df = df.dropna(how='all', axis=0).dropna(how='all', axis=1)
+            # A shared file has one row per sample; turn it into the OTUs x
+            # samples table documented above. Every page re-resolves the
+            # orientation against the metadata, but the upload response and
+            # the log used to count the OTUs as samples.
+            df = df.T
+            df.index.name = None
+            df.columns.name = None
 
             logger.info(
                 f"Parsed Mothur shared file {shared_path}: shape={df.shape}, "
@@ -341,25 +361,53 @@ class DataParser:
 
         taxonomy_df = None
         if taxonomy_path:
-            try:
-                # Mothur taxonomy: OTU\ttaxonomy\tsize
-                taxonomy_df = pd.read_csv(
-                    taxonomy_path,
-                    sep='\t',
-                    names=['OTU', 'taxonomy', 'size'],
-                    index_col=0,
-                )
-                logger.info(
-                    f"Parsed Mothur taxonomy file {taxonomy_path}: "
-                    f"entries={len(taxonomy_df)}"
-                )
-            except Exception as e:
-                logger.error(
-                    f"Failed to parse Mothur taxonomy file {taxonomy_path}: {e}"
-                )
-                raise ValueError(f"Failed to parse Mothur taxonomy file: {e}") from e
+            taxonomy_df = self.parse_mothur_taxonomy(taxonomy_path)
 
         return df, taxonomy_df
+
+    def parse_mothur_taxonomy(self, taxonomy_path: str) -> pd.DataFrame:
+        """Parse a Mothur .taxonomy file: OTU, size and lineage.
+
+        mothur writes ``OTU<TAB>Size<TAB>Taxonomy``; older files put the size
+        last and some have no size at all. The columns are told apart by their
+        content, not their position: naming them by position filed the counts
+        under "taxonomy" for every real mothur file.
+
+        Returns:
+            DataFrame indexed by OTU with a ``taxonomy`` column and, when the
+            file has one, a ``size`` column.
+
+        Raises:
+            ValueError: If the file cannot be parsed or has no lineage column.
+        """
+        try:
+            raw = pd.read_csv(taxonomy_path, sep='\t', header=None, index_col=0, dtype=str)
+        except Exception as e:
+            logger.error(f"Failed to parse Mothur taxonomy file {taxonomy_path}: {e}")
+            raise ValueError(f"Failed to parse Mothur taxonomy file: {e}") from e
+        raw.columns = [f"col{i}" for i in range(raw.shape[1])]
+        numeric = [
+            c for c in raw.columns
+            if raw[c].notna().any() and pd.to_numeric(raw[c], errors='coerce').notna().all()
+        ]
+        lineage = [c for c in raw.columns if c not in numeric]
+
+        taxonomy_df = pd.DataFrame(index=raw.index)
+        if lineage:
+            taxonomy_df['taxonomy'] = raw[lineage[0]].str.strip()
+        else:
+            raise ValueError(
+                f"Failed to parse Mothur taxonomy file {taxonomy_path}: "
+                "no lineage column (expected OTU<TAB>Size<TAB>Taxonomy)"
+            )
+        if numeric:
+            taxonomy_df['size'] = pd.to_numeric(raw[numeric[0]], errors='coerce')
+        taxonomy_df.index.name = None
+
+        logger.info(
+            f"Parsed Mothur taxonomy file {taxonomy_path}: entries={len(taxonomy_df)}"
+        )
+        return taxonomy_df
 
     def parse_metadata(self, file_path: str) -> pd.DataFrame:
         """Parse metadata table.
@@ -584,7 +632,8 @@ class DataParser:
             ValueError: If the file cannot be parsed.
         """
         try:
-            df = pd.read_csv(file_path, sep='\t')
+            # comma or tab, whichever the header line uses
+            df = _read_delimited(file_path, sep=_long_table_delimiter(file_path))
 
             # Standardize column names (case-insensitive matching)
             df.columns = [c.lower().strip() for c in df.columns]
@@ -610,16 +659,26 @@ class DataParser:
                     )
 
             # Ensure required columns exist
-            for col in expected_cols:
+            for col in ('sample_id', 'species', 'strain', 'abundance'):
                 if col not in df.columns:
-                    raise ValueError(f"Missing required column: {col}")
+                    raise ValueError(
+                        f"Strain2bScan file missing required column '{col}': expected sample_id, "
+                        f"species, strain, abundance; the file has {sorted(actual_cols)}"
+                    )
+
+            # Reorder columns (a fixed order: the set above iterates unpredictably)
+            df = df[['sample_id', 'species', 'strain', 'abundance']].copy()
 
             # Ensure abundance is numeric
+            shown_values = df['abundance'].astype(str).head(3).tolist()
             df['abundance'] = pd.to_numeric(df['abundance'], errors='coerce')
+            if df['abundance'].notna().sum() == 0:
+                # The reader used to return the empty frame without a word,
+                # and the upload stored it as a strain table of 0 rows
+                raise ValueError(
+                    f"the abundance column holds no numbers (first values: {shown_values})"
+                )
             df = df.dropna(subset=['abundance'])
-
-            # Reorder columns
-            df = df[list(expected_cols)]
 
             logger.info(
                 f"Parsed Strain2bScan file {file_path}: entries={len(df)}, "
@@ -648,7 +707,8 @@ class DataParser:
             ValueError: If the file cannot be parsed.
         """
         try:
-            df = pd.read_csv(file_path, sep='\t')
+            # comma or tab, whichever the header line uses
+            df = _read_delimited(file_path, sep=_long_table_delimiter(file_path))
 
             # Standardize column names
             df.columns = [c.lower().strip() for c in df.columns]
@@ -801,8 +861,9 @@ def parse_mothur_shared(file_path: Path) -> pd.DataFrame:
 def parse_mothur_taxonomy(file_path: Path) -> pd.DataFrame:
     """Parse Mothur .taxonomy file into a pandas DataFrame."""
     parser = DataParser()
-    _, tax_df = parser.parse_mothur('', str(file_path))
-    return tax_df
+    # This used to call parse_mothur with an empty shared-file path, so every
+    # Mothur taxonomy upload failed to parse (a warning; the file was stored)
+    return parser.parse_mothur_taxonomy(str(file_path))
 
 
 def parse_2brad_file(file_path: Path) -> pd.DataFrame:
@@ -844,8 +905,12 @@ def parse_data_file(
     # are semantic upload labels, not parser formats. Auto-detect the actual
     # file format so HUMAnN3 / MetaPhlAn headers -- and, critically, the CSV
     # vs TSV delimiter -- are handled (these labels used to fall into the
-    # tab-only fallback and parse comma files into nothing).
-    if detected_format in ('microbiome', 'metabolome', 'function', 'feature_table', 'taxonomy'):
+    # tab-only fallback and parse comma files into nothing). 'shared' too: the
+    # Upload page labels a Mothur file that way, and it used to skip the
+    # Mothur reader and land in the generic fallback with the label column
+    # for an index.
+    if detected_format in ('microbiome', 'metabolome', 'function', 'feature_table', 'taxonomy',
+                           'shared'):
         detected_format = detect_file_format(file_path)
     logger.info(f"Parsing file {file_path} as format: {detected_format}")
 

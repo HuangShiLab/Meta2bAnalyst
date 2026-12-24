@@ -57,6 +57,11 @@ def _update_task_state(self, state: str, meta: Dict[str, Any]) -> None:
 _FEATURE_TYPE_PREFERENCE = (
     'filtered_feature_table', 'microbiome', 'metaphlan', 'feature_table',
     'biom', 'shared', 'metabolome',
+    # a session that holds nothing else (the HUMAnN3 example: pathway
+    # abundance + metadata) used to reach the disk fallback here, which takes
+    # the first parseable non-metadata file -- the strain table, when there
+    # is one
+    'function', 'humann3',
 )
 
 

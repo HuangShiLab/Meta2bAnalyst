@@ -4,6 +4,79 @@
 
 ## [Unreleased]
 
+### README 重写，以及逐个实测示例文件后修正的一批缺陷（2026-12-24–25）
+
+**文档**。`README.md` 按现状重写并去掉 Tag2bMap：页面一览、80 个 Agent 模块的分类、导出格式、107 个 API 操作、
+各管线示例文件表、demo 数据集的来源（DOI 经 Crossref 核实）、`docker/.env` 配置表；FAQ 里并不存在的环境变量
+（`MAX_UPLOAD_SIZE`、`SESSION_TTL_MINUTES`）换成实际的三项限额（`MAX_FILE_SIZE`、`MAX_UPLOAD_FILES`、`USER_QUOTA_MB`）；
+过时的流程描述（“四个分析模块卡片 / 开始验证”）换成现在的 Upload → 分析页 / Agent → Results。`QUICKSTART.md`
+同步重写（原文写着“本版本没有任何身份验证”，引用的示例文件也不在仓库里）。`docker/build.sh` 兼容只装了 Compose V2
+插件的主机。README 里的每条事实都在仓库或运行中的栈上核对过，核对过程中发现了下面这些问题。
+
+**两个用例从未运行**。`tests/test_example_pipelines.py` 的两个 HUMAnN3 用例被缩进到 `_error` 助手函数内部，pytest 从未
+收集过（上一节的测试计数因此少了 2 个）。移回类内后通过；用 AST 扫描全部测试文件，没有同类问题。
+
+**导出**（`routes/export.py`、`services/export_service.py`）
+
+- 导出数据表时只查三个遗留的文件类型（`feature_table`、`filtered_feature_table`、`normalized_relative`），上传页存的
+  `microbiome` 和各种 `normalized_*` 都查不到，所有真实会话都是 404 “No data file found to export”。既有测试上传的是
+  遗留类型，所以一直是绿的。现在导出分析页当前使用的那张表（最新的过滤 / 标准化层，否则是上传的菌群 / 代谢组 / 功能表），
+  方向与页面一致
+- 下载接口忽略 `export_id`，一律返回目录里最新的文件：先生成 PDF 报告再下载某个结果，拿到的是报告。现在按
+  `download_url` 里的文件名取；只给 `export_id` 时按类型和格式匹配；结果导出的 id 带任务号；文件名不能离开导出目录
+- 不支持的格式返回 400 并列出支持的格式（此前 500）；`file_id` 与 `job_id` 必须属于本会话；镜像里没有 openpyxl 时，
+  xlsx 导出说明缺什么、怎么补
+
+**数据检查 / 过滤 / 标准化页**（`routes/data.py`）
+
+- `/inspect` 自己查表，不认识代谢组表和功能表（Metabolome demo 与 HUMAnN3 示例返回 404），也不判方向（Mothur 共享文件
+  显示成 30 × 100、100 个样本）。现在与分析页用同一张表、同一方向
+- 过滤 / 标准化页对“样本在行”的表（Mothur；261 个样本的 demo 数据集）按错误的方向处理：“保留丰度最高的 10 个特征”
+  实际保留了 10 个样本，派生表被转置存盘。现在先按元数据判定方向
+- 这两页仍只针对菌群特征表：对代谢组 / 功能会话返回 404 并说明原因（派生表需要按层区分类型，另做）
+
+**解析器**（`services/data_parser.py`）
+
+- Mothur 共享文件返回“样本 × OTU”，与文档写的方向相反，上传响应把 100 个 OTU 计为样本 → 转置为 OTU × 样本
+- Mothur 分类文件从来解析不了（读取器被以空的共享文件路径调用，上传时只留一条警告），列名还按位置硬编码成
+  OTU / taxonomy / size，与 mothur 实际写出的 OTU / Size / Taxonomy 相反 → 单独读取，列按内容区分
+- Strain2bScan 与 Meta2bMap 的读取器只认制表符：仓库自带的逗号分隔示例被读成 0 行、“样本”是列名 → 按表头判定
+  分隔符；丰度列不是数字时拒绝并给出前几个值
+- 上传页给用户自己的 `.shared` 文件打的类型是 `shared`，这个标签绕过了 Mothur 读取器 → 自动探测
+
+**上传即拒**（`routes/upload.py`）。解析失败或解析出 0 行的文件此前照样入库并返回 201 “上传成功”，用户要到后面才
+遇到 0 行的表或“找不到特征表”。现在返回 422 和原因，删掉已保存的副本，不计入配额。株水平表的上传响应按样本计数；
+分类注释表不再把列名当作样本。
+
+**界面**（`DataSourceSelector.tsx`、`Upload.tsx`、`e2e/upload.spec.ts`）。上传页的 *Data Inspection* 按钮指向不存在的
+`/inspect`（空白页），端到端测试的正则没有锚定结尾，所以一直通过 → 改为 `/inspection`，测试改为锚定并核对页面内容。
+上传失败时显示服务器给出的原因（此前是 axios 的 “Request failed with status code 422”）。端到端测试留下的会话：
+`upload.spec.ts` 每次运行都新建会话而不删；`playbooks.spec.ts` 的清理读的是不存在的 `items` 键（列表接口返回的是
+`sessions`），从未删过任何会话；`paper_saved_plan.spec.ts` 没有清理。现在三个 spec 共用 `e2e/helpers/sessions.ts`
+（按创建时间与脚本起的会话名匹配），全套跑完课堂账号里是 0 个会话。此前这些运行在课堂账号里留下的 18 个 demo / 上传
+会话已删除。
+
+**worker**（`tasks/analysis_tasks.py`）。后台任务的表类型列表里没有 `function` / `humann3`，功能表会话只能靠磁盘回退
+（取第一个能解析的非元数据文件）读到表 → 显式加入。
+
+**发现、未改，需要你决定**
+
+- GHCR 上 `huangshilab/meta2banalyst-backend` 匿名拉取返回 403（`-frontend` 公开，标签 `latest` 与 `v0.9.0`，
+  amd64 / arm64）：仓库外的人跑 `install.sh` 会在拉后端镜像时失败，除非把这个包设为公开或改用源码构建。README 写明了这一点
+- 仓库没有 Release，也没有开 Discussions：README 不再提 release 页面的离线包，也不再放 Discussions 链接
+- 本机镜像 `meta2banalyst-backend:local` 构建于 11-25，早于 `requirements.txt` 加入 openpyxl 和 mofapy2；开发容器里
+  这两个包是手工装的，全新构建的镜像会自带
+- Tag2bMap 字样仍留在 `docs/user_manual.md`、界面提示（`DataSourceSelector.tsx`、`AnalysisStrain.tsx`）和向后兼容的
+  `tag2bmap` 文件类型 / 示例文件里；仓库根目录还有二十多个报告、图片和评审记录文件
+- 按会话 ID 取数的接口不校验会话属主（UUID 不可猜；管理员删除用户后其会话保留为共享会话），与现有设计一致
+
+**验证**。全量后端测试 1683 通过、2 跳过（跳过的 xlsx 导出用例是因为本机旧镜像没有 openpyxl；在装了 openpyxl 的容器里
+单独跑通）。新增测试 58 例（`test_export_routes.py`、`test_inspection_route.py`、`test_example_files.py`）：放到修复前的
+代码上有 52 例失败，另外 4 例是对未变行为的守卫；修复后全部通过。端到端 63 例（`upload` 8、`modules` 51、`playbooks` 2、
+`paper_saved_plan` 2）在开发栈上全部通过。开发栈上逐个把 `backend/examples/` 的每种管线按上传页实际发送的类型走了一遍
+上传 → 检查 → 分析 → 导出（2bRAD-M、QIIME BIOM 与 TSV、Mothur 两种标签、MetaPhlAn、HUMAnN3、株水平），读不懂的文件
+（纯文本、只有表头、二进制）确认被 422 拒绝且会话里不留文件。
+
 ### 样例数据全量复检：80 个 Agent 模块 × 6 个数据集、分析页 74 个接口（2026-12-21–22）
 
 **做法**。`scripts/sample_data_module_matrix.py` 在一次性容器里用真实的上传接口装入四个 demo 数据集与上传页“使用示例数据”
@@ -105,6 +178,9 @@ Promise 拒绝）；来源追踪改为选择元数据列；Multi-omics 页的分
 接口检查 74 例：59 个返回内容、15 个按预期拒绝。模块矩阵见
 `docs/validation/sample_data_modules/`。Huang 2021 已保存计划的回归从 11 / 11 变为 10 / 11：第 10 步
 `functional_prediction` 现在是被说明的拒绝（冻结的 `m2b-*` 论文评估容器保持原行为）。
+
+> 更正（2026-12-24）：上面 `tests/test_example_pipelines.py`（18）与全量 1624 通过是当时 pytest 实际收集并运行的数目；
+> 该文件另有两个 HUMAnN3 用例因缩进进了助手函数而从未被收集。修正后该文件为 20 例，全量 1626 通过、1 跳过（见本节之上）。
 
 ### 论文复现：LLM 限流时的已保存计划与可操作的报错（2026-12-21）
 

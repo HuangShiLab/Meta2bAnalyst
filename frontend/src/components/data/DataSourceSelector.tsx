@@ -62,6 +62,15 @@ interface SessionFile {
   row_count: number | null;
 }
 
+/** What went wrong, in the server's words when it said something: a refused
+ *  upload explains itself in `detail`, which axios otherwise hides behind
+ *  "Request failed with status code 422". */
+function errorText(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  return err instanceof Error ? err.message : String(err);
+}
+
 const DATA_TYPES: Record<DataType, { label: string; hint: string; formats: string[] }> = {
   microbiome: {
     label: "Microbiome abundance table",
@@ -346,8 +355,7 @@ export function DataSourceSelector({ requires, sessionId, onSessionReady, varian
       setSource("current");
       onSessionReady(session.id, uploaded);
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setUploadError(`Upload failed: ${message}`);
+      setUploadError(`Upload failed: ${errorText(err)}`);
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -370,8 +378,7 @@ export function DataSourceSelector({ requires, sessionId, onSessionReady, varian
       setSource("current");
       onSessionReady(sid, dataset.files.map((f) => ({ name: f.name, type: f.fileType })));
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setUploadError(`Example data failed to load: ${message}`);
+      setUploadError(`Example data failed to load: ${errorText(err)}`);
     } finally {
       setDemoLoading(null);
       setDemoProgress(null);

@@ -25,13 +25,21 @@ from app.services.data_parser import parse_data_file
 from app.utils.tabular import read_indexed_table
 from app.services.data_processor import filter_data, normalize_data
 from app.services.data_validator import validate_data_for_analysis as validate_data_integrity
+# The analysis pages' table selection (microbiome family, else metabolome,
+# else functional) and orientation, so the inspection shows what is analysed
+from app.api.routes.analysis import (
+    _orient as orient_like_pages,
+    get_dataframe as get_pages_dataframe,
+    get_feature_data_file,
+    held_instead,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
 def get_feature_table_path(session_id: str, db: DBSession) -> Optional[Path]:
-    """Get the feature table file path for a session (latest processed version first)."""
+    """Get the microbiome feature table file path for a session (latest processed version first)."""
     data_file = (
         db.query(DataFile)
         .filter(DataFile.session_id == session_id)
@@ -61,23 +69,34 @@ def get_metadata_path(session_id: str, db: DBSession) -> Optional[Path]:
 
 
 def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
-    """Get the feature table as a DataFrame for a session."""
+    """The microbiome feature table for the preprocessing pages (features x samples).
+
+    Orientation is resolved against the session's metadata exactly as on the
+    analysis pages. Without that, a table stored samples-in-rows (Mothur
+    shared files; the 261-sample demo datasets) was filtered and normalized
+    as if its samples were features -- "keep the 10 most abundant features"
+    kept 10 samples -- and the derived table came out transposed.
+    """
     file_path = get_feature_table_path(session_id, db)
     if not file_path:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No feature table found for this session. Please upload data first.",
+            detail=(
+                f"No microbiome feature table found for this session: {held_instead(session_id, db)}. "
+                "The filter and normalization pages work on a microbiome feature table; metabolome "
+                "and functional tables are scaled by the analyses that use them."
+            ),
         )
     
     try:
         df, _ = parse_data_file(file_path)
-        return df
     except Exception as e:
         logger.error(f"Failed to parse data file for session {session_id}: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to parse data file: {str(e)}",
         )
+    return orient_like_pages(session_id, db, df, Path(file_path).name)
 
 
 @router.get(
@@ -97,15 +116,15 @@ async def inspect_data(
             detail=f"Session {session_id} not found",
         )
     
-    df = get_dataframe(session_id, db)
-    
-    # Get data file record
-    data_file = (
-        db.query(DataFile)
-        .filter(DataFile.session_id == session_id)
-        .filter(DataFile.file_type.in_(["feature_table", "biom", "shared"]))
-        .first()
-    )
+    # The same table, in the same orientation, that the analysis pages use
+    # (newest microbiome-family table, else the metabolome, else the
+    # functional table). This route had its own lookup that knew neither
+    # metabolome nor functional tables -- 404 on the Metabolome demo dataset
+    # and on the HUMAnN3 example -- and never resolved orientation, so a
+    # Mothur shared file (samples in rows) was reported as 30 x 100 with 100
+    # samples.
+    df = get_pages_dataframe(session_id, db)
+    data_file = get_feature_data_file(session_id, db)
     
     # Generate summary statistics
     summary: Dict[str, Any] = {

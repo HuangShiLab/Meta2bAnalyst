@@ -179,8 +179,10 @@ def _orient(session_id: str, db: DBSession, df: pd.DataFrame, name: str) -> pd.D
 _LAST_ORIENTATION: Dict[str, Dict[str, Any]] = {}
 
 
-def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
-    """Get the feature table as a DataFrame for a session (features x samples).
+def get_feature_data_file(session_id: str, db: DBSession) -> Optional[DataFile]:
+    """The stored table the analysis pages analyse (``get_dataframe`` parses
+    this one): the newest microbiome-family table, else the metabolome table,
+    else the functional table.
 
     Microbiome-family tables take priority; metabolome is only a fallback for
     metabolome-only sessions. Previously the newest of ANY of these types won,
@@ -220,11 +222,38 @@ def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
         .order_by(DataFile.id.desc())
         .first()
     )
-    data_file = microbiome_file or metabolome_file or function_file
+    return microbiome_file or metabolome_file or function_file
+
+
+def session_file_types(session_id: str, db: DBSession) -> List[str]:
+    """The stored file types of a session, sorted and without repeats."""
+    rows = db.query(DataFile.file_type).filter(DataFile.session_id == session_id).all()
+    return sorted({r[0] for r in rows if r[0]})
+
+
+def held_instead(session_id: str, db: DBSession) -> str:
+    """``this session holds only metadata, strain`` -- for a 404 that would
+    otherwise leave the reader guessing why."""
+    have = session_file_types(session_id, db)
+    if not have:
+        return 'this session has no data files'
+    return f'this session holds only {", ".join(have)}'
+
+
+def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
+    """Get the feature table as a DataFrame for a session (features x samples).
+
+    The table is the one ``get_feature_data_file`` picks, in the orientation
+    resolved against the session's metadata (``_orient``).
+    """
+    data_file = get_feature_data_file(session_id, db)
     if not data_file:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail='No feature table found for this session',
+            detail=(
+                f'No feature table found for this session: {held_instead(session_id, db)}. '
+                'Upload a microbiome, metabolome or functional table.'
+            ),
         )
     try:
         df, _ = parse_data_file(Path(data_file.file_path), use_chunks=True)

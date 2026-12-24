@@ -244,15 +244,6 @@ class TestHumann3Pipeline:
         prose = " ".join(t for t in result["report_text"] if "Engine:" not in t)
         assert "functional (pathway) sample(s)" in prose and "metabolome" not in prose
 
-
-async def _collect(executor, plan):
-    return [ev async for ev in executor.execute(plan)]
-
-
-def _error(events, step_id):
-    return str(next(((ev.payload or {}).get("error", "") for ev in events
-                     if ev.step_id == step_id and ev.event_type == "step_error"), ""))
-
     def test_kegg_tells_a_pathway_table_apart_from_a_ko_table(self, session, db_session):
         mb, met, meta = _load_session_data(session, db_session)
         executor = WorkflowExecutor(session_id=session)
@@ -269,3 +260,12 @@ def _error(events, step_id):
             id="s1", module="microbiome_alpha", params={"group_column": "Bleeding"}, depends_on=[])])
         error = _error(asyncio.run(_collect(executor, plan)), "s1")
         assert "needs a microbiome table; this session has only a functional (pathway) table" in error, error
+
+
+async def _collect(executor, plan):
+    return [ev async for ev in executor.execute(plan)]
+
+
+def _error(events, step_id):
+    return str(next(((ev.payload or {}).get("error", "") for ev in events
+                     if ev.step_id == step_id and ev.event_type == "step_error"), ""))
