@@ -1,4 +1,6 @@
 """Cross-site/cross-omics statistics (Zhang et al. 2026 framework)."""
+import asyncio
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -225,3 +227,143 @@ class TestExecutorWiring:
         fn = _get_module_function("cross_omics_gbdt")
         out = fn(mb, df2=met, metadata_df=md, n_bootstrap=2, cv_folds=3)
         assert "results" in out
+
+
+def _single_site_session():
+    """One body site, clinical metadata in the iPOP style: no column names a
+    site, and several low-cardinality columns (Condition, Gender, Group) that
+    the old detector took for one."""
+    n = 24
+    rows = [f"S{i:02d}" for i in range(n)]
+    mb = pd.DataFrame(RNG.normal(size=(5, n)), index=[f"g{i}" for i in range(5)], columns=rows)
+    met = pd.DataFrame(RNG.normal(size=(4, n)), index=[f"m{i}" for i in range(4)], columns=rows)
+    md = pd.DataFrame({"Host_ID": [f"P{i % 8}" for i in range(n)],
+                       "Group": ["Healthy" if (i % 8) < 4 else "Non-healthy" for i in range(n)],
+                       "Condition": ["Healthy"] * 12 + ["Infection"] * 6 + ["Immunization"] * 6,
+                       "Gender": ["F", "M"] * 12}, index=rows)
+    return mb, met, md
+
+
+class TestSiteColumnIsNeverGuessed:
+    """The site column used to be auto-detected as "the first column with 2 to
+    10 distinct values". On a single-site session with clinical metadata that
+    is the disease condition: cross_site_permanova answered with "sites" called
+    Healthy / Infection / Immunization (iPOP example, 2026-12-25)."""
+
+    def test_the_detector_reads_names_only(self):
+        from app.services.multisite_analysis import _detect_site_column
+
+        _, _, md = _single_site_session()
+        assert _detect_site_column(md) is None
+        assert _detect_site_column(md.rename(columns={"Condition": "Body_Site"})) == "Body_Site"
+        assert _detect_site_column(md.rename(columns={"Condition": "sampling site"})) == "sampling site"
+        assert _detect_site_column(md.rename(columns={"Gender": "Cohort"})) == "Cohort"
+        # the same vocabulary the Multi-site page treats as site-like
+        for name in ("Position", "Plaque", "Tissue", "SampleType", "sample_type", "BODY SITE"):
+            assert _detect_site_column(md.rename(columns={"Gender": name})) == name, name
+        assert _detect_site_column(pd.DataFrame(index=["a"])) is None
+
+    def test_cross_site_modules_refuse_on_one_site_and_list_the_columns(self):
+        from app.agent.executor import _get_module_function
+
+        mb, met, md = _single_site_session()
+        for module in ("cross_site_permanova", "cross_site_network"):
+            with pytest.raises(ValueError) as excinfo:
+                _get_module_function(module)(mb, df2=met, metadata_df=md, subject_column="Host_ID",
+                                             n_permutations=9)
+            message = str(excinfo.value)
+            assert message.startswith(f"{module} compares body sites, and nothing in this session's metadata")
+            assert "Pass site_column" in message
+            assert "Metadata columns: Host_ID, Group, Condition, Gender." in message
+            assert "Healthy" not in message.replace("Healthy, Non-healthy", "")  # no "site" called Healthy
+
+    def test_a_site_column_with_one_level_refuses(self):
+        from app.agent.executor import _get_module_function
+
+        mb, met, md = _single_site_session()
+        md["Site"] = "gut"
+        for module in ("cross_site_permanova", "cross_site_network"):
+            with pytest.raises(ValueError, match=f"{module} compares body sites, but the site column 'Site' holds a single level"):
+                _get_module_function(module)(mb, df2=met, metadata_df=md, subject_column="Host_ID", n_permutations=9)
+        # named or detected makes no difference when it holds two sites
+        md["Site"] = ["gut"] * 12 + ["nasal"] * 12
+        for kw in ({}, {"site_column": "Site"}):
+            out = _get_module_function("cross_site_permanova")(mb, df2=met, metadata_df=md, subject_column="Host_ID",
+                                                               n_permutations=9, **kw)
+            assert sorted(out["sites"]) == ["gut", "nasal"]
+
+    def test_concordance_needs_two_layers_and_names_them(self):
+        from app.agent.executor import _get_module_function
+
+        mb, met, md = _single_site_session()
+        run = _get_module_function("cross_site_concordance")
+        with pytest.raises(ValueError, match=r"cross_site_concordance compares layers .*this session has 1 \(microbiome\)"):
+            run(mb, metadata_df=md, group_column="Group", subject_column="Host_ID")
+        out = run(mb, df2=met, metadata_df=md, group_column="Group", subject_column="Host_ID")
+        assert sorted(out["n_features_tested_per_layer"]) == ["metabolome", "microbiome"]
+
+    def test_concordance_refuses_a_visit_level_group_label(self):
+        from app.agent.executor import _get_module_function
+
+        mb, met, md = _single_site_session()
+        md["Group"] = ["Healthy"] * 12 + ["Non-healthy"] * 12          # by visit, as in the iPOP metadata
+        run = _get_module_function("cross_site_concordance")
+        with pytest.raises(ValueError) as excinfo:
+            run(mb, df2=met, metadata_df=md, group_column="Group", subject_column="Host_ID")
+        message = str(excinfo.value)
+        assert "'Group' takes different values within 8 of 8 participants" in message
+        assert "Host_ID P0: Healthy, Non-healthy" in message and "one visit per participant" in message
+        with pytest.raises(ValueError, match="subject column 'Host' is not in the metadata"):
+            run(mb, df2=met, metadata_df=md, group_column="Group", subject_column="Host")
+        # one visit per participant, each with the label of its group: the way out the message names
+        one_visit = md.iloc[[0, 1, 2, 3, 12, 13, 14, 15]]
+        out = run(mb[one_visit.index], df2=met[one_visit.index], metadata_df=one_visit, group_column="Group",
+                  subject_column="Host_ID")
+        assert "concordant_features" in out
+        # a per-participant label is the other way out
+        md["IR_IS"] = ["IR" if (i % 8) < 4 else "IS" for i in range(24)]
+        assert "concordant_features" in run(mb, df2=met, metadata_df=md, group_column="IR_IS", subject_column="Host_ID")
+
+    def test_the_refusal_is_not_repaired_away(self):
+        from app.agent.executor import WorkflowExecutor, _get_module_function
+
+        mb, met, md = _single_site_session()
+        with pytest.raises(ValueError) as excinfo:
+            _get_module_function("cross_site_permanova")(mb, df2=met, metadata_df=md, subject_column="Host_ID",
+                                                         site_column=None)
+        message = str(excinfo.value).lower()
+        assert not any(marker in message for marker in WorkflowExecutor._REPAIRABLE_MARKERS), message
+
+    def test_the_multi_site_pages_do_not_guess_either(self):
+        from app.services.multisite_analysis import run_multisite_pcoa, run_multisite_permanova
+
+        mb, _, md = _single_site_session()
+        for run in (run_multisite_pcoa, run_multisite_permanova):
+            with pytest.raises(ValueError, match="No site column found"):
+                run(mb.T, md)
+
+
+class TestConcordanceGetsTheMetabolome:
+    def test_a_plan_step_hands_over_the_second_omics_layer(self):
+        # cross_site_concordance is registered with the metabolome as optional; the
+        # executor never passed it, so a single-site session with a metabolome was
+        # handed the microbiome alone (and refused for having one layer)
+        from app.agent.executor import ExecutionPlan, PlanStep, WorkflowExecutor
+
+        mb, met, md = _single_site_session()
+        md["IR_IS"] = ["IR" if (i % 8) < 4 else "IS" for i in range(len(md))]
+        ex = WorkflowExecutor(session_id="concordance-wiring")
+        ex.set_session_data(mb, met, md)
+        plan = ExecutionPlan(query="q", steps=[PlanStep(
+            id="s1", module="cross_site_concordance",
+            params={"group_column": "IR_IS", "subject_column": "Host_ID"}, depends_on=[])])
+
+        async def run():
+            last = None
+            async for ev in ex.execute(plan):
+                if ev.step_id == "s1":
+                    last = ev
+            return last
+
+        last = asyncio.run(run())
+        assert last is not None and last.event_type == "step_complete", getattr(last, "payload", None)

@@ -66,6 +66,7 @@ function ResultSection({
   isLoading,
   onRun,
   runLabel = "Run Analysis",
+  runBlockedReason,
 }: {
   title: string;
   plotData?: PlotlyFigure;
@@ -74,16 +75,21 @@ function ResultSection({
   isLoading: boolean;
   onRun: () => void;
   runLabel?: string;
+  /** Set when the parameters above do not yet describe a runnable analysis. */
+  runBlockedReason?: string;
 }) {
   const resultRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Button onClick={onRun} disabled={isLoading} className="gap-2">
+        <Button onClick={onRun} disabled={isLoading || Boolean(runBlockedReason)} className="gap-2">
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
           {isLoading ? "Running..." : runLabel}
         </Button>
+        {runBlockedReason && !isLoading && (
+          <p data-testid="run-blocked-reason" role="note" className="text-xs text-amber-700 max-w-xs">{runBlockedReason}</p>
+        )}
         {isLoading && <Progress value={65} className="w-40 h-2" />}
       </div>
 
@@ -137,7 +143,8 @@ function ResultSection({
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
-                {Object.entries(stats).map(([key, value]) => (
+                {/* a field that does not apply (no reference group for an omnibus test) is left out, not shown as "null" */}
+                {Object.entries(stats).filter(([, value]) => value !== null && value !== undefined && value !== '').map(([key, value]) => (
                   <div key={key} className="rounded-lg bg-muted/50 p-3">
                     <p className="text-xs text-muted-foreground uppercase">{key.replace(/_/g, ' ')}</p>
                     <p className="text-lg font-semibold mt-1">
@@ -194,6 +201,12 @@ const DIFF_METHOD_MAP: Record<string, string> = {
   lefse: "lefse",
   "ANCOM-BC": "ancombc",
   MaAsLin3: "maaslin3",
+};
+
+/** ALDEx2-style test names, for the message that asks which two groups to compare. */
+const ALDEx2_TEST_NAMES: Record<string, string> = {
+  welch: "Welch's t-test",
+  mannwhitney: "Mann-Whitney U",
 };
 
 export function Microbiome() {
@@ -292,9 +305,13 @@ export function Microbiome() {
   // other sample as its own source -- a plot that meant nothing.)
   const [sourceTrackingColumn, setSourceTrackingColumn] = useState("source_type");
 
-  // ALDEx2
+  // ALDEx2. The reference / comparison group name the two groups of a pairwise
+  // test when the column holds more than two levels (as on the differential
+  // tab); the default "Visit" of the sample data has seven.
   const [aldex2Group, setAldex2Group] = useState("Visit");
   const [aldex2Method, setAldex2Method] = useState("welch");
+  const [aldex2Reference, setAldex2Reference] = useState("");
+  const [aldex2Case, setAldex2Case] = useState("");
   // Songbird
   const [songbirdGroup, setSongbirdGroup] = useState("Visit");
   const [songbirdEpochs, setSongbirdEpochs] = useState(1000);
@@ -315,6 +332,19 @@ export function Microbiome() {
   useEffect(() => {
     if (metadataColumns.length && !metadataColumns.includes(keggGroup)) setKeggGroup(metadataColumns[0]);
   }, [metadataColumns, keggGroup]);
+  const aldex2Levels = levelsOf(aldex2Group);
+  // Welch / Mann-Whitney compare two groups, so with three or more levels the
+  // pair is named. The page used to say "Welch t-test" while the server ran
+  // Kruskal-Wallis across every level, and dropped the `comparisons` field.
+  const aldex2NeedsContrast = aldex2Levels.length > 2 && aldex2Method !== "kruskal";
+  // Shown next to Run (which stays disabled) until the pair is chosen
+  const aldex2BlockedReason =
+    advancedSubTab === "aldex2" && aldex2NeedsContrast && (!aldex2Reference || !aldex2Case || aldex2Reference === aldex2Case)
+      ? `"${aldex2Group}" has ${aldex2Levels.length} groups and ${ALDEx2_TEST_NAMES[aldex2Method] ?? aldex2Method} compares two: choose a reference and a comparison group, or pick the Kruskal-Wallis test.`
+      : undefined;
+  useEffect(() => {
+    if (aldex2Levels.length <= 2 && aldex2Method === "kruskal") setAldex2Method("welch");
+  }, [aldex2Levels.length, aldex2Method]);
   useEffect(() => {
     if (keggLevels.length > 2 && (!keggLevels.includes(keggReference) || !keggLevels.includes(keggCase) || keggReference === keggCase)) {
       setKeggReference(keggLevels[0] ?? "");
@@ -694,20 +724,29 @@ export function Microbiome() {
         params: { cluster_method: hclustMethod, distance_metric: hclustDistance, top_n: hclustTopN },
       });
     } else if (advancedSubTab === "aldex2") {
-      response = await runAnalysis("aldex2", sessionId, {
-        group_column: aldex2Group,
-        test_method: aldex2Method,
-      });
+      const body: Record<string, unknown> = { group_column: aldex2Group, test_method: aldex2Method };
+      let contrast = "";
+      if (aldex2NeedsContrast) {
+        if (!aldex2Reference || !aldex2Case || aldex2Reference === aldex2Case) {
+          throw new Error(
+            `"${aldex2Group}" has ${aldex2Levels.length} groups and ${ALDEx2_TEST_NAMES[aldex2Method] ?? aldex2Method} compares two. ` +
+              "Choose a reference and a comparison group below, or pick the Kruskal-Wallis test.",
+          );
+        }
+        body.comparisons = [aldex2Reference, aldex2Case];
+        contrast = `: ${aldex2Case} vs ${aldex2Reference}`;
+      }
+      response = await runAnalysis("aldex2", sessionId, body);
       sessionStore.addAnalysisHistoryItem({
         id: response.job_id,
-        type: "ALDEx2",
-        label: aldex2Method,
+        type: "ALDEx2-style",
+        label: `${aldex2Method} | ${aldex2Group}${contrast}`,
         timestamp: new Date().toISOString(),
         status: "success",
         plotData: response.plot_data,
         statistics: response.statistics,
         tableData: response.data,
-        params: { group_column: aldex2Group, test_method: aldex2Method },
+        params: body,
       });
     } else if (advancedSubTab === "songbird") {
       response = await runAnalysis("songbird", sessionId, {
@@ -774,7 +813,7 @@ export function Microbiome() {
         params: { source_column: sourceTrackingColumn },
       });
     }
-  }, [advancedSubTab, dimredMethod, dimredPerplexity, dimredNeighbors, dimredGroup, hclustMethod, hclustDistance, hclustTopN, sourceTrackingColumn, aldex2Group, aldex2Method, songbirdGroup, songbirdEpochs, wgcnaPower, wgcnaMinModule, wgcnaGroup, enterotypeN, enterotypeDistance, runAnalysis, sessionId, clearResult, sessionStore]);
+  }, [advancedSubTab, dimredMethod, dimredPerplexity, dimredNeighbors, dimredGroup, hclustMethod, hclustDistance, hclustTopN, sourceTrackingColumn, aldex2Group, aldex2Method, aldex2Reference, aldex2Case, aldex2Levels, aldex2NeedsContrast, songbirdGroup, songbirdEpochs, wgcnaPower, wgcnaMinModule, wgcnaGroup, enterotypeN, enterotypeDistance, runAnalysis, sessionId, clearResult, sessionStore]);
 
   return (
     <div data-testid="analysis-microbiome-page" className={cn("space-y-6")}>
@@ -1609,7 +1648,7 @@ export function Microbiome() {
                         { value: "dimred", label: "Dimensionality Reduction", icon: BarChart3 },
                         { value: "clustering", label: "Hierarchical Clustering", icon: GitBranch },
                         { value: "network", label: "Source Tracking (FEAST)", icon: Map },
-                        { value: "aldex2", label: "ALDEx2", icon: FlaskConical },
+                        { value: "aldex2", label: "ALDEx2-style (Python)", icon: FlaskConical },
                         { value: "songbird", label: "Songbird", icon: Dna },
                         { value: "wgcna", label: "WGCNA", icon: Network },
                         { value: "enterotype", label: "Enterotype", icon: CircleDot },
@@ -1716,7 +1755,7 @@ export function Microbiome() {
                   {advancedSubTab === "aldex2" && (
                     <>
                       <ParameterItem label="Group Column">
-                        <Select value={aldex2Group} onValueChange={setAldex2Group}>
+                        <Select value={aldex2Group} onValueChange={(v) => { setAldex2Group(v); setAldex2Reference(""); setAldex2Case(""); }}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {metadataColumns.map((col) => (
@@ -1731,11 +1770,46 @@ export function Microbiome() {
                           <SelectContent>
                             <SelectItem value="welch">Welch t-test</SelectItem>
                             <SelectItem value="mannwhitney">Mann-Whitney U</SelectItem>
+                            {aldex2Levels.length > 2 && (
+                              <SelectItem value="kruskal">Kruskal-Wallis (all {aldex2Levels.length} groups)</SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                       </ParameterItem>
+                      {aldex2NeedsContrast && (
+                        <>
+                          <ParameterItem
+                            label="Reference Group"
+                            tooltip={`"${aldex2Group}" has ${aldex2Levels.length} groups and Welch / Mann-Whitney compare two — pick the baseline. A positive effect means higher in the comparison group.`}
+                          >
+                            <Select value={aldex2Reference} onValueChange={setAldex2Reference}>
+                              <SelectTrigger data-testid="select-aldex2-reference"><SelectValue placeholder="Select reference…" /></SelectTrigger>
+                              <SelectContent>
+                                {aldex2Levels.map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </ParameterItem>
+                          <ParameterItem label="Comparison Group" tooltip="The group tested against the reference.">
+                            <Select value={aldex2Case} onValueChange={setAldex2Case}>
+                              <SelectTrigger data-testid="select-aldex2-case"><SelectValue placeholder="Select comparison…" /></SelectTrigger>
+                              <SelectContent>
+                                {aldex2Levels.filter((g) => g !== aldex2Reference).map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </ParameterItem>
+                        </>
+                      )}
+                      {aldex2Levels.length === 2 && aldex2Method !== "kruskal" && (
+                        <p className="text-xs text-muted-foreground">
+                          Two groups detected ({aldex2Levels[0]} vs {aldex2Levels[1]}); effect = {aldex2Levels[1]} − {aldex2Levels[0]}.
+                        </p>
+                      )}
                       <div className="p-3 bg-blue-50 rounded-lg text-xs text-blue-700">
-                        ALDEx2 performs CLR transformation followed by Welch's t-test or Wilcoxon rank-sum test, accounting for compositional bias.
+                        ALDEx2-style: one CLR transform of the table, then Welch's t-test, Mann-Whitney U or (for three or more groups) Kruskal-Wallis per feature. This is the platform's Python test, not the ALDEx2 R package: no Monte-Carlo Dirichlet sampling, and "effect" is the raw difference of mean or median CLR values (significant when |effect| exceeds the threshold and FDR is below alpha).
                       </div>
                     </>
                   )}
@@ -1815,7 +1889,7 @@ export function Microbiome() {
                     : advancedSubTab === "clustering"
                     ? "Hierarchical Clustering Dendrogram"
                     : advancedSubTab === "aldex2"
-                    ? "ALDEx2 Differential Abundance"
+                    ? "ALDEx2-style Differential Abundance (Python)"
                     : advancedSubTab === "songbird"
                     ? "Songbird Multinomial Regression"
                     : advancedSubTab === "wgcna"
@@ -1829,6 +1903,7 @@ export function Microbiome() {
                 stats={result?.statistics}
                 isLoading={isLoading}
                 onRun={inAlertOnly(handleRunAdvanced)}
+                runBlockedReason={aldex2BlockedReason}
               />
             </div>
           </div>

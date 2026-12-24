@@ -200,6 +200,42 @@ def _bind_service(service: Callable) -> Callable:
     return fn
 
 
+def _refuse_merged_site_table(df, df2) -> None:
+    """Stop a sample-level two-layer module on a table that merges body sites.
+
+    With a merged gut+nasal table beside a plasma table the services answered
+    "Only 0 samples are shared between the two omics tables. Check that sample
+    IDs match across both files" -- true, and no help at all. The hint names
+    the layout and the modules that pair the layers through the subject.
+    """
+    from app.services.multiomics_common import MIN_PAIRED_SAMPLES, merged_site_hint
+
+    if len(df.columns.intersection(df2.columns)) >= MIN_PAIRED_SAMPLES:
+        return
+    hint = merged_site_hint(df, df2)
+    if hint:
+        raise ValueError(f"The two layers share no sample ID. {hint}")
+
+
+def _run_bidirectional_mediation(df, df2=None, metadata_df=None, **kw):
+    """Zhang 2026 mediation on two feature layers paired by sample ID (or ``link_by``).
+
+    Routed through ``_pair_layers`` like the other sample-level two-layer
+    modules: a session whose microbiome table merges body sites gets the
+    refusal that names the layout, not "got 0".
+    """
+    df, df2, metadata_df, pairing = _pair_layers(df, df2, metadata_df, kw)
+    return _with_pairing(run_bidirectional_mediation(
+        df, df2, metadata_df,
+        outcome_column=kw.get("outcome_column"),
+        covariates=kw.get("covariates"),
+        screen_threshold=kw.get("screen_threshold", 0.05),
+        n_bootstrap=kw.get("n_bootstrap", 500),
+        fdr_threshold=kw.get("fdr_threshold", 0.05),
+        max_triplets=kw.get("max_triplets", 50),
+    ), pairing)
+
+
 def _pair_layers(df, df2, metadata_df, kw):
     """Design-key pairing for two-layer modules that match samples by ID only.
 
@@ -217,6 +253,8 @@ def _pair_layers(df, df2, metadata_df, kw):
     """
     link_by = kw.pop("link_by", None)
     if not link_by or df is None or df2 is None or metadata_df is None:
+        if not link_by and df is not None and df2 is not None:
+            _refuse_merged_site_table(df, df2)
         return df, df2, metadata_df, None
     from app.services.multiomics_common import align_layers
 
@@ -1230,11 +1268,37 @@ def _get_module_function(module_name: str) -> Callable:
                 return t.loc[common].groupby(metadata_df.loc[common, subj]).mean(numeric_only=True)
             return t
 
+        def _need_sites(module, sites, kw, metadata_df):
+            """A module that compares body sites, on a session that holds one
+            of them, refuses. It used to run on the single "all" layer -- or,
+            worse, on "sites" the detector had guessed from the metadata
+            values (the iPOP example: its disease conditions)."""
+            if len(sites) >= 2:
+                return sites
+            have = (", ".join(str(c) for c in metadata_df.columns) if metadata_df is not None
+                    else "none (no metadata uploaded)")
+            from app.services.multisite_analysis import _detect_site_column
+            named = kw.get("site_column") or (_detect_site_column(metadata_df) if metadata_df is not None else None)
+            if named:
+                raise ValueError(
+                    f"{module} compares body sites, but the site column '{named}' holds a single level "
+                    f"for these samples ({', '.join(sites)}); it needs >= 2. A session uploaded as one table "
+                    "per site reaches the agent as its most recent table and metadata only -- the Multi-site "
+                    "page merges per-site tables, or upload one table holding every site's samples. "
+                    f"Metadata columns: {have}.")
+            raise ValueError(
+                f"{module} compares body sites, and nothing in this session's metadata names the body "
+                f"site (looked for a column called Site, body_site, location, cohort, region, or ending "
+                f"in 'site'): one layer was found. Pass site_column with the column that names the sites. "
+                "A session uploaded as one table per site reaches the agent as its most recent table "
+                "only -- the Multi-site page merges per-site tables, or upload one table holding every "
+                f"site's samples. Metadata columns: {have}.")
+
         def _run_cross_site_permanova(df, df2=None, metadata_df=None, **kw):
             from app.services.cross_site_omics import cross_site_explained_variance
             if df2 is None:
                 raise ValueError("cross_site_permanova needs a target omics (metabolome) table")
-            sites = _site_tables(df, metadata_df, kw)
+            sites = _need_sites("cross_site_permanova", _site_tables(df, metadata_df, kw), kw, metadata_df)
             target = _subject_level(df2, metadata_df, kw)
             return cross_site_explained_variance(
                 sites, target,
@@ -1354,7 +1418,7 @@ def _get_module_function(module_name: str) -> Callable:
             from app.services.cross_site_omics import cross_site_correlation_network
             if df2 is None:
                 raise ValueError("cross_site_network needs a target omics (metabolome) table")
-            sites = _site_tables(df, metadata_df, kw)
+            sites = _need_sites("cross_site_network", _site_tables(df, metadata_df, kw), kw, metadata_df)
             target = _subject_level(df2, metadata_df, kw)
             return cross_site_correlation_network(
                 sites, target,
@@ -1368,6 +1432,14 @@ def _get_module_function(module_name: str) -> Callable:
             group_column = kw.get("group_column")
             if not group_column:
                 raise ValueError("cross_site_concordance needs params.group_column")
+            if metadata_df is None or group_column not in metadata_df.columns:
+                from app.services.multiomics_common import missing_column_error
+                raise missing_column_error("cross_site_concordance", "group column", group_column, metadata_df,
+                                           "whose levels single out the two groups of participants to compare")
+            if kw.get("subject_column") and kw["subject_column"] not in metadata_df.columns:
+                from app.services.multiomics_common import missing_column_error
+                raise missing_column_error("cross_site_concordance", "subject column", kw["subject_column"],
+                                           metadata_df, "with one value per participant (rows are collapsed to one per participant)")
             # a multi-level grouping: the named case/reference pair selects
             # the two levels to compare
             named = {str(g) for g in (kw.get("case_group"), kw.get("reference_group")) if g}
@@ -1376,12 +1448,35 @@ def _get_module_function(module_name: str) -> Callable:
                     and named <= set(metadata_df[group_column].astype(str))):
                 metadata_df = metadata_df[metadata_df[group_column].astype(str).isin(named)]
             layers = _site_tables(df, metadata_df, kw)
+            # one layer without a site column is the first table, named for what it holds
+            layers = {(kw.get("layer1") or "microbiome") if k == "all" else k: v for k, v in layers.items()}
             if df2 is not None:
                 layers["metabolome"] = _subject_level(df2, metadata_df, kw)
+            if len(layers) < 2:
+                # a single layer cannot show concordance across layers
+                raise ValueError(
+                    f"cross_site_concordance compares layers (body sites, or the microbiome and the "
+                    f"metabolome) and this session has {len(layers)} ({', '.join(layers)}). Name the "
+                    "body-site column (site_column), or add a second omics table.")
             # metadata must be subject-level to match the layer indices
             from app.services.multisite_analysis import _detect_subject_column
             subj = kw.get("subject_column") or _detect_subject_column(metadata_df)
             if subj:
+                # The rows become one per subject, labelled by whichever came
+                # first. A visit-level label (healthy / non-healthy on the iPOP
+                # example) then splits a participant's visits between two
+                # groups and files the participant under the first one.
+                labels = metadata_df[[subj, group_column]].dropna().astype(str)
+                per_subject = labels.groupby(subj)[group_column].agg(lambda s: sorted(set(s)))
+                changing = per_subject[per_subject.map(len) > 1]
+                if len(changing):
+                    who, what = changing.index[0], changing.iloc[0]
+                    raise ValueError(
+                        f"cross_site_concordance compares groups of participants, and '{group_column}' takes "
+                        f"different values within {len(changing)} of {len(per_subject)} participants (e.g. "
+                        f"{subj} {who}: {', '.join(what)}): collapsed to one row per participant, each of them "
+                        "would be filed under whichever visit comes first. Name a column that is fixed for a "
+                        "participant, or restrict the session to one visit per participant.")
                 md = metadata_df.drop_duplicates(subset=[subj]).set_index(subj)
             else:
                 md = metadata_df
@@ -1498,6 +1593,11 @@ def _get_module_function(module_name: str) -> Callable:
                 test_method=kw.get("test_method", "welch"),
                 effect_threshold=kw.get("effect_threshold", 1.0),
                 alpha=kw.get("pvalue_threshold", 0.05),
+                # a contrast may arrive as `comparisons` or as the pair of
+                # names the other differential modules take
+                comparisons=kw.get("comparisons")
+                or [g for g in (kw.get("reference_group"), kw.get("case_group")) if g]
+                or None,
             ),
             "songbird": lambda df, metadata_df=None, **kw: run_songbird_analysis(
                 df.T, metadata_df,
@@ -1610,6 +1710,14 @@ def _get_module_function(module_name: str) -> Callable:
                 subject_column=kw.get("subject_column"),
                 reference_level=kw.get("reference_level"),
                 weight_truncate_quantile=kw.get("weight_truncate_quantile", 0.99),
+                # the treated level, when the column holds more than two: an
+                # explicit one, or a case_group that is a level of THIS column
+                # (a case_group belonging to another grouping column is ignored)
+                treated_level=kw.get("treated_level") or (
+                    kw.get("case_group") if kw.get("case_group") is not None and metadata_df is not None
+                    and kw.get("treatment_column") in metadata_df.columns
+                    and str(kw.get("case_group")) in set(metadata_df[kw["treatment_column"]].dropna().astype(str))
+                    else None),
             ),
             # ── Dysbiosis index & mediation (P0 requirement pool) ──
             "dysbiosis_index": lambda df, metadata_df=None, **kw: run_dysbiosis_index(
@@ -1620,15 +1728,7 @@ def _get_module_function(module_name: str) -> Callable:
                 pvalue_threshold=kw.get("pvalue_threshold", 0.05),
                 min_prevalence=kw.get("min_prevalence", 0.1),
             ),
-            "bidirectional_mediation": lambda df, df2=None, metadata_df=None, **kw: run_bidirectional_mediation(
-                df, df2, metadata_df,
-                outcome_column=kw.get("outcome_column"),
-                covariates=kw.get("covariates"),
-                screen_threshold=kw.get("screen_threshold", 0.05),
-                n_bootstrap=kw.get("n_bootstrap", 500),
-                fdr_threshold=kw.get("fdr_threshold", 0.05),
-                max_triplets=kw.get("max_triplets", 50),
-            ),
+            "bidirectional_mediation": _run_bidirectional_mediation,
             "opls_da": lambda df, metadata_df=None, **kw: run_opls_da(
                 df.T, metadata_df,
                 group_column=kw.get("group_column"),
@@ -1854,8 +1954,10 @@ _COLUMN_LIST_PARAMS: Dict[str, str] = {
 }
 
 #: protocol modules registered with an optional second layer that should still
-#: receive it whenever the session holds one
-_SECOND_LAYER_WHEN_PRESENT = ("sample_linkage", "omics_qc")
+#: receive it whenever the session holds one; cross_site_concordance compares
+#: "body sites or omics layers", and on a single-site session with a metabolome
+#: it was handed the microbiome alone (and then refused for having one layer)
+_SECOND_LAYER_WHEN_PRESENT = ("sample_linkage", "omics_qc", "cross_site_concordance")
 
 #: modules whose registry input is one table but that read whichever omics
 #: layer the session holds (a HUMAnN3 KO table arrives typed humann3 and is

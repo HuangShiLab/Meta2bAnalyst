@@ -121,6 +121,56 @@ class TestInspectionShowsTheAnalysedTable:
         assert "this session has no data files" in resp.json()["detail"]
 
 
+class TestInspectionSummaryScale:
+    """The summary says what the numbers are and keeps fractions.
+
+    ``min_reads_per_sample`` / ``max_reads_per_sample`` were cut with
+    ``int()``: a relative-abundance table (the saliva/urine demo; any genus
+    table exported as proportions) reported 0 for both, and the page called a
+    proportion table and a metabolome's intensities "reads".
+    """
+
+    @staticmethod
+    def _summary(client, frame, file_type="microbiome"):
+        # frame: samples x features; uploaded as the platform stores it (features x samples)
+        table = frame.T
+        metadata = pd.DataFrame({"group": ["A", "B"] * (len(frame) // 2)}, index=frame.index)
+        session = _session(client, [("table.tsv", file_type, table.to_csv(sep="\t").encode()),
+                                    ("metadata.tsv", "metadata", metadata.to_csv(sep="\t").encode())])
+        resp = _inspect(client, session)
+        assert resp.status_code == 200, resp.text
+        return resp.json()["summary"]
+
+    def test_a_relative_abundance_table_keeps_its_fractions(self, client):
+        rng = np.random.default_rng(0)
+        values = rng.random((6, 20))
+        values = values / values.sum(axis=1, keepdims=True)  # proportions: each sample sums to 1
+        values[3] *= 0.6  # one sample whose features add up to 0.6 only
+        frame = pd.DataFrame(values, index=[f"S{i}" for i in range(6)], columns=[f"g{j}" for j in range(20)])
+        summary = self._summary(client, frame)
+        assert summary["value_scale"] == "relative_abundance"
+        assert summary["min_reads_per_sample"] == pytest.approx(values.sum(axis=1).min(), abs=1e-9)
+        assert summary["max_reads_per_sample"] == pytest.approx(values.sum(axis=1).max(), abs=1e-9)
+        assert 0.5 < summary["min_reads_per_sample"] < 0.7
+        assert summary["mean_reads_per_sample"] == pytest.approx(values.sum(axis=1).mean())
+        assert summary["total_reads"] == pytest.approx(values.sum())
+
+    def test_a_count_table_is_reported_as_counts(self, client):
+        values = np.random.default_rng(1).integers(0, 50, (6, 20))
+        frame = pd.DataFrame(values, index=[f"S{i}" for i in range(6)], columns=[f"Otu{j:03d}" for j in range(20)])
+        summary = self._summary(client, frame)
+        assert summary["value_scale"] == "counts"
+        assert summary["min_reads_per_sample"] == float(values.sum(axis=1).min())
+        assert summary["max_reads_per_sample"] == float(values.sum(axis=1).max())
+        assert summary["total_reads"] == pytest.approx(int(values.sum()))
+
+    def test_metabolite_intensities_are_not_counts_or_proportions(self, client):
+        summary = _inspect(client, _metabolome_session(client)).json()["summary"]
+        assert summary["value_scale"] == "other"
+        # the six M rows are the samples (the metadata says so); per-sample sums are row sums
+        assert summary["min_reads_per_sample"] == pytest.approx(_metabolite_table().sum(axis=1).min())
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # filter and normalize pages
 # ──────────────────────────────────────────────────────────────────────────────

@@ -39,6 +39,7 @@ let strainSession = '';
 let multiSiteSession = '';
 let twoBradSession = '';
 let humann3Session = '';
+let clinicalSession = '';
 
 async function upload(
   ctx: Awaited<ReturnType<typeof request.newContext>>,
@@ -186,6 +187,24 @@ test.describe('Module regression (live stack)', () => {
       await upload(ctx, multiSiteSession, fileType, name, fs.readFileSync(path.join(SAMPLE.multiSite, name)));
     }
 
+    // One body site with clinical metadata, in the style of a longitudinal
+    // cohort (iPOP): no column is named like a body site, and the columns with
+    // the fewest levels are a group, a condition and a sex.
+    const s4 = await ctx.post(`${API}/sessions`, { headers: auth, data: { name: 'e2e-modules-clinical' } });
+    clinicalSession = (await s4.json()).id;
+    const huangMeta = fs.readFileSync(SAMPLE.metadata, 'utf8').trim().split('\n');
+    const header = huangMeta[0].split('\t');
+    const hostAt = header.indexOf('Host_ID');
+    const clinicalRows = huangMeta.slice(1).map((line, i) => {
+      const id = line.split('\t')[0];
+      const host = hostAt >= 0 ? line.split('\t')[hostAt] : `H${i}`;
+      return [id, host, i % 3 === 0 ? 'Non-healthy' : 'Healthy', ['Infection', 'Immunization', 'Weight_change'][i % 3],
+              i % 2 === 0 ? 'F' : 'M'].join('\t');
+    });
+    const clinicalMeta = '#SampleID\tHost_ID\tGroup\tCondition\tGender\n' + clinicalRows.join('\n') + '\n';
+    await upload(ctx, clinicalSession, 'metadata', 'clinical_metadata.tsv', Buffer.from(clinicalMeta));
+    await upload(ctx, clinicalSession, 'feature_table', 'Matched_microbes_abd_261.tsv', fs.readFileSync(SAMPLE.featureTable));
+
     await ctx.dispose();
   });
 
@@ -194,7 +213,7 @@ test.describe('Module regression (live stack)', () => {
   // be loaded (HTTP 413 on upload).
   test.afterAll(async () => {
     const ctx = await request.newContext({ baseURL: BASE });
-    for (const sid of [mainSession, strainSession, multiSiteSession]) {
+    for (const sid of [mainSession, strainSession, multiSiteSession, clinicalSession]) {
       if (sid) await ctx.delete(`${API}/sessions/${sid}`, { headers: { Authorization: `Bearer ${token}` } });
     }
     await ctx.dispose();
@@ -291,7 +310,7 @@ test.describe('Module regression (live stack)', () => {
 
     const advanced = [
       'Dimensionality Reduction', 'Hierarchical Clustering',
-      'ALDEx2', 'Songbird', 'WGCNA', 'Enterotype',
+      'Songbird', 'WGCNA', 'Enterotype',
     ];
     for (const label of advanced) {
       test(`advanced: ${label}`, async ({ page }) => {
@@ -301,6 +320,55 @@ test.describe('Module regression (live stack)', () => {
         await runModule(page, /run analysis/i, '/analyze/');
       });
     }
+
+    // The in-house CLR test, not the R package (the result used to be stamped
+    // "R::ALDEx2" because the package is installed) -- and the default column
+    // "Visit" has seven levels while Welch's t-test compares two. The page
+    // used to send no pair and show a "Welch t-test" result that the server
+    // had computed as Kruskal-Wallis across all seven, dropping `comparisons`.
+    test('advanced: ALDEx2-style (a pair is named; the engine is said)', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-advanced').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'ALDEx2-style' }).first().click();
+      const refSelect = page.getByTestId('select-aldex2-reference');
+      await expect(refSelect).toBeVisible();
+      // no pair chosen yet: Run stays disabled and says why (nothing is sent)
+      const run = page.getByRole('button', { name: /run analysis/i }).first();
+      await expect(run).toBeDisabled();
+      await expect(page.getByTestId('run-blocked-reason')).toContainText(/"Visit" has 7 groups and Welch's t-test compares two/);
+      await refSelect.click();
+      await page.getByRole('option', { name: 'T1', exact: true }).click();
+      await page.getByTestId('select-aldex2-case').click();
+      await page.getByRole('option', { name: 'T4', exact: true }).click();
+      await expect(run).toBeEnabled();
+      const sent = page.waitForRequest((r) => r.url().includes('/analyze/aldex2') && r.method() === 'POST');
+      await runModule(page, /run analysis/i, '/analyze/aldex2');
+      expect((await sent).postDataJSON().comparisons).toEqual(['T1', 'T4']);  // [reference, test]
+      await expect(page.getByTestId('engine-notice')).toContainText('python::aldex2-style');
+      await expect(page.getByTestId('engine-notice')).toContainText(/Python approximation/);
+      // what the Statistics card says the test was and compared
+      const tile = (name: string) =>  // the value under a labelled tile of the Statistics card
+        page.locator('p.uppercase', { hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::p[1]');
+      await expect(tile('test method')).toHaveText('welch');
+      await expect(tile('reference group')).toHaveText('T1');
+      await expect(tile('test group')).toHaveText('T4');
+    });
+
+    // Three or more groups and no pair: the Kruskal-Wallis test is an explicit
+    // choice on the page, and the result says which groups it covered.
+    test('advanced: ALDEx2-style (Kruskal-Wallis is an explicit choice)', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-advanced').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'ALDEx2-style' }).first().click();
+      await page.getByRole('combobox').filter({ hasText: 'Welch t-test' }).click();
+      await page.getByRole('option', { name: /Kruskal-Wallis \(all 7 groups\)/ }).click();
+      await expect(page.getByTestId('select-aldex2-reference')).toHaveCount(0);
+      await runModule(page, /run analysis/i, '/analyze/aldex2');
+      const tile = (name: string) =>  // the value under a labelled tile of the Statistics card
+        page.locator('p.uppercase', { hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::p[1]');
+      await expect(tile('test method')).toHaveText('kruskal');
+      await expect(page.getByText('test note')).toHaveCount(0);
+    });
 
     // Source tracking needs samples marked 'source' / 'sink' in a metadata
     // column; the sample data has none. It used to "succeed" by taking the
@@ -393,6 +461,26 @@ test.describe('Module regression (live stack)', () => {
       const run = page.getByTestId('multi-site-run');
       await expect(run).toBeDisabled();
       await expect(page.getByText(/no time\/visit column/i)).toBeVisible();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Multi-site page on a single-site session with clinical metadata: nothing
+  // is named like a body site, so the page's default site column is a guess
+  // (the two-level disease status). It says so next to the selector.
+  // ------------------------------------------------------------------
+  test.describe('Multi-site page (single-site clinical session)', () => {
+    test('a guessed site column is flagged', async ({ page }) => {
+      await openPage(page, clinicalSession, '/multi-site');
+      const note = page.getByTestId('site-column-guessed');
+      await expect(note).toBeVisible();
+      await expect(note).toContainText(/“Group” was selected because it has the fewest levels/);
+      await expect(note).toContainText('a disease status, a sex or a treatment arm is not a site');
+    });
+
+    test('a site-named column clears the note', async ({ page }) => {
+      await openPage(page, multiSiteSession, '/multi-site');
+      await expect(page.getByTestId('site-column-guessed')).toHaveCount(0);
     });
   });
 

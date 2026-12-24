@@ -597,7 +597,7 @@ class TestNamedPairOnAMultiLevelColumn:
     def test_paired_test_without_a_subject_column_says_so(self):
         table, meta = _three_levels()
         meta["visit"] = ["v0", "v1"] * 18
-        with pytest.raises(ValueError, match=r"no subject_column is not in the metadata. "
+        with pytest.raises(ValueError, match=r"no subject_column was given \(pass it as 'subject_column'\)\. "
                                              r"Metadata columns: grade, visit"):
             run_paired_differential_test(table.T, meta, "visit", subject_column=None)
 

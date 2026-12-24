@@ -209,7 +209,7 @@ class Test2bradPipeline:
         executor.set_session_data(mb, met, meta)
         plan = ExecutionPlan(query="gradient", steps=[PlanStep(id="s1", module="spatial_gradient", params={}, depends_on=[])])
         error = _error(asyncio.run(_collect(executor, plan)), "s1")
-        assert "no site_column is not in the metadata" in error and "Metadata columns: " in error, error
+        assert "no site_column was given (pass it as 'site_column')" in error and "Metadata columns: " in error, error
 
 
 # ──────────────────────────────────────────────────────────────────────────────

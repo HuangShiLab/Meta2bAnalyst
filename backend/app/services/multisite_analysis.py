@@ -15,6 +15,7 @@ Input Requirements:
 - Metadata with at least one of: Site, BodySite, Cohort, Location, Timepoint
 """
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -32,19 +33,29 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────── Helper Functions
 
 def _detect_site_column(metadata_df: pd.DataFrame) -> Optional[str]:
-    """Auto-detect the column representing site/location/cohort."""
-    candidates = ['Site', 'site', 'BodySite', 'body_site', 'Location', 'location',
-                  'Cohort', 'cohort', 'City', 'city', 'Region', 'region',
-                  'Body_Site', 'BODY_SITE', 'SITE']
-    for col in candidates:
-        if col in metadata_df.columns:
-            return col
-    # Fallback: look for columns with <= 10 unique values that might be sites
+    """The metadata column that names the body site / location / cohort -- by its name only.
+
+    There used to be a fallback, "the first column with 2 to 10 distinct
+    values", which on a clinical metadata sheet is a disease condition, a sex
+    or a treatment arm: the Agent's cross-site modules then compared "sites"
+    called Healthy, Immunization, Infection, ... (iPOP example, 2026-12-25),
+    and nothing in the result said so. A column whose name says nothing about
+    sites is no longer guessed; the caller names it (``site_column``), and the
+    refusals list what the metadata offers.
+    """
     for col in metadata_df.columns:
-        if metadata_df[col].nunique() <= 10 and metadata_df[col].nunique() >= 2:
-            if col.lower() not in ('visit', 'subject', 'id', 'sampleid', 'group', 'treatment'):
-                return col
+        name = re.sub(r"[^a-z0-9]", "", str(col).lower())
+        if name in _SITE_COLUMN_NAMES or name.endswith("site"):
+            return str(col)
     return None
+
+
+#: normalised column names that mean "site" -- the same vocabulary the
+#: Multi-site page treats as site-like (SITE_LIKE in MultiSite.tsx): Site,
+#: BodySite, Location, Cohort, Region, Position, Plaque, Tissue, SampleType;
+#: plus anything ending in "site"
+_SITE_COLUMN_NAMES = ("site", "bodysite", "location", "cohort", "city", "region",
+                      "position", "plaque", "tissue", "sampletype")
 
 
 def _sample_distances(X: pd.DataFrame, metric: str) -> np.ndarray:

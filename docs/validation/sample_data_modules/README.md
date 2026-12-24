@@ -1,6 +1,6 @@
-# 样例数据上的模块矩阵与接口检查（2026-12-22，最终代码快照）
+# 样例数据上的模块矩阵与接口检查（2026-12-25，最终代码快照）
 
-一次性容器里用**代码快照**运行（工作树边改边跑时子进程会读到写了一半的文件）；会话通过真实的上传接口建立（上传页的两个示例管线按页面实际发送的文件类型：`microbiome` / `metadata` / `function`）；每格按生产执行器运行（先 `data_validator`，再目标模块），子进程各自独立，单格 15 分钟上限；全矩阵一次连续跑完，共 5254 秒。之后只改了 `power_analysis` 一条拒绝语里的取值显示，该模块的 6 格在最终快照上重跑（下表取每格最新一次）。
+一次性容器里用**代码快照**运行（工作树边改边跑时子进程会读到写了一半的文件）；会话通过真实的上传接口建立（上传页的两个示例管线按页面实际发送的文件类型：`microbiome` / `metadata` / `function`）；每格按生产执行器运行（先 `data_validator`，再目标模块），子进程各自独立，单格 15 分钟上限；全矩阵一次连续跑完，各格合计 3308 秒。这是 2026-12-22 那一版记录之后、修掉一批“结果不对却没有任何提示”的缺陷（见 CHANGELOG 同日条目）之后的复检：跨部位模块在单部位会话上不再把疾病状态 / 分组当身体部位，而是拒绝；ALDEx2-style 指明实际跑的检验。与 2026-12-22 的记录相比，4 格由 complete 变为如实拒绝（2bRAD-M 与 Multi-site 两个会话上的 `cross_site_permanova` / `cross_site_network`：此前自动探测把列 `sex` / `Gender` 当成了部位），其余 476 格的状态不变。矩阵跑完后，代码又有改动的 36 格（跨部位模块与 `causal_effect` × 6 个数据集）在最终快照上重跑，下表取每格最新一次。
 
 复现：`python scripts/sample_data_module_matrix.py drive --sample-data <sample_data> --work <dir> --out <dir> --examples-dir <backend/examples>`（容器内，环境变量见脚本头部）与 `python scripts/sample_data_endpoint_check.py --work <dir> --out <dir>/endpoints.json`。
 
@@ -11,10 +11,10 @@
 | Microbiome（Huang 2021：45 属 × 261 样本） | 43 | 37 | — |
 | Metabolome（1125 代谢物 × 261 样本） | 24 | 56 | — |
 | Multi-omics（二者 + 19 列元数据） | 74 | 6 | — |
-| Multi-site（唾液 GTDB 5186 物种 × 101 + 四张代谢组表合并） | 69 | 11 | — |
-| 上传页 2bRAD-M 示例（100 物种 × 30 + KO 表 50 × 30 + 元数据） | 70 | 10 | — |
+| Multi-site（唾液 GTDB 5186 物种 × 101 + 四张代谢组表合并） | 67 | 13 | — |
+| 上传页 2bRAD-M 示例（100 物种 × 30 + KO 表 50 × 30 + 元数据） | 68 | 12 | — |
 | 上传页 HUMAnN3 示例（通路丰度 15 × 20 + 元数据） | 22 | 58 | — |
-| **合计（480 格）** | 302 | 178 | — |
+| **合计（480 格）** | 298 | 182 | — |
 
 ## 未完成的格，及原因
 
@@ -22,6 +22,8 @@
 
 | 数据集 | 模块 | 原因（摘要） |
 |---|---|---|
+| 2brad-m-example | `cross_site_network` | 会话只有一个部位：元数据里没有部位列，或部位列只有一个水平（不再把取值少的列当成部位） |
+| 2brad-m-example | `cross_site_permanova` | 会话只有一个部位：元数据里没有部位列，或部位列只有一个水平（不再把取值少的列当成部位） |
 | 2brad-m-example | `dmi` | 元数据里没有受试者列 / 时间列 |
 | 2brad-m-example | `functional_prediction` | PICRUSt2 参考表是演示用的手写表，默认拒绝 |
 | 2brad-m-example | `icc_stability` | 元数据里没有受试者列 / 时间列 |
@@ -40,7 +42,7 @@
 | humann3-page-example | `causal_effect` | 结局 / 试点目标列不是数值（见原文） |
 | humann3-page-example | `cross_correlation` | 需要两个组学层（会话只有一层） |
 | humann3-page-example | `cross_omics_gbdt` | 需要两个组学层（会话只有一层） |
-| humann3-page-example | `cross_site_concordance` | 需要菌群表（会话没有） |
+| humann3-page-example | `cross_site_concordance` | 分组标签随访视变化：需要个体固定的标签，或每人一次访视 |
 | humann3-page-example | `cross_site_network` | 需要两个组学层（会话只有一层） |
 | humann3-page-example | `cross_site_permanova` | 需要两个组学层（会话只有一层） |
 | humann3-page-example | `diablo` | 需要两个组学层（会话只有一层） |
@@ -189,9 +191,11 @@
 | multi-omics | `source_tracking` | 需要标明 source / sink 的元数据列 |
 | multi-omics | `strain_analyzer` | 需要 Strain2bScan 输出 |
 | multi-omics | `unifrac` | UniFrac 需要系统发育树，默认拒绝 |
+| multi-site-multi-omics | `cross_site_network` | 会话只有一个部位：元数据里没有部位列，或部位列只有一个水平（不再把取值少的列当成部位） |
+| multi-site-multi-omics | `cross_site_permanova` | 会话只有一个部位：元数据里没有部位列，或部位列只有一个水平（不再把取值少的列当成部位） |
 | multi-site-multi-omics | `dmi` | 元数据里没有受试者列 / 时间列 |
 | multi-site-multi-omics | `functional_prediction` | PICRUSt2 参考表是演示用的手写表，默认拒绝 |
-| multi-site-multi-omics | `gbdt_interaction` | 会话只有一个部位（按部位分开上传时 Agent 只读最新一张表） |
+| multi-site-multi-omics | `gbdt_interaction` | 会话只有一个部位：元数据里没有部位列，或部位列只有一个水平（不再把取值少的列当成部位） |
 | multi-site-multi-omics | `icc_stability` | 元数据里没有受试者列 / 时间列 |
 | multi-site-multi-omics | `knowledge_linked_association` | 需要用户提供菌–代谢物链接表 |
 | multi-site-multi-omics | `mefisto` | 元数据里没有受试者列 / 时间列 |
@@ -205,15 +209,20 @@
 
 | 数据集 | 模块 | 秒 |
 |---|---|---|
-| multi-omics | `spiec_easi` | 299 |
-| multi-site-multi-omics | `bidirectional_mediation` | 299 |
-| microbiome | `spiec_easi` | 285 |
-| multi-site-multi-omics | `mmvec` | 245 |
-| multi-omics | `cross_omics_gbdt` | 171 |
-| multi-site-multi-omics | `cross_omics_gbdt` | 90 |
-| multi-site-multi-omics | `spiec_easi` | 76 |
+| multi-site-multi-omics | `sparse_cca` | 451 |
+| microbiome | `spiec_easi` | 330 |
+| multi-site-multi-omics | `bidirectional_mediation` | 318 |
+| multi-omics | `spiec_easi` | 312 |
+| multi-site-multi-omics | `mmvec` | 281 |
+| multi-site-multi-omics | `rda` | 280 |
+| multi-omics | `cross_omics_gbdt` | 172 |
+| multi-site-multi-omics | `o2pls` | 142 |
+| multi-site-multi-omics | `songbird` | 106 |
+| multi-site-multi-omics | `cross_omics_gbdt` | 91 |
+| multi-site-multi-omics | `spiec_easi` | 82 |
 | 2brad-m-example | `spiec_easi` | 68 |
-| multi-site-multi-omics | `melonnpan` | 61 |
+| multi-site-multi-omics | `ancom_bc` | 64 |
+| multi-site-multi-omics | `melonnpan` | 60 |
 
 ## 结果里披露了特征上限的格
 
@@ -222,11 +231,10 @@
 | 数据集 | 模块 | 秒 | warning（前 120 字符） |
 |---|---|---|---|
 | 2brad-m-example | `spiec_easi` | 68 | Feature cap: spiec_easi ran on the 60 of 100 microbiome features with the highest variance; its running time grows faste… |
-| multi-site-multi-omics | `cross_omics_gbdt` | 90 | Feature cap: cross_omics_gbdt ran on the 244 of 5186 microbiome features with the highest variance among features presen… |
-| multi-site-multi-omics | `cross_site_network` | 7 | Feature cap: cross_site_network ran on the 244 of 5186 microbiome features with the highest variance among features pres… |
-| multi-site-multi-omics | `songbird` | 2 | Feature cap: songbird ran on the 300 of 5186 microbiome features with the highest variance among features present in at … |
-| multi-site-multi-omics | `sparse_cca` | 24 | Feature cap: sparse_cca ran on the 244 of 5186 microbiome features with the highest variance among features present in a… |
-| multi-site-multi-omics | `spiec_easi` | 76 | Feature cap: spiec_easi ran on the 60 of 5186 microbiome features with the highest variance among features present in at… |
+| multi-site-multi-omics | `cross_omics_gbdt` | 91 | Feature cap: cross_omics_gbdt ran on the 244 of 5186 microbiome features with the highest variance among features presen… |
+| multi-site-multi-omics | `songbird` | 106 | Feature cap: songbird ran on the 300 of 5186 microbiome features with the highest variance among features present in at … |
+| multi-site-multi-omics | `sparse_cca` | 451 | Feature cap: sparse_cca ran on the 244 of 5186 microbiome features with the highest variance among features present in a… |
+| multi-site-multi-omics | `spiec_easi` | 82 | Feature cap: spiec_easi ran on the 60 of 5186 microbiome features with the highest variance among features present in at… |
 | multi-site-multi-omics | `spls` | 4 | Feature cap: spls ran on the 244 of 5186 microbiome features with the highest variance among features present in at leas… |
 
 ## 分析页接口（界面实际发送的请求体）
@@ -253,4 +261,4 @@
 
 ## 界面层
 
-`frontend/e2e/modules.spec.ts` 51 / 51（含上传页两个示例管线与 KEGG 面板）、`playbooks.spec.ts` 2 / 2、`paper_saved_plan.spec.ts` 2 / 2、`upload.spec.ts` 6 / 6（开发栈，最终代码，2026-12-22）。
+`frontend/e2e/modules.spec.ts` 54 / 54（含上传页两个示例管线与 KEGG 面板）、`playbooks.spec.ts` 2 / 2、`paper_saved_plan.spec.ts` 2 / 2、`upload.spec.ts` 9 / 9（开发栈，最终代码，2026-12-25）。

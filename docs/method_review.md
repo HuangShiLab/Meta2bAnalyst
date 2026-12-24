@@ -32,7 +32,7 @@
 | 差异丰度：ANCOM-BC | ancom_bc | ✅ | R ANCOMBC 2.8.1 已适配 |
 | 差异丰度：DESeq2 / edgeR | r_analysis | ✅ | |
 | 差异丰度：MaAsLin 3 | maaslin3 | ✅ | Nickols 2026 Nat Methods 为权威引用；abundance/prevalence 拆分呈现待增强（🟡） |
-| 差异丰度：ALDEx2 / Songbird | aldex2, songbird | ✅ | |
+| 差异丰度：ALDEx2 / Songbird | aldex2, songbird | ✅ | 2026-12-25 更正：`aldex2` 是 ALDEx2-style 的 Python 检验（单次 CLR + t / Mann-Whitney / Kruskal，无 Dirichlet 抽样），结果标 `python::aldex2-style`——此前镜像里装有 R 包时被错标为 `R::ALDEx2`；相对丰度表的伪计数由 0.5 改为最小非零值的一半。同日：分组列有 ≥3 个水平时，接口原先忽略 `comparisons` 并静默改跑 Kruskal-Wallis（页面仍写 Welch t-test）——现在 `comparisons: [参照, 比较]` 生效，未指定时结果带 `statistics.test_note` 说明实际跑的检验；效应方向不再随元数据行序翻转；火山图中不显著的特征不再被标成 `up_*`。R 包 ALDEx2 只在配对差异检验的 `paired_aldex2` 里运行 |
 | 差异患病率（贝叶斯） | differential_prevalence | ✅ | 共轭 beta-binomial 后验（DiPPER 思路） |
 | 配对/纵向差检验 | paired_differential_test, icc_stability | ✅ | |
 | 群落分型（enterotype） | enterotype | 🟡 | PAM+Jaccard/Bray-Curtis；JSD 距离、CH 选 k、新样本指派协议未支持（Gao 2026），需求池 P1 |

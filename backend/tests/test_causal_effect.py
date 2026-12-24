@@ -134,3 +134,68 @@ async def test_agent_dispatch_without_microbiome_table():
         if ev.step_id == "s1":
             last = ev
     assert last is not None and last.event_type == "step_complete"
+
+
+class TestTreatmentLevels:
+    """A treatment column with a third level (IR / IS / Unknown on the iPOP
+    example), a misspelt reference, and a numeric 0 / 1 column."""
+
+    @staticmethod
+    def _three_levels():
+        meta, _ = _make_data()
+        rng = np.random.default_rng(3)
+        meta.loc[rng.choice(meta.index, 40, replace=False), "Group"] = "Unknown"
+        return meta
+
+    def test_a_third_level_refuses_and_names_the_way_out(self):
+        meta = self._three_levels()
+        with pytest.raises(ValueError, match=r"treatment_column needs exactly 2 levels, got \['Unknown', 'control', 'treated'\].*"
+                                             r"reference_level=\"control\", treated_level=\"treated\""):
+            run_causal_effect(meta, treatment_column="Group", outcome_column="outcome")
+
+    def test_two_named_levels_are_compared_and_the_rest_counted(self):
+        meta = self._three_levels()
+        out = run_causal_effect(meta, treatment_column="Group", outcome_column="outcome",
+                                reference_level="control", treated_level="treated")
+        assert (out["estimate"]["reference_level"], out["estimate"]["treated_level"]) == ("control", "treated")
+        assert out["weights"]["n_excluded_other_levels"] == 40
+        assert out["weights"]["n"] == 260
+        assert any("40 sample(s) whose 'Group' is neither control nor treated were left out" in a
+                   for a in out["assumptions"])
+        assert abs(out["estimate"]["ate"] - TAU) < 0.3, out["estimate"]
+
+    def test_a_misspelt_reference_refuses_instead_of_flipping(self):
+        meta, _ = _make_data()
+        with pytest.raises(ValueError, match=r"treatment level\(s\) \['controll'\] are not in the treatment column; its levels are \['control', 'treated'\]"):
+            run_causal_effect(meta, treatment_column="Group", outcome_column="outcome", reference_level="controll")
+
+    def test_a_numeric_zero_one_column_is_encoded(self):
+        meta, _ = _make_data()
+        meta["Group"] = (meta["Group"] == "treated").astype(int)
+        out = run_causal_effect(meta, treatment_column="Group", outcome_column="outcome")
+        assert (out["estimate"]["reference_level"], out["estimate"]["treated_level"]) == ("0", "1")
+        assert out["weights"]["n"] == len(meta) and abs(out["estimate"]["ate"] - TAU) < 0.3, out["estimate"]
+
+    def test_the_agent_module_takes_the_case_group_spelling(self):
+        from app.agent.executor import _get_module_function
+
+        meta = self._three_levels()
+        run = _get_module_function("causal_effect")
+        out = run(metadata_df=meta, treatment_column="Group", outcome_column="outcome",
+                  reference_level="control", case_group="treated")
+        assert out["estimate"]["treated_level"] == "treated" and out["weights"]["n_excluded_other_levels"] == 40
+
+    def test_a_case_group_of_another_column_is_not_borrowed_as_the_treated_level(self):
+        # an iPOP-style plan: treatment IR_IS (IR / IS / Unknown) beside case_group "Non-healthy",
+        # which is a level of the Group column -- not of the treatment column
+        from app.agent.executor import _get_module_function
+
+        meta = self._three_levels()
+        meta["IR_IS"] = ["IR"] * 100 + ["IS"] * 100 + ["Unknown"] * 100
+        run = _get_module_function("causal_effect")
+        with pytest.raises(ValueError, match=r"treatment_column needs exactly 2 levels, got \['IR', 'IS', 'Unknown'\]"):
+            run(metadata_df=meta, treatment_column="IR_IS", outcome_column="outcome", reference_level="IS",
+                case_group="Non-healthy")
+        out = run(metadata_df=meta, treatment_column="IR_IS", outcome_column="outcome", reference_level="IS",
+                  case_group="IR")
+        assert out["estimate"]["treated_level"] == "IR" and out["weights"]["n_excluded_other_levels"] == 100

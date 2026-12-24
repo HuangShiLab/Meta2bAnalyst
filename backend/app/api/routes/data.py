@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DBSession
@@ -99,6 +100,30 @@ def get_dataframe(session_id: str, db: DBSession) -> pd.DataFrame:
     return orient_like_pages(session_id, db, df, Path(file_path).name)
 
 
+def _value_scale(df: pd.DataFrame, column_sums: pd.Series) -> str:
+    """What the numbers of a feature table are.
+
+    "counts": whole numbers (sequencing reads, a presence/absence table).
+    "relative_abundance": proportions -- nothing above 1 and the samples' sums
+        lie between 0.1 and 1 (a sample with some reads unclassified sums to
+        less than 1; a table of intensities that happen to stay below 1 has
+        samples summing far above 1).
+    "other": anything else -- metabolome intensities, transformed values.
+    """
+    values = df.apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size == 0:
+        return "other"
+    if (values >= 0).all() and (values == np.floor(values)).all():
+        return "counts"
+    sums = column_sums.to_numpy(dtype=float)
+    sums = sums[np.isfinite(sums)]
+    if sums.size and values.max() <= 1.0 + 1e-9 and 0.1 <= float(np.median(sums)) <= 1.001 \
+            and float(np.quantile(sums, 0.9)) <= 1.001:
+        return "relative_abundance"
+    return "other"
+
+
 @router.get(
     "/sessions/{session_id}/inspect",
     response_model=DataInspectionResponse,
@@ -126,14 +151,18 @@ async def inspect_data(
     df = get_pages_dataframe(session_id, db)
     data_file = get_feature_data_file(session_id, db)
     
-    # Generate summary statistics
+    # Generate summary statistics. The per-sample sums are kept as they are:
+    # cutting them with int() reported 0 for both the smallest and the largest
+    # sample of every relative-abundance table.
+    column_sums = df.apply(pd.to_numeric, errors="coerce").sum(axis=0)
     summary: Dict[str, Any] = {
-        "total_reads": int(df.sum().sum()),
-        "mean_reads_per_sample": float(df.sum(axis=0).mean()),
-        "median_reads_per_sample": float(df.sum(axis=0).median()),
-        "std_reads_per_sample": float(df.sum(axis=0).std()),
-        "min_reads_per_sample": int(df.sum(axis=0).min()),
-        "max_reads_per_sample": int(df.sum(axis=0).max()),
+        "value_scale": _value_scale(df, column_sums),
+        "total_reads": float(column_sums.sum()),
+        "mean_reads_per_sample": float(column_sums.mean()),
+        "median_reads_per_sample": float(column_sums.median()),
+        "std_reads_per_sample": float(column_sums.std()),
+        "min_reads_per_sample": float(column_sums.min()),
+        "max_reads_per_sample": float(column_sums.max()),
         "sparsity": float((df == 0).sum().sum() / (df.shape[0] * df.shape[1])),
     }
     
@@ -365,14 +394,14 @@ async def get_metadata_columns(
     if not session:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
 
-    record = (
+    records = (
         db.query(DataFile)
         .filter(DataFile.session_id == session_id)
         .filter(DataFile.file_type == "metadata")
         .order_by(DataFile.id.desc())
-        .first()
+        .all()
     )
-    if not record:
+    if not records:
         raise HTTPException(
             status_code=404,
             detail="No metadata file has been uploaded for this session.",
@@ -382,7 +411,18 @@ async def get_metadata_columns(
         # Read directly like analysis routes do: the leading '#SampleID' header
         # must not be treated as a comment line (parse_data_file would skip it
         # and misalign every column).
-        meta_df = read_indexed_table(record.file_path)
+        frames = [read_indexed_table(r.file_path) for r in records]
+        if len(frames) > 1:
+            # A multi-site session carries one metadata file per body site. The
+            # newest file alone showed the site column with a single level (the
+            # saliva + urine demo: Position = S), the selectors dropped it, and
+            # the Multi-site page fell back to Gender as the "site". Every file
+            # is read; where sample IDs repeat the newest file wins, as
+            # get_metadata_df does.
+            meta_df = pd.concat(frames)
+            meta_df = meta_df[~meta_df.index.duplicated(keep="first")]
+        else:
+            meta_df = frames[0]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to parse metadata: {e}")
 

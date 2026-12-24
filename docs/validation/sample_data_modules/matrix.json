@@ -112,8 +112,12 @@
   "validator_error": null,
   "result": {
    "result_keys": [
+    "approximation_note",
+    "engine",
+    "is_approximation",
     "plot_data",
     "plot_spec",
+    "reporting_guidance",
     "results_table",
     "statistics"
    ],
@@ -126,18 +130,27 @@
     "max_effect": 2.93077,
     "min_pvalue": 0.58572,
     "test_method": "welch",
+    "reference_group": "Control",
+    "test_group": "Treatment",
+    "test_note": null,
     "groups": [
-     "Control",
-     "Treatment"
+     "Treatment",
+     "Control"
     ],
     "n_per_group": {
-     "Control": 15,
-     "Treatment": 15
+     "Treatment": 15,
+     "Control": 15
     },
     "effect_threshold": 1.0,
     "alpha": 0.05,
-    "p_adjust_method": "fdr_bh"
+    "p_adjust_method": "fdr_bh",
+    "pseudocount": 0.5,
+    "engine": "python::aldex2-style",
+    "is_approximation": true,
+    "approximation_note": "ALDEx2-style: one CLR transform of the table, then Welch's t-test, Mann-Whitney U or Kruskal-Wallis per feature. The ALD",
+    "reporting_guidance": "Do not describe these results as ALDEx2 output. Report them as an ALDEx2-style CLR test, or run ALDEx2 itself on a count"
    },
+   "engine": "python::aldex2-style",
    "n_plots": 2
   },
   "data": {
@@ -166,7 +179,7 @@
   "module": "ancom_bc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 4.0,
+  "elapsed_s": 4.6,
   "error": "",
   "params": {
    "group_column": "group",
@@ -227,7 +240,7 @@
   "module": "anosim",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "group",
@@ -282,7 +295,7 @@
   "module": "batch_correction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.3,
+  "elapsed_s": 1.5,
   "error": "",
   "params": {
    "group_column": "group",
@@ -610,9 +623,9 @@
   "dataset": "2brad-m-example",
   "module": "cross_site_network",
   "in_scope": true,
-  "status": "complete",
-  "elapsed_s": 1.2,
-  "error": "",
+  "status": "error",
+  "elapsed_s": 0.1,
+  "error": "cross_site_network compares body sites, and nothing in this session's metadata names the body site (looked for a column called Site, body_site, location, cohort, region, or ending in 'site'): one layer was found. Pass site_column with the column that names the sites. A session uploaded as one table per site reaches the agent as its most recent table only -- the Multi-site page merges per-site tables, or upload one table holding every site's samples. Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -624,20 +637,7 @@
    ]
   },
   "validator_error": null,
-  "result": {
-   "result_keys": [
-    "edges_per_site",
-    "method",
-    "n_edges",
-    "n_nodes",
-    "params",
-    "reference",
-    "shared_targets",
-    "site_hubs",
-    "top_betweenness"
-   ],
-   "n_plots": 0
-  },
+  "result": null,
   "data": {
    "microbiome": [
     100,
@@ -663,9 +663,9 @@
   "dataset": "2brad-m-example",
   "module": "cross_site_permanova",
   "in_scope": true,
-  "status": "complete",
-  "elapsed_s": 0.6,
-  "error": "",
+  "status": "error",
+  "elapsed_s": 0.1,
+  "error": "cross_site_permanova compares body sites, and nothing in this session's metadata names the body site (looked for a column called Site, body_site, location, cohort, region, or ending in 'site'): one layer was found. Pass site_column with the column that names the sites. A session uploaded as one table per site reaches the agent as its most recent table only -- the Multi-site page merges per-site tables, or upload one table holding every site's samples. Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -678,15 +678,7 @@
    "n_permutations": 99
   },
   "validator_error": null,
-  "result": {
-   "result_keys": [
-    "method",
-    "p_threshold",
-    "reference",
-    "sites"
-   ],
-   "n_plots": 0
-  },
+  "result": null,
   "data": {
    "microbiome": [
     100,
@@ -713,7 +705,7 @@
   "module": "data_validator",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "group",
@@ -772,7 +764,7 @@
   "module": "diablo",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.0,
+  "elapsed_s": 2.3,
   "error": "",
   "params": {
    "group_column": "group",
@@ -933,7 +925,7 @@
   "module": "differential_prevalence",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "group",
@@ -994,7 +986,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.1,
-  "error": "dmi needs a metadata column naming the individual each sample comes from, so that within- and between-subject distances can be compared (pass subject_column); no subject_column is not in the metadata. Metadata columns: group, age, sex, bmi.",
+  "error": "dmi needs a metadata column naming the individual each sample comes from, so that within- and between-subject distances can be compared (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -1115,7 +1107,7 @@
   "module": "enterotype",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "group",
@@ -1247,7 +1239,7 @@
   "module": "functional_prediction",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "functional_prediction is not available as a prediction: its KO reference is a small hand-written table for a few gut genera, not the PICRUSt2 reference data, so the KOs, pathways and their group differences would be invented. Run PICRUSt2 outside the platform and upload its KO table (file type humann3) for pathway_kegg, or pass demo_mode=true to see the pipeline on the toy reference.",
   "params": {
    "group_column": "group",
@@ -1487,8 +1479,8 @@
   "module": "icc_stability",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
-  "error": "icc_stability needs a metadata column naming the individual each sample comes from, so that repeated samples can be compared within a subject (pass subject_column); no subject_column is not in the metadata. Metadata columns: group, age, sex, bmi.",
+  "elapsed_s": 0.2,
+  "error": "icc_stability needs a metadata column naming the individual each sample comes from, so that repeated samples can be compared within a subject (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -1527,7 +1519,7 @@
   "module": "icluster",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 1.0,
   "error": "",
   "params": {
    "group_column": "group",
@@ -1800,7 +1792,7 @@
   "module": "layer_association",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.4,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "group",
@@ -2012,7 +2004,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.2,
-  "error": "mefisto needs a metadata column with the timepoint of each sample, so that a temporal factor can be fitted (pass time_column); no time_column is not in the metadata. Metadata columns: group, age, sex, bmi.",
+  "error": "mefisto needs a metadata column with the timepoint of each sample, so that a temporal factor can be fitted (pass time_column); no time_column was given (pass it as 'time_column'). Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -2051,7 +2043,7 @@
   "module": "melonnpan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 4.5,
+  "elapsed_s": 4.8,
   "error": "",
   "params": {
    "group_column": "group",
@@ -2107,7 +2099,7 @@
     "n_microbes_before_cap": 100,
     "n_microbes_dropped_by_cap": 0,
     "inner_cv": 5,
-    "runtime_seconds": 4.3
+    "runtime_seconds": 4.6
    },
    "provenance": {
     "engine": "ElasticNetCV (scikit-learn), MelonnPan-style",
@@ -2144,7 +2136,7 @@
   "module": "metabolic_contribution",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "",
   "params": {
    "group_column": "group",
@@ -2745,7 +2737,7 @@
   "module": "mmvec",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3060,7 +3052,7 @@
   "module": "o2pls",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3119,7 +3111,7 @@
   "module": "omics_qc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3294,7 +3286,7 @@
   "module": "outlier_detection",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3341,8 +3333,8 @@
   "module": "paired_differential_test",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
-  "error": "paired_differential_test needs a metadata column naming the individual each sample comes from, so that samples can be paired across the two conditions (pass subject_column); no subject_column is not in the metadata. Metadata columns: group, age, sex, bmi.",
+  "elapsed_s": 0.2,
+  "error": "paired_differential_test needs a metadata column naming the individual each sample comes from, so that samples can be paired across the two conditions (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -3465,7 +3457,7 @@
   "module": "pathway_kegg",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 4.8,
+  "elapsed_s": 4.9,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3667,7 +3659,7 @@
   "module": "power_analysis",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3731,7 +3723,7 @@
   "module": "procrustes",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3787,7 +3779,7 @@
   "module": "random_forest",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.0,
+  "elapsed_s": 2.1,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3843,7 +3835,7 @@
   "module": "rarefaction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "group",
@@ -3969,7 +3961,7 @@
   "module": "report_generator",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.3,
+  "elapsed_s": 2.6,
   "error": "",
   "params": {
    "group_column": "group",
@@ -4350,7 +4342,7 @@
   "module": "source_tracking",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "source_tracking returned an error: source tracking needs to know which samples are sources and which are sinks: the metadata has no column 'source_type'. Give a metadata column named by source_column (default 'source_type') whose values are 'source' and 'sink', or pass sink_samples and source_samples lists. Metadata columns available: group, age, sex, bmi",
   "params": {
    "group_column": "group",
@@ -4455,7 +4447,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.1,
-  "error": "spatial_gradient needs a metadata column naming the body site each sample comes from, so that community differences can be related to the distances between sites (pass site_column); no site_column is not in the metadata. Metadata columns: group, age, sex, bmi.",
+  "error": "spatial_gradient needs a metadata column naming the body site each sample comes from, so that community differences can be related to the distances between sites (pass site_column); no site_column was given (pass it as 'site_column'). Metadata columns: group, age, sex, bmi.",
   "params": {
    "group_column": "group",
    "reference_group": "Control",
@@ -4494,7 +4486,7 @@
   "module": "spiec_easi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 68.4,
+  "elapsed_s": 68.5,
   "error": "",
   "params": {
    "group_column": "group",
@@ -5390,7 +5382,7 @@
   "module": "batch_correction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.3,
+  "elapsed_s": 1.2,
   "error": "",
   "params": {
    "group_column": "Bleeding",
@@ -5604,7 +5596,7 @@
   "in_scope": false,
   "status": "error",
   "elapsed_s": 0.1,
-  "error": "cross_site_concordance needs a microbiome table; this session has only a functional (pathway) table",
+  "error": "cross_site_concordance compares groups of participants, and 'Bleeding' takes different values within 2 of 10 participants (e.g. Subject P04: No, Yes): collapsed to one row per participant, each of them would be filed under whichever visit comes first. Name a column that is fixed for a participant, or restrict the session to one visit per participant.",
   "params": {
    "group_column": "Bleeding",
    "reference_group": "No",
@@ -5765,7 +5757,7 @@
   "module": "diablo",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "diablo needs both omics layers; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -6127,7 +6119,7 @@
   "module": "halla",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "halla needs both omics layers; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -7083,7 +7075,7 @@
   "module": "mmvec",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "mmvec needs both omics layers; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -7788,7 +7780,7 @@
   "module": "procrustes",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "procrustes needs both omics layers; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -7824,7 +7816,7 @@
   "module": "random_forest",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "random_forest needs a microbiome table; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -8111,7 +8103,7 @@
   "module": "snf",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "snf needs both omics layers; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -8148,7 +8140,7 @@
   "module": "songbird",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "songbird needs a microbiome table; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -8256,7 +8248,7 @@
   "module": "spatial_gradient",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "spatial_gradient needs a microbiome table; this session has only a functional (pathway) table",
   "params": {
    "group_column": "Bleeding",
@@ -8750,7 +8742,7 @@
   "module": "wgcna",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.3,
+  "elapsed_s": 2.4,
   "error": "",
   "params": {
    "group_column": "Bleeding",
@@ -9057,7 +9049,7 @@
   "module": "batch_correction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.7,
+  "elapsed_s": 2.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -9136,7 +9128,7 @@
   "module": "bidirectional_mediation",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "bidirectional_mediation needs both omics layers; this session has only a metabolome table",
   "params": {
    "group_column": "Group",
@@ -9357,7 +9349,7 @@
   "in_scope": false,
   "status": "error",
   "elapsed_s": 0.1,
-  "error": "cross_site_concordance needs a microbiome table; this session has only a metabolome table",
+  "error": "cross_site_concordance compares layers (body sites, or the microbiome and the metabolome) and this session has 1 (metabolome). Name the body-site column (site_column), or add a second omics table.",
   "params": {
    "group_column": "Group",
    "reference_group": "Low_bleeder",
@@ -9627,7 +9619,7 @@
   "module": "differential_prevalence",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.3,
+  "elapsed_s": 2.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -9871,7 +9863,7 @@
   "module": "envfit",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -10119,7 +10111,7 @@
   "module": "heatmap",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "heatmap needs a microbiome table; this session has only a metabolome table",
   "params": {
    "group_column": "Group",
@@ -10273,7 +10265,7 @@
   "module": "imputation",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -10748,7 +10740,7 @@
   "module": "metabolite_class_enrichment",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -10839,7 +10831,7 @@
   "module": "metabolome_alpha",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -10934,7 +10926,7 @@
   "module": "metabolome_marker",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -11630,7 +11622,7 @@
   "module": "omics_qc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -11732,7 +11724,7 @@
   "module": "opls_da",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.9,
+  "elapsed_s": 3.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -11832,7 +11824,7 @@
   "module": "outlier_detection",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -12016,7 +12008,7 @@
   "module": "pathway_kegg",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.7,
+  "elapsed_s": 0.8,
   "error": "pathway_kegg needs a KO-indexed functional table, but only 0 of 1125 features look like KOs (K#####); e.g. Pantothenic.Acid_TSQ, Xanthine_neg, X2.keto.valeric.acid_neg, X3.methyl.2.oxobutyrate_neg, Acetylphosphate._neg. A taxon abundance table cannot be mapped to KEGG pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene families, uploaded as a functional gene table), or pass demo_mode=true for the demo map only.",
   "params": {
    "group_column": "Group",
@@ -12067,7 +12059,7 @@
   "module": "permanova",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.7,
+  "elapsed_s": 0.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -12139,7 +12131,7 @@
   "module": "permanova_strata",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.4,
+  "elapsed_s": 3.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -12166,7 +12158,7 @@
    "statistics": {
     "pseudo_f": 3.46059,
     "r_squared": 0.01288,
-    "pvalue": 0.003,
+    "pvalue": 0.006,
     "df_between": 1,
     "df_within": 256,
     "n_permutations": 999,
@@ -12521,7 +12513,7 @@
   "module": "report_generator",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.1,
+  "elapsed_s": 1.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -12636,7 +12628,7 @@
   "module": "sample_linkage",
   "in_scope": false,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -13205,7 +13197,7 @@
   "module": "tsne",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 1.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -13264,7 +13256,7 @@
   "module": "umap",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -13516,7 +13508,7 @@
   "module": "volcano",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -13609,7 +13601,7 @@
   "module": "wgcna",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 4.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -14089,7 +14081,7 @@
   "module": "aldex2",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -14108,9 +14100,13 @@
   "validator_error": null,
   "result": {
    "result_keys": [
+    "approximation_note",
+    "engine",
+    "is_approximation",
     "plot_data",
     "plot_spec",
     "repeated_measures",
+    "reporting_guidance",
     "results_table",
     "statistics",
     "warnings"
@@ -14124,6 +14120,9 @@
     "max_effect": 0.9692,
     "min_pvalue": 0.0,
     "test_method": "welch",
+    "reference_group": "Low_bleeder",
+    "test_group": "High_bleeder",
+    "test_note": null,
     "groups": [
      "High_bleeder",
      "Low_bleeder"
@@ -14134,8 +14133,14 @@
     },
     "effect_threshold": 1.0,
     "alpha": 0.05,
-    "p_adjust_method": "fdr_bh"
+    "p_adjust_method": "fdr_bh",
+    "pseudocount": 0.5,
+    "engine": "python::aldex2-style",
+    "is_approximation": true,
+    "approximation_note": "ALDEx2-style: one CLR transform of the table, then Welch's t-test, Mann-Whitney U or Kruskal-Wallis per feature. The ALD",
+    "reporting_guidance": "Do not describe these results as ALDEx2 output. Report them as an ALDEx2-style CLR test, or run ALDEx2 itself on a count"
    },
+   "engine": "python::aldex2-style",
    "warnings": [
     "Repeated measures: the 261 samples come from 38 subjects (5-7 samples per subject). this module treats samples as indepe"
    ],
@@ -14193,7 +14198,7 @@
   "module": "ancom_bc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 3.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -14290,7 +14295,7 @@
   "module": "anosim",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.8,
+  "elapsed_s": 0.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -14520,7 +14525,7 @@
   "module": "causal_effect",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 4.4,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -14645,7 +14650,7 @@
   "module": "cross_omics_gbdt",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "cross_omics_gbdt needs a target omics (metabolome) table",
   "params": {
    "group_column": "Group",
@@ -14973,7 +14978,7 @@
   "module": "diablo",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "diablo needs both omics layers; this session has only a microbiome table",
   "params": {
    "group_column": "Group",
@@ -15124,7 +15129,7 @@
   "module": "dmi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 24.5,
+  "elapsed_s": 24.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -15284,7 +15289,8 @@
     "md_index_reference_median": 0.10416,
     "mannwhitney_pvalue": 0.0,
     "screen_threshold": 0.05,
-    "note": "Feature sets are derived from this dataset; the index is cohort-relative and not comparable across studies without re-de"
+    "note": "Feature sets are derived from this dataset; the index is cohort-relative and not comparable across studies without re-de",
+    "warning": "This table merges body sites: its sample IDs carry a site suffix (_0, _1, _14, _21b, _28, _3), so every row of the other"
    },
    "warnings": [
     "Repeated measures: the 261 samples come from 38 subjects (5-7 samples per subject). this module treats samples as indepe"
@@ -15343,7 +15349,7 @@
   "module": "enterotype",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.4,
+  "elapsed_s": 1.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -15453,7 +15459,7 @@
   "module": "envfit",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.4,
+  "elapsed_s": 1.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -15721,7 +15727,7 @@
   "module": "heatmap",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -15806,7 +15812,7 @@
   "module": "icc_stability",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.9,
+  "elapsed_s": 0.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -16172,7 +16178,7 @@
   "module": "maaslin3",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -16838,7 +16844,7 @@
   "module": "microbiome_marker",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -16935,7 +16941,7 @@
   "module": "microbiome_nmds",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 13.6,
+  "elapsed_s": 14.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -17022,7 +17028,7 @@
   "module": "microbiome_pcoa",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.4,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -17465,7 +17471,7 @@
   "module": "omics_qc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -17853,7 +17859,7 @@
   "module": "pathway_kegg",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.4,
+  "elapsed_s": 0.8,
   "error": "pathway_kegg needs a KO-indexed functional table, but only 0 of 45 features look like KOs (K#####); e.g. Vei_Selenomonas., Lep_Leptotrichia., Pre_Prevotella., Act_Actinomyces., Act_Actinomycetaceae_Group.. A taxon abundance table cannot be mapped to KEGG pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene families, uploaded as a functional gene table), or pass demo_mode=true for the demo map only.",
   "params": {
    "group_column": "Group",
@@ -17909,7 +17915,7 @@
   "module": "permanova",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.9,
+  "elapsed_s": 0.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -17986,7 +17992,7 @@
   "module": "permanova_strata",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.5,
+  "elapsed_s": 3.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -18014,7 +18020,7 @@
    "statistics": {
     "pseudo_f": 3.72004,
     "r_squared": 0.0139,
-    "pvalue": 0.006,
+    "pvalue": 0.009,
     "df_between": 1,
     "df_within": 256,
     "n_permutations": 999,
@@ -18229,7 +18235,7 @@
   "module": "random_forest",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.1,
+  "elapsed_s": 2.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -18320,7 +18326,7 @@
   "module": "rarefaction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.7,
+  "elapsed_s": 0.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -18422,7 +18428,7 @@
   "module": "rda",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "rda needs both omics layers; this session has only a microbiome table",
   "params": {
    "group_column": "Group",
@@ -18478,7 +18484,7 @@
   "module": "report_generator",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.8,
+  "elapsed_s": 4.0,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -18774,7 +18780,7 @@
   "module": "songbird",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19016,7 +19022,7 @@
   "module": "spatial_gradient",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19104,7 +19110,7 @@
   "module": "spiec_easi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 285.2,
+  "elapsed_s": 330.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19173,7 +19179,7 @@
   "module": "spls",
   "in_scope": false,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.3,
   "error": "spls needs both omics layers; this session has only a microbiome table",
   "params": {
    "group_column": "Group",
@@ -19377,7 +19383,7 @@
   "module": "tsne",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 6.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19652,7 +19658,7 @@
   "module": "validation_plan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 1.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19747,7 +19753,7 @@
   "module": "volcano",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -19845,7 +19851,7 @@
   "module": "wgcna",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.6,
+  "elapsed_s": 3.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20019,7 +20025,7 @@
   "module": "adjusted_association",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20164,7 +20170,7 @@
   "module": "aldex2",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20183,9 +20189,13 @@
   "validator_error": null,
   "result": {
    "result_keys": [
+    "approximation_note",
+    "engine",
+    "is_approximation",
     "plot_data",
     "plot_spec",
     "repeated_measures",
+    "reporting_guidance",
     "results_table",
     "statistics",
     "warnings"
@@ -20199,6 +20209,9 @@
     "max_effect": 0.9692,
     "min_pvalue": 0.0,
     "test_method": "welch",
+    "reference_group": "Low_bleeder",
+    "test_group": "High_bleeder",
+    "test_note": null,
     "groups": [
      "High_bleeder",
      "Low_bleeder"
@@ -20209,8 +20222,14 @@
     },
     "effect_threshold": 1.0,
     "alpha": 0.05,
-    "p_adjust_method": "fdr_bh"
+    "p_adjust_method": "fdr_bh",
+    "pseudocount": 0.5,
+    "engine": "python::aldex2-style",
+    "is_approximation": true,
+    "approximation_note": "ALDEx2-style: one CLR transform of the table, then Welch's t-test, Mann-Whitney U or Kruskal-Wallis per feature. The ALD",
+    "reporting_guidance": "Do not describe these results as ALDEx2 output. Report them as an ALDEx2-style CLR test, or run ALDEx2 itself on a count"
    },
+   "engine": "python::aldex2-style",
    "warnings": [
     "Repeated measures: the 261 samples come from 38 subjects (5-7 samples per subject). this module treats samples as indepe"
    ],
@@ -20271,7 +20290,7 @@
   "module": "ancom_bc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 3.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20464,7 +20483,7 @@
   "module": "batch_correction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.4,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20550,7 +20569,7 @@
   "module": "bidirectional_mediation",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 9.6,
+  "elapsed_s": 9.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20838,7 +20857,7 @@
   "module": "cross_omics_gbdt",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 171.3,
+  "elapsed_s": 172.0,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20908,7 +20927,7 @@
   "module": "cross_site_concordance",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -20997,7 +21016,7 @@
   "module": "cross_site_network",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 14.4,
+  "elapsed_s": 14.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -21234,7 +21253,7 @@
   "module": "diablo",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.6,
+  "elapsed_s": 2.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -21545,7 +21564,7 @@
   "module": "dmi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 21.4,
+  "elapsed_s": 22.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -21708,7 +21727,8 @@
     "md_index_reference_median": 0.10416,
     "mannwhitney_pvalue": 0.0,
     "screen_threshold": 0.05,
-    "note": "Feature sets are derived from this dataset; the index is cohort-relative and not comparable across studies without re-de"
+    "note": "Feature sets are derived from this dataset; the index is cohort-relative and not comparable across studies without re-de",
+    "warning": "This table merges body sites: its sample IDs carry a site suffix (_0, _1, _14, _21b, _28, _3), so every row of the other"
    },
    "warnings": [
     "Repeated measures: the 261 samples come from 38 subjects (5-7 samples per subject). this module treats samples as indepe"
@@ -21770,7 +21790,7 @@
   "module": "enterotype",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22365,7 +22385,7 @@
   "module": "icc_stability",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.7,
+  "elapsed_s": 0.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22443,7 +22463,7 @@
   "module": "icluster",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.9,
+  "elapsed_s": 1.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22589,7 +22609,7 @@
   "module": "imputation",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22655,7 +22675,7 @@
   "module": "integration_strategy",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.7,
+  "elapsed_s": 1.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22766,7 +22786,7 @@
   "module": "knowledge_linked_association",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "no prior-knowledge links were supplied. This platform ships no biochemical database, so nothing can be matched without them: pass `links` as a list of microbe-metabolite pairs -- links must be a list of prior-knowledge microbe-metabolite pairs, each item either a two-element [microbe, metabolite] list/tuple or a dict with a microbe key (microbe/taxon/taxa/bug) and a metabolite key (metabolite/compound/feature), e.g. [['Bacteroides uniformis', 'cholic acid'], {'microbe': 'Escherichia coli', 'metabolite': 'indole'}] -- an Anansi/AMON export or copied from literature",
   "params": {
    "group_column": "Group",
@@ -22825,7 +22845,7 @@
   "module": "layer_association",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.7,
+  "elapsed_s": 1.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -22946,7 +22966,7 @@
   "module": "maaslin3",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.4,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -23019,7 +23039,7 @@
   "module": "mantel_test",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -23217,7 +23237,7 @@
   "module": "melonnpan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 9.4,
+  "elapsed_s": 9.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -23279,7 +23299,7 @@
     "n_microbes_before_cap": 45,
     "n_microbes_dropped_by_cap": 0,
     "inner_cv": 5,
-    "runtime_seconds": 9.0
+    "runtime_seconds": 9.5
    },
    "provenance": {
     "engine": "ElasticNetCV (scikit-learn), MelonnPan-style",
@@ -23471,7 +23491,7 @@
   "module": "metabolite_class_enrichment",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24058,7 +24078,7 @@
   "module": "microbiome_nmds",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 12.5,
+  "elapsed_s": 13.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24148,7 +24168,7 @@
   "module": "microbiome_pcoa",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24381,7 +24401,7 @@
   "module": "mmvec",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.1,
+  "elapsed_s": 2.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24523,7 +24543,7 @@
   "module": "mofa",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.3,
+  "elapsed_s": 1.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24838,7 +24858,7 @@
   "module": "o2pls",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 4.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -24949,7 +24969,7 @@
   "module": "omics_qc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25074,7 +25094,7 @@
   "module": "opls_da",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.9,
+  "elapsed_s": 3.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25182,7 +25202,7 @@
   "module": "outlier_detection",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25491,7 +25511,7 @@
   "module": "pathway_kegg",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 1.1,
+  "elapsed_s": 1.2,
   "error": "pathway_kegg needs a KO-indexed functional table, but only 0 of 45 features look like KOs (K#####); e.g. Vei_Selenomonas., Lep_Leptotrichia., Pre_Prevotella., Act_Actinomyces., Act_Actinomycetaceae_Group.. A taxon abundance table cannot be mapped to KEGG pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene families, uploaded as a functional gene table), or pass demo_mode=true for the demo map only.",
   "params": {
    "group_column": "Group",
@@ -25630,7 +25650,7 @@
   "module": "permanova_strata",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.5,
+  "elapsed_s": 3.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25740,7 +25760,7 @@
   "module": "power_analysis",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25823,7 +25843,7 @@
   "module": "procrustes",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -25931,7 +25951,7 @@
   "module": "random_forest",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.0,
+  "elapsed_s": 2.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -26130,7 +26150,7 @@
   "module": "rda",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 3.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -26241,7 +26261,7 @@
   "module": "report_generator",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.4,
+  "elapsed_s": 3.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -26384,7 +26404,7 @@
   "module": "sample_linkage",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -26500,7 +26520,7 @@
   "module": "snf",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.8,
+  "elapsed_s": 1.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -26834,7 +26854,7 @@
   "module": "sparse_cca",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 14.3,
+  "elapsed_s": 48.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27035,7 +27055,7 @@
   "module": "spiec_easi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 299.3,
+  "elapsed_s": 311.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27107,7 +27127,7 @@
   "module": "spls",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 13.5,
+  "elapsed_s": 14.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27428,7 +27448,7 @@
   "module": "tsne",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.6,
+  "elapsed_s": 1.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27495,7 +27515,7 @@
   "module": "umap",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27715,7 +27735,7 @@
   "module": "validation_plan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27813,7 +27833,7 @@
   "module": "volcano",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -27914,7 +27934,7 @@
   "module": "wgcna",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.9,
+  "elapsed_s": 3.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28099,7 +28119,7 @@
   "module": "adjusted_association",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.2,
+  "elapsed_s": 3.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28192,7 +28212,7 @@
   "module": "aldex2",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 6.1,
+  "elapsed_s": 2.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28207,38 +28227,45 @@
   "validator_error": null,
   "result": {
    "result_keys": [
+    "approximation_note",
+    "engine",
+    "is_approximation",
     "plot_data",
     "plot_spec",
+    "reporting_guidance",
     "results_table",
     "statistics"
    ],
    "statistics": {
     "n_features": 5186,
-    "n_significant": 0,
-    "n_up": 0,
-    "n_down": 0,
-    "median_effect": 1e-05,
-    "max_effect": 0.05729,
-    "min_pvalue": 1e-05,
-    "test_method": "kruskal",
+    "n_significant": 15,
+    "n_up": 9,
+    "n_down": 6,
+    "median_effect": 0.02236,
+    "max_effect": 5.93079,
+    "min_pvalue": 0.00059,
+    "test_method": "welch",
+    "reference_group": "S_PD",
+    "test_group": "S_N",
+    "test_note": null,
     "groups": [
-     "S_PC",
-     "S_PCD",
      "S_N",
-     "S_P",
      "S_PD"
     ],
     "n_per_group": {
-     "S_PC": 25,
-     "S_PCD": 24,
      "S_N": 34,
-     "S_P": 12,
      "S_PD": 6
     },
     "effect_threshold": 1.0,
     "alpha": 0.05,
-    "p_adjust_method": "fdr_bh"
+    "p_adjust_method": "fdr_bh",
+    "pseudocount": 0.0,
+    "engine": "python::aldex2-style",
+    "is_approximation": true,
+    "approximation_note": "ALDEx2-style: one CLR transform of the table, then Welch's t-test, Mann-Whitney U or Kruskal-Wallis per feature. The ALD",
+    "reporting_guidance": "Do not describe these results as ALDEx2 output. Report them as an ALDEx2-style CLR test, or run ALDEx2 itself on a count"
    },
+   "engine": "python::aldex2-style",
    "n_plots": 2
   },
   "data": {
@@ -28267,7 +28294,7 @@
   "module": "ancom_bc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 57.8,
+  "elapsed_s": 64.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28327,7 +28354,7 @@
   "module": "anosim",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28382,7 +28409,7 @@
   "module": "batch_correction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.2,
+  "elapsed_s": 2.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28431,7 +28458,7 @@
   "module": "bidirectional_mediation",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 298.9,
+  "elapsed_s": 317.8,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28548,7 +28575,7 @@
   "module": "cross_correlation",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 4.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28607,7 +28634,7 @@
   "module": "cross_omics_gbdt",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 90.2,
+  "elapsed_s": 90.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28663,7 +28690,7 @@
   "module": "cross_site_concordance",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.1,
+  "elapsed_s": 3.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -28713,9 +28740,9 @@
   "dataset": "multi-site-multi-omics",
   "module": "cross_site_network",
   "in_scope": true,
-  "status": "complete",
-  "elapsed_s": 6.8,
-  "error": "",
+  "status": "error",
+  "elapsed_s": 0.2,
+  "error": "cross_site_network compares body sites, but the site column 'Position' holds a single level for these samples (S); it needs >= 2. A session uploaded as one table per site reaches the agent as its most recent table and metadata only -- the Multi-site page merges per-site tables, or upload one table holding every site's samples. Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -28727,25 +28754,7 @@
    ]
   },
   "validator_error": null,
-  "result": {
-   "result_keys": [
-    "edges_per_site",
-    "feature_selection",
-    "method",
-    "n_edges",
-    "n_nodes",
-    "params",
-    "reference",
-    "shared_targets",
-    "site_hubs",
-    "top_betweenness",
-    "warnings"
-   ],
-   "warnings": [
-    "Feature cap: cross_site_network ran on the 244 of 5186 microbiome features with the highest variance among features pres"
-   ],
-   "n_plots": 0
-  },
+  "result": null,
   "data": {
    "microbiome": [
     5186,
@@ -28771,9 +28780,9 @@
   "dataset": "multi-site-multi-omics",
   "module": "cross_site_permanova",
   "in_scope": true,
-  "status": "complete",
-  "elapsed_s": 1.7,
-  "error": "",
+  "status": "error",
+  "elapsed_s": 0.2,
+  "error": "cross_site_permanova compares body sites, but the site column 'Position' holds a single level for these samples (S); it needs >= 2. A session uploaded as one table per site reaches the agent as its most recent table and metadata only -- the Multi-site page merges per-site tables, or upload one table holding every site's samples. Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -28786,15 +28795,7 @@
    "n_permutations": 99
   },
   "validator_error": null,
-  "result": {
-   "result_keys": [
-    "method",
-    "p_threshold",
-    "reference",
-    "sites"
-   ],
-   "n_plots": 0
-  },
+  "result": null,
   "data": {
    "microbiome": [
     5186,
@@ -28882,7 +28883,7 @@
   "module": "diablo",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 10.9,
+  "elapsed_s": 11.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -29079,7 +29080,7 @@
   "module": "differential_prevalence",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.8,
+  "elapsed_s": 4.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -29139,8 +29140,8 @@
   "module": "dmi",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
-  "error": "dmi needs a metadata column naming the individual each sample comes from, so that within- and between-subject distances can be compared (pass subject_column); no subject_column is not in the metadata. Metadata columns: Group, Gender, Age, Position.",
+  "elapsed_s": 0.2,
+  "error": "dmi needs a metadata column naming the individual each sample comes from, so that within- and between-subject distances can be compared (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -29456,7 +29457,7 @@
   "module": "halla",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 4.0,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -29597,7 +29598,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.2,
-  "error": "icc_stability needs a metadata column naming the individual each sample comes from, so that repeated samples can be compared within a subject (pass subject_column); no subject_column is not in the metadata. Metadata columns: Group, Gender, Age, Position.",
+  "error": "icc_stability needs a metadata column naming the individual each sample comes from, so that repeated samples can be compared within a subject (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -29636,7 +29637,7 @@
   "module": "icluster",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.7,
+  "elapsed_s": 4.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -29777,7 +29778,7 @@
   "module": "integration_strategy",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.2,
+  "elapsed_s": 3.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -29909,7 +29910,7 @@
   "module": "layer_association",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.5,
+  "elapsed_s": 3.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30011,7 +30012,7 @@
   "module": "maaslin3",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 10.6,
+  "elapsed_s": 11.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30121,7 +30122,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.2,
-  "error": "mefisto needs a metadata column with the timepoint of each sample, so that a temporal factor can be fitted (pass time_column); no time_column is not in the metadata. Metadata columns: Group, Gender, Age, Position.",
+  "error": "mefisto needs a metadata column with the timepoint of each sample, so that a temporal factor can be fitted (pass time_column); no time_column was given (pass it as 'time_column'). Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -30160,7 +30161,7 @@
   "module": "melonnpan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 61.1,
+  "elapsed_s": 60.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30216,7 +30217,7 @@
     "n_microbes_before_cap": 5186,
     "n_microbes_dropped_by_cap": 4686,
     "inner_cv": 5,
-    "runtime_seconds": 59.1
+    "runtime_seconds": 58.3
    },
    "provenance": {
     "engine": "ElasticNetCV (scikit-learn), MelonnPan-style",
@@ -30310,7 +30311,7 @@
   "module": "metabolite_class_enrichment",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 8.4,
+  "elapsed_s": 7.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30426,7 +30427,7 @@
   "module": "metabolome_marker",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 8.3,
+  "elapsed_s": 7.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30612,7 +30613,7 @@
   "module": "microbiome_marker",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 7.8,
+  "elapsed_s": 8.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30689,7 +30690,7 @@
   "module": "microbiome_nmds",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.2,
+  "elapsed_s": 2.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30791,7 +30792,7 @@
   "module": "mimenet",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.1,
+  "elapsed_s": 5.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30847,7 +30848,7 @@
     "n_microbes_before_cap": 5186,
     "n_microbes_dropped_by_cap": 4686,
     "early_stopping_folds": "5/5",
-    "runtime_seconds": 0.2
+    "runtime_seconds": 3.1
    },
    "provenance": {
     "engine": "MLPRegressor (scikit-learn), MiMeNet-style",
@@ -30884,7 +30885,7 @@
   "module": "mmvec",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 245.4,
+  "elapsed_s": 280.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -30974,7 +30975,7 @@
   "module": "mofa",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 10.7,
+  "elapsed_s": 15.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31100,7 +31101,7 @@
   "module": "network_sparcc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.6,
+  "elapsed_s": 1.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31151,7 +31152,7 @@
   "module": "normalization",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31199,7 +31200,7 @@
   "module": "o2pls",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 32.9,
+  "elapsed_s": 142.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31258,7 +31259,7 @@
   "module": "omics_qc",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.0,
+  "elapsed_s": 2.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31362,7 +31363,7 @@
   "module": "opls_da",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.6,
+  "elapsed_s": 1.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31432,7 +31433,7 @@
   "module": "outlier_detection",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31480,7 +31481,7 @@
   "in_scope": true,
   "status": "error",
   "elapsed_s": 0.1,
-  "error": "paired_differential_test needs a metadata column naming the individual each sample comes from, so that samples can be paired across the two conditions (pass subject_column); no subject_column is not in the metadata. Metadata columns: Group, Gender, Age, Position.",
+  "error": "paired_differential_test needs a metadata column naming the individual each sample comes from, so that samples can be paired across the two conditions (pass subject_column); no subject_column was given (pass it as 'subject_column'). Metadata columns: Group, Gender, Age, Position.",
   "params": {
    "group_column": "Group",
    "reference_group": "S_PD",
@@ -31519,7 +31520,7 @@
   "module": "partial_mantel",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.0,
+  "elapsed_s": 2.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31603,7 +31604,7 @@
   "module": "pathway_kegg",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 8.0,
+  "elapsed_s": 8.3,
   "error": "pathway_kegg needs a KO-indexed functional table, but only 0 of 5186 features look like KOs (K#####); e.g. 13_2_20CM_66_19_sp021817875, 14_2_sp910577785, 14_2_sp910580195, 14_2_sp910587895, 14_2_sp910588845. A taxon abundance table cannot be mapped to KEGG pathways without functional inference: supply a functional table (for example HUMAnN3 KO gene families, uploaded as a functional gene table), or pass demo_mode=true for the demo map only.",
   "params": {
    "group_column": "Group",
@@ -31734,7 +31735,8 @@
     "strata_column": null,
     "significant": true,
     "significant_variables": [
-     "Group"
+     "Group",
+     "Gender"
     ],
     "aov_table": [
      "<6 keys>",
@@ -31772,7 +31774,7 @@
   "module": "power_analysis",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31836,7 +31838,7 @@
   "module": "procrustes",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.3,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31859,7 +31861,7 @@
    ],
    "statistics": {
     "m2": 0.99973,
-    "procrustes_r": 0.01655,
+    "procrustes_r": 0.01654,
     "pvalue": 0.999,
     "n_permutations": 999,
     "n_common_samples": 101
@@ -31892,7 +31894,7 @@
   "module": "random_forest",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 2.1,
+  "elapsed_s": 2.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -31948,7 +31950,7 @@
   "module": "rarefaction",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.2,
+  "elapsed_s": 1.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32015,7 +32017,7 @@
   "module": "rda",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 16.6,
+  "elapsed_s": 279.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32127,7 +32129,7 @@
   "module": "rgcca",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32179,7 +32181,7 @@
   "module": "sample_linkage",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.9,
+  "elapsed_s": 2.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32276,7 +32278,7 @@
   "module": "snf",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.3,
+  "elapsed_s": 3.9,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32366,7 +32368,7 @@
   "module": "songbird",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 1.5,
+  "elapsed_s": 105.5,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32509,7 +32511,7 @@
   "module": "sparse_cca",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 23.5,
+  "elapsed_s": 450.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32572,7 +32574,7 @@
   "module": "spatial_gradient",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32625,7 +32627,7 @@
   "module": "spiec_easi",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 75.7,
+  "elapsed_s": 82.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32683,7 +32685,7 @@
   "module": "spls",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 3.9,
+  "elapsed_s": 4.3,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32803,7 +32805,7 @@
   "module": "strain_analyzer",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "strain_analyzer needs a Strain2bScan strain table (one row per strain x sample with species, ANI and coverage columns; upload it with file type 'strain'). This session's microbiome table is a taxon abundance table (5186 features x 101 samples) and holds no strain records.",
   "params": {
    "group_column": "Group",
@@ -32903,7 +32905,7 @@
   "module": "tsne",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.4,
+  "elapsed_s": 1.6,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -32951,7 +32953,7 @@
   "module": "umap",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.2,
+  "elapsed_s": 0.4,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -33000,7 +33002,7 @@
   "module": "unifrac",
   "in_scope": true,
   "status": "error",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "unifrac is not available as a phylogenetic distance: it needs a tree, and no phylogeny is attached to this session -- the module would simulate one from taxon-name similarity, and those distances are not UniFrac (their PERMANOVA p-values mean nothing). Use microbiome_pcoa or permanova with distance_metric braycurtis (or jaccard for presence/absence), or pass demo_mode=true to see the simulated-tree pipeline.",
   "params": {
    "group_column": "Group",
@@ -33040,7 +33042,7 @@
   "module": "upset",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.1,
+  "elapsed_s": 0.2,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -33095,7 +33097,7 @@
   "module": "validation_plan",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 0.5,
+  "elapsed_s": 0.7,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -33174,7 +33176,7 @@
   "module": "volcano",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 7.8,
+  "elapsed_s": 9.1,
   "error": "",
   "params": {
    "group_column": "Group",
@@ -33252,7 +33254,7 @@
   "module": "wgcna",
   "in_scope": true,
   "status": "complete",
-  "elapsed_s": 10.2,
+  "elapsed_s": 11.6,
   "error": "",
   "params": {
    "group_column": "Group",

@@ -96,7 +96,7 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 | 分析返回 400 和一段说明 | 数据不支持这项分析（缺分组列、缺受试者列、需要两层而只有一层……）；说明里写了需要什么 |
 | 用 Jaccard 距离做肠型分析报错 | 有些数据每个样本都含全部特征，Jaccard 距离全为 0；换 Bray-Curtis |
 
-本镜像内置 R，所以 DESeq2 / edgeR / ANCOM-BC / ALDEx2 / WGCNA / mixOmics 是真实执行的（可在结果的 `engine` 字段确认）。
+本镜像内置 R，所以 DESeq2 / edgeR / ANCOM-BC / WGCNA / mixOmics 是真实执行的（可在结果的 `engine` 字段确认）。Microbiome 页的 **ALDEx2-style** 页签是例外：它是平台自己的检验（Python：单次 CLR + t 检验），不调用 R 包，结果标 `python::aldex2-style` 并显示近似提示；分组列有三个及以上水平（如样例数据的 `Visit`）时，页面的 Run 按钮保持禁用，直到你选好参照组和比较组，或在 Test Method 里显式选 Kruskal-Wallis；需要真正的 ALDEx2 时用 Agent 的配对差异检验（`paired_aldex2`，需要原始计数）。
 
 ## 7. Agent 页
 

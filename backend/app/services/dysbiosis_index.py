@@ -25,6 +25,8 @@ import pandas as pd
 import plotly.graph_objects as go
 from scipy.stats import mannwhitneyu
 
+from app.services.multiomics_common import merged_table_note
+
 logger = logging.getLogger(__name__)
 
 
@@ -62,9 +64,17 @@ def run_dysbiosis_index(
     if len(common) < 4:
         raise ValueError("too few samples shared between table and metadata")
     table = df[common].astype(float)
-    groups = metadata_df.loc[common, group_column].astype(str)
+    groups = metadata_df.loc[common, group_column]
+    # a sample with no group label belongs to neither group; it used to become
+    # a group of its own called "nan"
+    unlabelled = groups.isna()
+    n_unlabelled = int(unlabelled.sum())
+    if n_unlabelled:
+        table, groups = table.loc[:, ~unlabelled], groups[~unlabelled]
+        common = groups.index
+    groups = groups.astype(str)
 
-    levels = sorted(groups.dropna().unique())
+    levels = sorted(groups.unique())
     if len(levels) != 2:
         # a multi-level column: an explicit case/reference pair names the two
         # levels to compare (the saliva/urine demo's Group has five grades)
@@ -130,10 +140,12 @@ def run_dysbiosis_index(
     screen_df = pd.DataFrame(screen_rows)
 
     if not increased or not depleted:
+        merged = merged_table_note(df)
         raise ValueError(
             f"screen found increased={len(increased)}, depleted={len(depleted)} "
             f"features at p<{pvalue_threshold}; MD-index needs both sets — "
             "loosen pvalue_threshold or check group separation"
+            + (". " + merged if merged else "")
         )
 
     # Relative abundance within each sample, then log-ratio index
@@ -168,27 +180,32 @@ def run_dysbiosis_index(
         template="plotly_white", showlegend=False,
     )
 
+    statistics = {
+        "method": "MD-index (log ratio of case-enriched to case-depleted abundance)",
+        "case_group": case,
+        "reference_group": ref,
+        "n_case": n_case,
+        "n_reference": n_ref,
+        "n_features_screened": int(len(screen_df)),
+        "n_increased": len(increased),
+        "n_depleted": len(depleted),
+        "increased_features": increased[:50],
+        "depleted_features": depleted[:50],
+        "md_index_case_median": float(md_index[case_mask].median()),
+        "md_index_reference_median": float(md_index[ref_mask].median()),
+        "mannwhitney_pvalue": float(p_index),
+        "screen_threshold": pvalue_threshold,
+        "note": "Feature sets are derived from this dataset; the index is "
+                "cohort-relative and not comparable across studies without "
+                "re-deriving the sets.",
+    }
+    if n_unlabelled:
+        statistics["n_without_group_label"] = n_unlabelled
+    if merged_table_note(df):
+        statistics["warning"] = merged_table_note(df)
     return {
         "index_table": index_df,
         "plot_data": fig,
         "screen_table": screen_df,
-        "statistics": {
-            "method": "MD-index (log ratio of case-enriched to case-depleted abundance)",
-            "case_group": case,
-            "reference_group": ref,
-            "n_case": n_case,
-            "n_reference": n_ref,
-            "n_features_screened": int(len(screen_df)),
-            "n_increased": len(increased),
-            "n_depleted": len(depleted),
-            "increased_features": increased[:50],
-            "depleted_features": depleted[:50],
-            "md_index_case_median": float(md_index[case_mask].median()),
-            "md_index_reference_median": float(md_index[ref_mask].median()),
-            "mannwhitney_pvalue": float(p_index),
-            "screen_threshold": pvalue_threshold,
-            "note": "Feature sets are derived from this dataset; the index is "
-                    "cohort-relative and not comparable across studies without "
-                    "re-deriving the sets.",
-        },
+        "statistics": statistics,
     }

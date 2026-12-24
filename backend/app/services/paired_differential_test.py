@@ -163,9 +163,11 @@ def _prepare_pairs(
     counts = meta.groupby([subject_column, group_column]).size()
     if (counts > 1).any():
         dup = counts[counts > 1].index.tolist()[:5]
+        from app.services.multiomics_common import merged_table_note
         raise ValueError(
             f"Some subjects have more than one sample at the same level (e.g. {dup}); "
             "pairing is ambiguous. Aggregate or remove replicates first."
+            + (". " + note if (note := merged_table_note(df)) else "")
         )
     per_subject = meta.groupby(subject_column)[group_column].nunique()
     complete = per_subject[per_subject == 2].index
@@ -292,7 +294,23 @@ def _run_paired_aldex2_r(
 
     s1, s2, g1, g2, _ = _prepare_pairs(df, metadata_df, group_column, subject_column, groups)
     common = s1 + s2
-    count_sub = df[common].astype(int)
+    count_sub = df[common]
+    values = count_sub.to_numpy(dtype=float)
+    finite = values[np.isfinite(values)]
+    whole = np.isfinite(values) & (values >= 0) & np.isclose(values, np.round(values))
+    if finite.size == 0 or not whole.all():
+        # astype(int) used to run regardless: every proportion of a
+        # relative-abundance table became 0 before ALDEx2 saw it, and R then
+        # stopped with "rownames(reads) cannot be empty" (iPOP example)
+        bad = int((~whole).sum())
+        shown = ", ".join(f"{v:.4g}" for v in finite[:3]) if finite.size else "none"
+        raise ValueError(
+            "paired_aldex2 needs a raw count table: ALDEx2 samples compositions from the counts. "
+            f"{bad} of {values.size} values of the paired samples are not whole numbers (e.g. {shown}) -- a "
+            "relative-abundance table, which truncating to integers would turn into zeros. Use "
+            "method='paired_wilcoxon' (CLR + signed-rank) for relative abundances, or upload the count table."
+        )
+    count_sub = count_sub.astype(np.int64)
     meta_sub = metadata_df.loc[common].copy()
     meta_sub[group_column] = meta_sub[group_column].astype(str)
     meta_sub[subject_column] = meta_sub[subject_column].astype(str)

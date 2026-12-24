@@ -708,6 +708,10 @@ export interface InspectionResponse {
   feature_count: number;
   sample_names: string[];
   summary: {
+    /** what the table's numbers are: sequencing counts, proportions (each
+     * sample sums to about 1), or something else (metabolome intensities,
+     * transformed values); absent from servers before 2026-12-25 */
+    value_scale?: "counts" | "relative_abundance" | "other";
     total_reads: number;
     mean_reads_per_sample: number;
     median_reads_per_sample: number;

@@ -401,6 +401,16 @@ const findFigureDeep = (obj: Record<string, unknown>, depth: number): PlotlyFigu
  * Normalize all of them into the flat AnalysisJobResponse shape the section
  * cards render.
  */
+/** Top-level result fields that say which implementation produced the numbers. */
+const PROVENANCE_KEYS = [
+  "engine",
+  "provenance_engine",
+  "is_approximation",
+  "is_validated",
+  "approximation_note",
+  "reporting_guidance",
+] as const;
+
 const normalizeJobPayload = (payload: RawJobPayload): AnalysisJobResponse => {
   const rd = (payload.result_data ?? {}) as Record<string, unknown>;
 
@@ -411,7 +421,14 @@ const normalizeJobPayload = (payload: RawJobPayload): AnalysisJobResponse => {
 
   let statistics: Record<string, unknown> | undefined;
   if (rd.statistics && typeof rd.statistics === "object" && !Array.isArray(rd.statistics)) {
-    statistics = rd.statistics as Record<string, unknown>;
+    statistics = { ...(rd.statistics as Record<string, unknown>) };
+    // A result with a statistics block used to drop the provenance the server
+    // puts next to it (engine, is_approximation, …), so the engine notice never
+    // appeared for ALDEx2, WGCNA or DIABLO; only the pages whose statistics
+    // happen to hold the labels showed them.
+    for (const key of PROVENANCE_KEYS) {
+      if (key in rd && !(key in statistics)) statistics[key] = rd[key];
+    }
   } else {
     // PERMANOVA-style flat results: surface the scalar fields as the stats card.
     const scalars = Object.fromEntries(

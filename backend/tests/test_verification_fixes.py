@@ -244,6 +244,21 @@ class TestPairedDifferential:
         with pytest.raises(ValueError, match="groups="):
             run_paired_differential_test(df, meta, "Visit", "Subject")
 
+    def test_aldex2_refuses_relative_abundance_instead_of_truncating_it(self):
+        # astype(int) used to turn every proportion into 0 before R saw the table
+        df, meta = _paired_data()
+        rel = df / df.sum(axis=0)
+        with pytest.raises(ValueError, match=r"paired_aldex2 needs a raw count table.*not whole numbers.*paired_wilcoxon"):
+            run_paired_differential_test(rel, meta, "Visit", "Subject", method="paired_aldex2", groups=["T0", "T2"])
+        # whole numbers stored as floats are a count table; what happens next depends on R
+        try:
+            res = run_paired_differential_test(df.astype(float), meta, "Visit", "Subject", method="paired_aldex2",
+                                               groups=["T0", "T2"])
+        except ValueError as e:
+            assert "requires the R package ALDEx2" in str(e)
+        else:
+            assert res["statistics"]["engine"] == "R::ALDEx2"
+
     def test_aldex2_without_r_refuses_unless_opted_in(self):
         from app.services import paired_differential_test as mod
         if mod.R_AVAILABLE:

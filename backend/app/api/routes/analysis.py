@@ -2722,53 +2722,6 @@ def source_tracking(
     )
 
 
-# ─────────────────────────────── Metabolomics Analysis
-
-class MetabolomicsAnalysisRequest(BaseModel):
-    analysis_type: str = 'all'  # 'pca', 'alpha_diversity', 'marker_discovery', 'all'
-    group_column: Optional[str] = None
-    reference_group: str = 'T4'  # Day 0 / baseline for marker discovery
-    n_components: int = 10
-    transformation: str = 'zscore'
-    test_method: str = 'welch'
-    pvalue_threshold: float = 0.05
-    fc_threshold: float = 1.5
-
-
-@router.post('/sessions/{session_id}/analyze/metabolomics', response_model=AnalysisResponse)
-def metabolomics_analysis(
-    session_id: str,
-    request: MetabolomicsAnalysisRequest,
-    db: DBSession = Depends(get_db),
-):
-    """Metabolomics statistical analysis: PCA, alpha diversity, marker discovery."""
-    df = get_dataframe(session_id, db)
-    metadata_df = get_metadata_df(session_id, db)
-    job = AnalysisJob(
-        session_id=session_id,
-        job_type='metabolomics',
-        parameters=request.model_dump(),
-        status='pending',
-        started_at=datetime.utcnow(),
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
-    result_data = run_metabolomics_analysis(df, metadata_df, request.model_dump())
-    _save_result(session_id, job, result_data)
-    job.status = 'completed'
-    job.completed_at = datetime.utcnow()
-    db.commit()
-    return AnalysisResponse(
-        job_id=job.id,
-        session_id=session_id,
-        job_type=job.job_type,
-        status=job.status,
-        result_data=job.result_data,
-        completed_at=job.completed_at,
-    )
-
-
 # ─────────────────────────────── Sparse CCA
 
 class SparseCCARequest(BaseModel):
@@ -3112,12 +3065,13 @@ async def analyze_mofa(session_id: str, request: MOFARequest, db: DBSession = De
 class ALDEx2Request(BaseModel):
     group_column: str
     test_method: str = 'welch'
+    # [reference, test]: the two groups of a pairwise test when the column
+    # holds more than two levels. The route used to drop this field silently
+    # and run Kruskal-Wallis across every level.
+    comparisons: Optional[List[str]] = None
     # Accepted for consistency with AnalysisRequest: options may be sent either
     # as top-level fields or inside `parameters` (both are read by the route).
     parameters: Dict[str, Any] = Field(default_factory=dict)
-    # Read by _guard_approximation; without it the opt-in could never be sent
-    # for endpoints that use a typed model instead of the generic AnalysisRequest.
-    allow_approximation: bool = False
 
 
 @router.post('/sessions/{session_id}/analyze/aldex2', response_model=AnalysisResponse)
@@ -3140,13 +3094,16 @@ async def analyze_aldex2(session_id: str, request: ALDEx2Request, db: DBSession 
     db.commit()
     db.refresh(job)
     try:
-        provenance = _guard_approximation('aldex2', request)
         # run_aldex2 documents samples x features; get_dataframe returns the
-        # canonical features x samples.
+        # canonical features x samples. It is the in-house ALDEx2-style test
+        # and labels itself as such. This route used to resolve the engine
+        # through _guard_approximation('aldex2'), which answered "R::ALDEx2,
+        # not an approximation" whenever the R package was installed -- but
+        # nothing here ever called it.
         result = await run_in_threadpool(
-            run_aldex2, df.T, metadata_df, group_column=request.group_column, test_method=request.test_method
+            run_aldex2, df.T, metadata_df, group_column=request.group_column, test_method=request.test_method,
+            comparisons=request.comparisons
         )
-        result.update(provenance)
         _save_result(session_id, job, result)
         job.status = 'completed'
         job.completed_at = datetime.utcnow()
@@ -3313,7 +3270,10 @@ async def analyze_wgcna(session_id: str, request: WGCNARequest, db: DBSession = 
         result = await run_in_threadpool(
             run_wgcna, df, metadata_df, power=request.power, min_module_size=request.min_module_size, merge_cut_height=request.merge_cut_height
         )
-        result.update(provenance)
+        # the service's own record wins: when its R call fails and it falls
+        # back to Python, engine_for (which only looks for the package) would
+        # otherwise relabel the fallback "R::WGCNA"
+        result = {**provenance, **result}
         _save_result(session_id, job, result)
         job.status = 'completed'
         job.completed_at = datetime.utcnow()
@@ -3368,7 +3328,8 @@ async def analyze_diablo(session_id: str, request: DIABLORequest, db: DBSession 
     try:
         provenance = _guard_approximation('diablo', request)
         result = run_diablo(mb_df, met_df, metadata_df, group_column=request.group_column, n_components=request.n_components)
-        result.update(provenance)
+        # as with WGCNA: the service's own engine record outranks the package probe
+        result = {**provenance, **result}
         _save_result(session_id, job, result)
         job.status = 'completed'
         job.completed_at = datetime.utcnow()

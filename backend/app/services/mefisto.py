@@ -345,7 +345,18 @@ def _mefisto_python_fallback(
             common_samples &= set(df.index)
     common_samples = sorted(common_samples)
     if len(common_samples) == 0:
-        raise ValueError("No common samples across omics blocks.")
+        # say why: blocks are paired by sample ID, and a microbiome table that
+        # merges body sites behind a site suffix never matches a metabolome
+        from app.services.multiomics_common import merged_site_hint
+
+        tables = list(blocks.values())
+        hint = merged_site_hint(tables[0].T, tables[1].T) if len(tables) == 2 else None
+        raise ValueError(
+            "mefisto: no sample is shared by every omics block"
+            + (" -- " + hint if hint else
+               " (the blocks are paired by sample ID; when the assays name the same sample differently, "
+               "pair them with link_by = [subject, timepoint])")
+        )
 
     # Metadata alignment
     meta = metadata_df.loc[metadata_df.index.intersection(common_samples)].copy()

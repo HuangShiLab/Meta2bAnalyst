@@ -98,6 +98,22 @@ def run_rgcca(
 # ─────────────────────────────── R implementation
 
 
+
+def _no_common_samples_error(blocks: dict) -> ValueError:
+    """Why no sample is shared by the blocks -- the tables may simply not
+    match, or (a multi-site session) the first may merge body sites behind a
+    site suffix."""
+    from app.services.multiomics_common import merged_site_hint
+
+    tables = [b for b in blocks.values() if b is not None]
+    hint = merged_site_hint(tables[0].T, tables[1].T) if len(tables) == 2 and all(
+        isinstance(b, pd.DataFrame) for b in tables) else None
+    return ValueError(
+        "rgcca: no sample is shared by every block" + (" -- " + hint if hint else
+        " (the blocks are paired by sample ID; when the assays name the same sample differently, "
+        "pair them with link_by = [subject, timepoint])"))
+
+
 @with_r_lock
 def _run_rgcca_r(
     blocks: dict,
@@ -117,7 +133,7 @@ def _run_rgcca_r(
         idx = df.index if isinstance(df, pd.DataFrame) else df.columns
         common_samples = idx if common_samples is None else common_samples.intersection(idx)
     if len(common_samples) == 0:
-        raise ValueError("No common samples across blocks")
+        raise _no_common_samples_error(blocks)
 
     # Build C symmetric matrix in R
     n_blocks = len(block_names)
@@ -233,7 +249,7 @@ def _run_rgcca_python(
         idx = df.index if isinstance(df, pd.DataFrame) else df.columns
         common_samples = idx if common_samples is None else common_samples.intersection(idx)
     if len(common_samples) == 0:
-        raise ValueError("No common samples across blocks")
+        raise _no_common_samples_error(blocks)
 
     # Extract aligned matrices (samples × features)
     Xs = []

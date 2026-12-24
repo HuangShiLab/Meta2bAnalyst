@@ -59,7 +59,7 @@ Meta2bAnalyst 由黄世实验室（Huang Shi Lab, The University of Hong Kong）
 - **数据类型**：菌群丰度表、代谢组丰度表、功能基因表（KO 基因家族或通路丰度）、株水平表（Strain2bScan 输出）、分组元数据、分类注释表
 - **表头**：普通表头，以及 `#NAME`、`#OTU ID`、`#SampleID` 开头的表头（2bRAD-M、QIIME 导出）都能识别
 - **方向**：样本在行或在列都可以，平台用元数据里的样本 ID 判定方向
-- **数值**：计数或相对丰度均可；基于计数的模型（DESeq2、edgeR、ANCOM-BC、ALDEx2）需要原始计数
+- **数值**：计数或相对丰度均可；基于计数的模型（DESeq2、edgeR、ANCOM-BC）需要原始计数；ALDEx2-style 页签两者都能跑（它自己选伪计数）
 - **即时反馈**：读不懂的文件（不是表格、只有表头、编码错误）在上传时就被拒绝（HTTP 422）并说明原因，不会进入会话
 - **限额**：单文件 100 MB、每个会话 10 个文件、每个账号 500 MB（见 [常见问题](#常见问题faq)）
 
@@ -70,7 +70,7 @@ Meta2bAnalyst 由黄世实验室（Huang Shi Lab, The University of Hong Kong）
 | Community | Alpha Diversity、Beta Diversity（Bray-Curtis / Jaccard / Euclidean）、Composition、PERMANOVA、Rarefaction、Taxonomy Bar、Core Microbiome |
 | Differential | Wilcoxon、t-test、ANCOM-BC（R）、LEfSe 与 MaAsLin3（Python 近似，需勾选允许） |
 | Network & Function | 相关网络（SparCC / Pearson / Spearman）、KEGG Pathway Analysis（基于 KEGG REST 的真实 KO → 通路映射）、PICRUSt2 Functional Prediction（默认拒绝，见下） |
-| Advanced | Dimensionality Reduction（t-SNE / UMAP）、Hierarchical Clustering、Source Tracking（FEAST 式实现，非 FEAST R 包）、ALDEx2（R）、Songbird、WGCNA（R）、Enterotype |
+| Advanced | Dimensionality Reduction（t-SNE / UMAP）、Hierarchical Clustering、Source Tracking（FEAST 式实现，非 FEAST R 包）、ALDEx2-style（Python 的 CLR + t / Mann-Whitney 检验，不是 R 包；结果标注为近似；分组列有三个及以上水平时须选参照组与比较组，或显式选跨全部组的 Kruskal-Wallis）、Songbird、WGCNA（R）、Enterotype |
 | Additional Plots | Volcano、Random Forest |
 
 需要系统发育树的距离（UniFrac）没有提供——上传数据里没有树。PICRUSt2 功能预测默认拒绝：仓库里内置的参考表是演示用的手写表，
@@ -144,7 +144,7 @@ PERMANOVA 按个体限制置换、预测类模块按个体留出折，Mantel / M
 |---|---|---|
 | 预处理 | 8 | 数据校验、归一化、缺失值填补、批次校正、离群检测、样本对应核对、各组学质控、功效分析 |
 | 单组学 | 23 | alpha / beta 多样性、PCoA / NMDS、PERMANOVA（含按个体限制）、ANOSIM、SparCC 网络、WGCNA、t-SNE / UMAP、OPLS-DA、肠型、来源追踪、KEGG 富集 |
-| 标志物发现 | 10 | ANCOM-BC、ALDEx2、MaAsLin3、Songbird、Random Forest、配对差异检验、差异检出率 |
+| 标志物发现 | 10 | ANCOM-BC、ALDEx2-style（模块 `aldex2`）、MaAsLin3、Songbird、Random Forest、配对差异检验、差异检出率 |
 | 整合 | 31 | 见上表，另有多部位一致性、跨部位网络、空间梯度、中介分析、因果效应 |
 | 可视化与报告 | 8 | 热图、火山图、物种柱状图、稀有曲线、UpSet、envfit、报告生成、验证计划 |
 
@@ -239,7 +239,7 @@ npm install
 npm run dev                                     # http://localhost:5173，/api 代理到 8000
 ```
 
-这种方式不装 R：需要 R 包的方法（DESeq2、edgeR、ANCOM-BC、ALDEx2、WGCNA、mixOmics 等）会返回 400 并说明未安装，这是预期行为。
+这种方式不装 R：需要 R 包的方法（DESeq2、edgeR、ANCOM-BC、WGCNA、mixOmics 等）会返回 400 并说明未安装，这是预期行为。
 
 ---
 
@@ -360,7 +360,7 @@ Microbiome 页的 Beta Diversity 面板提供 Bray-Curtis / Jaccard / Euclidean�
 | **DESeq2** | 负二项广义线性模型（R） | 保守，控制 FDR | 原始计数，严格控制假阳性 |
 | **edgeR** | 负二项广义线性模型（R） | 较敏感，检验效能高 | 原始计数，探索性分析 |
 | **ANCOM-BC** | 组成感知的差异检验（R） | 处理测序深度与组成偏差 | 属 / 种水平表 |
-| **ALDEx2** | Dirichlet 抽样的差异检验（R） | 小样本稳健 | 属 / 种水平表 |
+| **ALDEx2-style** | 单次 CLR + Welch t / Mann-Whitney（Python；没有 ALDEx2 的 Dirichlet 抽样，结果标注为近似）。分组列有三个及以上水平时指定参照组与比较组（接口参数 `comparisons: [参照, 比较]`，效应 = 比较组 − 参照组），或显式选跨全部组的 Kruskal-Wallis——不会悄悄换检验。真正的 ALDEx2（R）只在 Agent 的配对差异检验 `paired_aldex2` 里运行，需要原始计数 | 小样本稳健 | 属 / 种水平表 |
 | **MaAsLin3** | 多变量线性模型 | 镜像里没有 R 包 `maaslin3`：平台提供的是 Python 近似，需勾选允许，结果标注为近似 | 需要协变量校正 |
 | **LEfSe** | — | 镜像里没有 R 包 `lefser`：平台的 Python 近似用 Kruskal-Wallis 筛选 + 标准化均差代替 LDA 效应量；需勾选允许，**不可按 LEfSe 报告** | 生物标志物发现，多组比较 |
 
@@ -512,9 +512,9 @@ POST /api/v1/sessions/{id}/export/report         # PDF 报告
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1685 例——解析器、每个分析模块、接口契约与回归（2026-12-25：1683 通过、2 跳过）
-- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 63 例
-- **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——302 格完整产出，178 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时；
+- **后端测试**：`backend/tests/`（pytest），1755 例——解析器、每个分析模块、接口契约与回归（2026-12-25：1753 通过、2 跳过）
+- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 67 例
+- **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
 
@@ -565,7 +565,7 @@ A: 常见原因：
 ### Q: 标准化方法和分析类型如何搭配？
 A: 过滤 / 标准化页里的方法：
 - Alpha / Beta 多样性：TSS 或 CSS
-- 差异分析（DESeq2 / edgeR / ANCOM-BC / ALDEx2）：使用原始计数或 TMM / RLE，**不要**预先做 CLR 转换
+- 差异分析（DESeq2 / edgeR / ANCOM-BC）：使用原始计数或 TMM / RLE，**不要**预先做 CLR 转换；ALDEx2-style 页签自己加伪计数再做 CLR，同样不要预先转换
 - 机器学习 / 聚类：TSS、CSS 或 CLR
 - 相关性 / 网络分析：CLR 转换
 

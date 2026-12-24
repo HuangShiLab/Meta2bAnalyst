@@ -379,10 +379,35 @@ def run_permanova_strata(
             "plot_data": plotly.graph_objects.Figure,
         }
     """
-    covariates = covariates or []
+    covariates = list(covariates or [])
+    if metadata_df is None or group_column not in metadata_df.columns:
+        have = (", ".join(str(c) for c in metadata_df.columns)
+                if isinstance(metadata_df, pd.DataFrame) else "none (no metadata uploaded)")
+        raise ValueError(f"permanova_strata needs a metadata column with the group labels; "
+                         f"group_column '{group_column}' is not in the metadata. Metadata columns: {have}.")
+    absent = [c for c in ([strata_column] if strata_column else []) + covariates if c not in metadata_df.columns]
+    if absent:
+        # the model used to drop these with a line in the log, so the result
+        # answered a question nobody asked
+        raise ValueError(f"permanova_strata: model term(s) not in the metadata: {', '.join(absent)}. "
+                         f"Metadata columns: {', '.join(str(c) for c in metadata_df.columns)}.")
 
     # 1. Distance matrix
     dist_matrix = _distance_matrix(df, distance_metric)
+
+    # Samples without a value for any term of the model cannot enter the
+    # formula. R's na.fail used to stop the whole analysis on the first one
+    # ("missing values in object"), and a missing group label became a group
+    # of its own called "nan". They are left out here and counted.
+    terms = [group_column] + ([strata_column] if strata_column else []) + covariates
+    in_metadata = dist_matrix.index.intersection(metadata_df.index)
+    usable = in_metadata.intersection(metadata_df.index[metadata_df[terms].notna().all(axis=1)])
+    n_dropped_missing = int(len(in_metadata) - len(usable))  # in the metadata, but without a value
+    if len(usable) == 0:
+        raise ValueError(f"permanova_strata: no sample has a value for every model term "
+                         f"({', '.join(terms)}).")
+    dist_matrix = dist_matrix.loc[usable, usable]
+    metadata_df = metadata_df.loc[usable]
 
     # 2. Try R first
     result = _run_permanova_r(
@@ -406,6 +431,11 @@ def run_permanova_strata(
         raise RuntimeError(
             "PERMANOVA could not be executed: neither R vegan nor skbio is available."
         )
+
+    if n_dropped_missing:
+        result["n_dropped_missing"] = n_dropped_missing
+        result["note"] = (f"{n_dropped_missing} sample(s) had no value for a model term "
+                          f"({', '.join(terms)}) and were left out.")
 
     # 3. PCoA plot
     plot_fig = _build_pcoa_plot(dist_matrix, metadata_df, group_column, strata_column)

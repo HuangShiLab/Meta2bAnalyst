@@ -4,6 +4,90 @@
 
 ## [Unreleased]
 
+### 拿一份候选示例数据把每个模块跑一遍之后修正的缺陷（2026-12-25）
+
+为 Zhang et al. 2026（*Microbiome* 14:147）的发现队列组装了一份候选示例数据：Stanford iPOP 项目公开的肠道 / 鼻腔
+16S 属水平表和血浆代谢组表，取三层齐全的 597 次访视（92 人）。**数据尚未入库**——公开表没有许可声明，能否再分发待确认。
+用它把四个分析页的接口和 80 个 Agent 模块（单部位 + 血浆、合并两部位 + 血浆两种会话布局）逐个跑过，发现并修正：
+
+**ALDEx2-style 页签与 `aldex2` 模块**（`services/aldex2.py`、`routes/analysis.py`、`Microbiome.tsx`）
+
+- 结果被标成 `engine: R::ALDEx2`、`is_approximation: false`：路由按“镜像里装没装 R 包”填引擎字段，而这条路径从未调用过
+  R 包。现在结果写 `python::aldex2-style`，带近似说明与报告指引；页签名、页面说明、README 一并更正
+- 相对丰度表被加上 ALDEx2 给计数表用的伪计数 0.5：每个特征都被抬到 0.5 附近，组间 CLR 差缩小到千分位，于是“0 个显著
+  特征”。现在计数表用 0.5，比例表用最小非零值的一半，所用值写进 `statistics.pseudocount`
+- 分组列有三个及以上水平时，页面写着 “Welch t-test”，实际跑的是跨全部水平的 Kruskal-Wallis，接口把 `comparisons`
+  字段直接丢掉（样例数据的默认分组列 `Visit` 有 7 个水平，页面的默认状态就会触发）。现在 `comparisons: [参照, 比较]`
+  生效并只比较这两组（效应 = 比较组 − 参照组）；未指定时页面的 Run 按钮保持禁用并说明原因，Kruskal-Wallis 成为
+  Test Method 里的显式选项；直接调接口时结果带 `statistics.test_note` 说明实际跑的检验
+- 效应的方向跟着元数据的行序走。现在两组时按字母序定参照组，与其它成对检验的路由一致
+- 火山图里“不显著但效应为正”的特征也被标成 `up_<组>` 并染成上调色（条件表达式的优先级写错）→ 只有显著特征带 `up_*`
+
+**合并多部位的会话**（`multiomics_common.py`、`executor.py`、`cross_omics.py`、`mefisto.py`、`dysbiosis_index.py`）。
+Multi-site 页要求的布局是一张 16S 表、样本 ID 带部位后缀（`S1_gut` / `S1_nasal`），代谢组表用访视 ID。所有按样本 ID
+配对两层的模块在这类会话上都只说 “Only 0 samples are shared …” / “Need >=3 common samples, got 0” /
+“No common samples across omics blocks”。
+
+- 执行器的配对层和共用的 `align_layers` 现在认出这个布局，报错里说明两张表各是什么、样本级分析该用哪种会话、哪些模块
+  （`cross_site_permanova` 等）按受试者配对。覆盖 Mantel / Procrustes / 交叉相关 / 稀疏 CCA / 中介，以及 HAllA、DIABLO、
+  MelonnPan、MiMeNet、MOFA、mmvec、SNF / iCluster、整合策略、层关联、校正关联、偏 Mantel、MEFISTO、RGCCA；配对差异检验
+  遇到“同一个体同一水平多个样本”时也说明这是合并表
+- `bidirectional_mediation` 原先不经过配对层，报错只有 “got 0”；现在与其它模块同路
+- `dysbiosis_index`：在合并表上做组间比较时，另一部位的行全是 0，会把部位内的差异稀释掉（肠道表 Healthy vs
+  non-healthy 有 9 个属 p < 0.05，合并表 0 个）。筛选为空时报错说明这一点，筛选通过时结果带 `warning`；分组标签缺失
+  的样本此前变成一个叫 “nan” 的组，现在剔除并计数
+
+**部位列的识别**（Agent 的跨部位模块与 Multi-site 页；`multisite_analysis.py`、`executor.py`、`cross_site_omics.py`、
+`routes/data.py`、`MultiSite.tsx`）
+
+- Multi-site 页在唾液 + 尿液 demo 上把 **`Gender` 当成身体部位**：`/metadata/columns` 只读最新上传的那一份元数据，
+  每部位一份元数据的会话里 `Position` 只剩 1 个水平，被下拉框排除，页面于是按“水平数最少的分类列”预选了性别；端到端测试
+  一直这样跑并通过。接口现在读取会话的全部元数据文件（样本 ID 重复时以最新为准，与分析页的规则一致）；元数据里确实没有
+  名字像部位的列时，页面保留预选，但在旁边明确标注“这是按水平数猜的，疾病状态 / 性别 / 处理组不是部位”
+- Agent 的跨部位模块没传 `site_column` 时，自动探测按列名找不到，就退而取“第一个取值 2–10 个的列”。在 iPOP 的单部位会话上取到的是
+  `Condition`（健康 / 感染 / 免疫 …）：`cross_site_permanova`、`cross_site_network`、`gbdt_interaction` 把疾病状态当成身体
+  部位做了“跨部位”分析，结果里没有任何提示。现在只按列名识别（Site / body_site / location / cohort / region，或以 site
+  结尾，与 Multi-site 页同一套词表），识别不到、或只找到一个部位时明确拒绝并列出元数据的列；Multi-site 页的接口不带
+  `site_column` 时同样不再猜
+- `cross_site_concordance` 把行折叠成“每个受试者一行”，标签取第一行。访视级别的分组列（iPOP 的 Healthy / Non-healthy
+  在同一个人体内会变）会把同一个人的访视分进两组，再按第一行归组 → 遇到这种列直接拒绝，并说明两条出路（改用个体固定的
+  属性，或限制为每人一次访视）；分组列 / 受试者列不在元数据里时按统一格式报错
+- `cross_site_concordance` 在 Agent 里从未拿到代谢组层（注册为“可选”，而执行器只把必需的第二层交给模块），单部位会话上
+  只剩菌群一层。现在会话里有代谢组时就一并交给它，于是“菌群层与代谢组层之间方向一致的差异特征”可以算
+
+**`paired_aldex2`**（真正调用 R 包 ALDEx2 的配对检验）对任何表都先 `astype(int)`：相对丰度表的每个值都被截成 0，R 再以
+`rownames(reads) cannot be empty` 报错。现在先检查配对样本的取值是否都是非负整数，不是就说明需要原始计数表、并指出相对丰度
+该用 `paired_wilcoxon`。
+
+**`causal_effect`**。处理变量有三个水平（IR / IS / Unknown）时只报“需要两个水平” → 现在用 `reference_level` +
+`treated_level` 指定其中两个，其余行剔除并在 `assumptions` 里计数（`case_group` 只有确实是该列的一个水平时才当作
+处理水平）。拼错的 `reference_level` 原先静默回退到第一个水平
+（效应方向可能反过来）→ 拒绝。0 / 1 数值型的处理变量原先编码失败（“only 0 complete samples”）。
+
+**`permanova_strata`**。协变量有缺失值时在 R 里以 `Error in na.fail.default(...)` 失败；不在元数据里的协变量被静默跳过
+（跑的不是用户要的模型）；分组标签缺失的样本变成 “nan” 组。现在缺模型项取值的样本剔除并计数（`n_dropped_missing`、
+`note`），未知的模型项或分组列直接拒绝并列出元数据的列。
+
+**其它**
+
+- 数据检查接口对相对丰度表、代谢组和功能表也报 “Total Reads / reads per sample”。现在按数值判定 `value_scale`
+  （counts / relative_abundance / other），检查页据此显示 Total Reads 或 Column Sum
+- 同一路径 `/analyze/metabolomics` 注册了两次（两份不同的请求模型），OpenAPI 里是重复操作 → 删掉旧的那份
+- WGCNA / DIABLO 路由在服务自己回退到 Python 之后，仍按“装了 R 包”把结果改标为 `R::WGCNA` / `R::mixOmics` → 服务自己的
+  引擎记录优先
+- 模块缺列时的报错是 “Column 'None' not found” → 说明缺的是哪个参数、它需要什么、元数据里有哪些列
+- 前端：`engine` / `is_approximation` / `approximation_note` / `reporting_guidance` 等溯源字段并入 `statistics`（此前只在
+  顶层，页面的提示框读的是 `statistics`）；统计卡不再显示值为 null 的项
+- 文档：README / QUICKSTART / MCP 学生指南 / 方法复核表里关于 ALDEx2 的描述更正；用户手册补检查页卡片的说明
+- 测试：路由注册（无重复操作，文档列出的操作与注册的一致）、ALDEx2 溯源与对比组、合并部位的双表与单表模块、跨部位模块的
+  部位列、多部位会话的元数据列清单、分层 PERMANOVA 的模型项、因果效应的处理水平、检查页的数值尺度各有专门用例；端到端
+  多 4 个
+
+**验证**。全量后端测试 1753 通过、2 跳过（本轮新增 70 个用例）；端到端 67 例全过，开发栈里课堂账号 0 个会话。样例数据
+矩阵复检（80 模块 × 6 数据集）：298 格完整产出、182 格如实拒绝、0 格崩溃或超时，记录已更新；分析页 74 个接口 59 个
+正常、15 个预期拒绝。候选数据集矩阵（80 模块 × 3 种会话布局）：185 格完整产出、54 格如实拒绝（都是上面这些说明）、
+1 格超时——`spiec_easi` 在合并两部位的 1194 样本表上 25 分钟内没有跑完（单部位 597 样本 6.6 分钟），属计算量上限。
+
 ### README 重写，以及逐个实测示例文件后修正的一批缺陷（2026-12-24–25）
 
 **文档**。`README.md` 按现状重写并去掉 Tag2bMap：页面一览、80 个 Agent 模块的分类、导出格式、107 个 API 操作、

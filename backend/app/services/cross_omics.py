@@ -17,6 +17,8 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import braycurtis, pdist, squareform
 from scipy.stats import pearsonr, spearmanr
 
+from app.services.multiomics_common import shared_samples_error
+
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -187,7 +189,7 @@ def run_procrustes(
     """
     common_samples = df1.columns.intersection(df2.columns)
     if len(common_samples) < 3:
-        return {"error": f"Need >=3 common samples, got {len(common_samples)}"}
+        return {"error": shared_samples_error(df1, df2, len(common_samples))}
 
     X = df1[common_samples].T  # samples x features
     Y = df2[common_samples].T
@@ -301,7 +303,7 @@ def run_mantel(
     """
     common_samples = df1.columns.intersection(df2.columns)
     if len(common_samples) < 3:
-        return {"error": f"Need >=3 common samples, got {len(common_samples)}"}
+        return {"error": shared_samples_error(df1, df2, len(common_samples))}
 
     metric_2 = metric_2 or metric
     m1 = _tss(df1[common_samples].T) if metric == "braycurtis" else df1[common_samples].T
@@ -477,12 +479,8 @@ def run_cross_omics_correlation(
     # 1. Align on shared samples
     common = df1.columns.intersection(df2.columns)
     if len(common) < 5:
-        return {
-            "error": (
-                f"Only {len(common)} samples are shared between the two omics tables "
-                "(need >= 5). Check that sample IDs match across both files."
-            )
-        }
+        # five shared samples: a correlation per feature pair needs a few more than a distance
+        return {"error": shared_samples_error(df1, df2, len(common), minimum=5)}
     X1 = df1[common].apply(pd.to_numeric, errors="coerce").fillna(0.0)
     X2 = df2[common].apply(pd.to_numeric, errors="coerce").fillna(0.0)
     n = len(common)

@@ -96,6 +96,6 @@ claude mcp list   # 确认连接成功
 
 ## 6. 结果解读注意事项
 
-- 结果里带 `engine` 字段：`R::ALDEx2` 等表示 R 参考实现；`python::*` 且 `is_approximation=true` 表示 Python 近似实现；`external-mcp::*` 表示外部服务器结果。**近似/外部结果不能直接当作对应方法的原版结果引用。**
+- 结果里带 `engine` 字段：`R::ANCOMBC`、`R::ALDEx2`（配对差异检验的 paired_aldex2）等表示 R 参考实现；`aldex2` 模块是平台自己的 ALDEx2-style 检验，标 `python::aldex2-style`（`group_column` 有三个及以上水平时传 `comparisons: [参照, 比较]` 做两组检验，否则跑跨全部组的 Kruskal-Wallis 并在 `statistics.test_note` 里说明）；`python::*` 且 `is_approximation=true` 表示 Python 近似实现；`external-mcp::*` 表示外部服务器结果。**近似/外部结果不能直接当作对应方法的原版结果引用。**
 - `functional-prediction`（PICRUSt2）目前默认拒绝运行（缺 KO 参考库），这是有意为之。
 - 图的原始数据以大结果形式返回时会被截断（默认前 100 行），完整图表请到网页版对应会话查看。

@@ -16,6 +16,30 @@ import { getInspection, type InspectionResponse } from "@/utils/api";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
+/**
+ * How the per-sample sums of a table are named and formatted. The server says
+ * what the numbers are (``summary.value_scale``): sequencing counts, proportions
+ * (each sample sums to about 1), or something else -- metabolome intensities,
+ * transformed values. Older servers send nothing and are taken to hold counts.
+ */
+function scaleInfo(data: InspectionResponse | null) {
+  const scale: "counts" | "relative_abundance" | "other" = data?.summary?.value_scale ?? "counts";
+  const isRelative = scale === "relative_abundance";
+  const unit = scale === "counts" ? "Reads" : data?.file_type === "metabolome" ? "Intensity" : "Value";
+  const amount = (n: number) =>
+    Math.abs(n) >= 1e6
+      ? n.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 2 })
+      : scale === "counts"
+        ? Math.round(n).toLocaleString()
+        : n.toLocaleString(undefined, { maximumFractionDigits: isRelative ? 3 : 2 });
+  const sumAxis = isRelative
+    ? "Column sum (relative abundance)"
+    : scale === "counts"
+      ? "Reads per sample"
+      : `${unit} per sample`;
+  return { scale, isRelative, unit, amount, sumAxis };
+}
+
 export function Inspection() {
   const navigate = useNavigate();
   const sessionId = useSessionStore((s) => s.sessionId);
@@ -37,7 +61,20 @@ export function Inspection() {
       .finally(() => setLoading(false));
   }, [sessionId]);
 
+  // What the per-sample sums are: a count table has reads, a proportion table
+  // sums to about 1, anything else (metabolome intensities, transformed
+  // values) has no unit worth a name. "Total Reads 566" on a relative-abundance
+  // table read as a broken file.
+  const { isRelative, unit, amount } = scaleInfo(data);
+  const featureWord =
+    data?.file_type === "metabolome"
+      ? "metabolites"
+      : data?.file_type === "function" || data?.file_type === "humann3"
+        ? "genes / pathways"
+        : "OTUs/ASVs/genera";
+
   const librarySizeFigure: PlotlyFigure | null = useMemo(() => {
+    const info = scaleInfo(data);
     if (!data?.library_sizes) return null;
     const entries = Object.entries(data.library_sizes);
     return {
@@ -47,13 +84,20 @@ export function Inspection() {
           y: entries.map(([, v]) => v),
           type: "bar",
           marker: { color: "#1e40af" },
-          name: "Library Size",
+          name: info.scale === "counts" ? "Library Size" : "Column sum",
         },
       ],
       layout: {
-        title: { text: "Library Size Distribution", font: { size: 16 } },
+        title: {
+          text: info.isRelative
+            ? "Feature Sum per Sample"
+            : info.scale === "counts"
+              ? "Library Size Distribution"
+              : `Total ${info.unit} per Sample`,
+          font: { size: 16 },
+        },
         xaxis: { title: "Sample", tickangle: -45, automargin: true },
-        yaxis: { title: "Total Abundance / Reads" },
+        yaxis: { title: info.sumAxis },
         height: 400,
       },
     };
@@ -88,9 +132,30 @@ export function Inspection() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <DataCard title="Data Type" value={data.file_type} badge="Feature Table" badgeVariant="default" />
             <DataCard title="Samples" value={data.sample_count} description="Samples" />
-            <DataCard title="Features" value={data.feature_count.toLocaleString()} description="Features (OTUs/ASVs/genera)" />
-            <DataCard title="Total Reads" value={Math.round(data.summary.total_reads).toLocaleString()} description="Sum over all samples" />
-            <DataCard title="Avg Reads/Sample" value={Math.round(data.summary.mean_reads_per_sample).toLocaleString()} description={`Median ${Math.round(data.summary.median_reads_per_sample).toLocaleString()}`} />
+            <DataCard title="Features" value={data.feature_count.toLocaleString()} description={`Features (${featureWord})`} />
+            {isRelative ? (
+              <>
+                <DataCard
+                  title="Column Sum (mean)"
+                  value={amount(data.summary.mean_reads_per_sample)}
+                  description="Relative abundance: a sample's features add up to about 1"
+                />
+                <DataCard
+                  title="Column Sum (min – max)"
+                  value={`${data.summary.min_reads_per_sample.toFixed(2)} – ${data.summary.max_reads_per_sample.toFixed(2)}`}
+                  description={`Median ${data.summary.median_reads_per_sample.toFixed(3)}`}
+                />
+              </>
+            ) : (
+              <>
+                <DataCard title={`Total ${unit}`} value={amount(data.summary.total_reads)} description="Sum over all samples" />
+                <DataCard
+                  title={`Avg ${unit}/Sample`}
+                  value={amount(data.summary.mean_reads_per_sample)}
+                  description={`Median ${amount(data.summary.median_reads_per_sample)}`}
+                />
+              </>
+            )}
             <DataCard
               title="Sparsity"
               value={`${(data.summary.sparsity * 100).toFixed(1)}%`}

@@ -172,7 +172,8 @@ APPROXIMATION_NOTES: Dict[str, tuple] = {
     # unavailable even on an image where it is installed.
     'maaslin3': ('maaslin3', 'Per-feature linear models; no MaAsLin3 normalisation, '
                              'prevalence/abundance joint modelling or random effects.'),
-    'aldex2': ('ALDEx2', 'Single CLR point estimate; no Monte-Carlo Dirichlet sampling.'),
+    # ALDEx2 is not in this table: the analysis-page route runs the in-house
+    # ALDEx2-style test whatever R holds (services/aldex2.py labels it itself).
     # No package: LEfSe itself is not implemented here (run_lefse is always the
     # Python stand-in, whatever R holds), so the message must not send anyone
     # off to install one.

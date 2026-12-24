@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -171,13 +172,107 @@ def missing_column_error(module: str, kind: str, column: Optional[str],
     """A refusal a user can act on: which column parameter, what it must hold,
     and what the metadata offers (plans that omit the parameter used to get
     "Subject column 'None' not found in metadata.")."""
-    given = f"{kind} '{column}'" if column else f"no {kind}"
+    given = (f"{kind} '{column}' is not in the metadata" if column
+             else f"no {kind} was given (pass it as '{kind.replace(' ', '_')}')")
     have = (", ".join(str(c) for c in metadata_df.columns)
             if isinstance(metadata_df, pd.DataFrame) else "none (no metadata uploaded)")
-    return ValueError(
-        f"{module} needs a metadata column {what}; {given} is not in the metadata. "
-        f"Metadata columns: {have}."
+    return ValueError(f"{module} needs a metadata column {what}; {given}. Metadata columns: {have}.")
+
+
+#: the Agent modules that pair two layers through the subject instead of the sample ID
+SUBJECT_PAIRED_MODULES = ("cross_site_permanova", "cross_site_network", "cross_site_concordance",
+                          "gbdt_interaction", "cross_omics_gbdt")
+
+
+def merged_site_hint(df1, df2, minimum: int = MIN_PAIRED_SAMPLES) -> Optional[str]:
+    """``df1`` merges several body sites -- the sentence that says what to do.
+
+    A multi-site session keeps one microbiome table whose sample IDs are the
+    visit IDs plus a site suffix (``S1_gut`` / ``S1_nasal``) while the
+    metabolome names the visits (``S1``). No analysis that pairs layers by
+    sample ID finds a shared ID between them. Returns None when the two
+    tables are not in that layout.
+    """
+    if df1 is None or df2 is None or df1.shape[1] == 0 or df2.shape[1] == 0:
+        return None
+    ids1 = [str(c) for c in df1.columns]
+    ids2 = {str(c) for c in df2.columns}
+    stems: Dict[str, List[str]] = {}
+    for sample in ids1:
+        stem = re.sub(r"_[A-Za-z0-9]+$", "", sample)
+        if stem != sample:
+            stems.setdefault(stem, []).append(sample)
+    matched = [s for s in stems if s in ids2]
+    if len(matched) < minimum:
+        return None
+    suffixes = sorted({sample[len(stem):] for stem in matched for sample in stems[stem]})
+    first = sorted(stems[matched[0]])[0]
+    return (
+        f"The first table merges several body sites in one sample set: its sample IDs are those of "
+        f"the second table plus a site suffix ({', '.join(suffixes[:6])}; e.g. {first} is visit "
+        f"{matched[0]} at that site), and analyses that pair two layers by sample ID cannot read it. "
+        "For sample-level two-layer analyses upload one body site per session, with sample IDs that "
+        "match the second table. For cross-site questions use the Agent modules that pair the layers "
+        f"through the subject: {', '.join(SUBJECT_PAIRED_MODULES)} "
+        "(cross_omics_gbdt with its site parameter)."
     )
+
+
+def site_suffixes(sample_ids, minimum: int = 3) -> List[str]:
+    """The site suffixes of a table that merges body sites, or [].
+
+    ``S1_gut`` / ``S1_nasal`` / ``S2_gut`` / …: at least ``minimum`` sample
+    stems that each occur with two or more suffixes. Ordinary IDs with one
+    hyphenated or underscored part (``S1_A``, ``Sample_2``) do not qualify.
+    """
+    stems: Dict[str, set] = {}
+    for sample in sample_ids:
+        sample = str(sample)
+        stem = re.sub(r"_[A-Za-z0-9]+$", "", sample)
+        if stem != sample:
+            stems.setdefault(stem, set()).add(sample[len(stem):])
+    repeated = [s for s, found in stems.items() if len(found) >= 2]
+    if len(repeated) < minimum:
+        return []
+    return sorted({suffix for s in repeated for suffix in stems[s]})
+
+
+def merged_table_note(df, minimum: int = 3) -> Optional[str]:
+    """One table that merges body sites -- why a group comparison on it misleads.
+
+    A genus of the gut is zero in every nasal row; a group difference seen
+    at one site is diluted by the other site's rows (on the iPOP example:
+    9 gut genera at p < 0.05 Healthy vs non-healthy, 0 once the nasal rows
+    are added under the same group labels).
+    """
+    suffixes = site_suffixes([] if df is None else df.columns, minimum)
+    if not suffixes:
+        return None
+    return (
+        f"This table merges body sites: its sample IDs carry a site suffix ({', '.join(suffixes[:6])}), "
+        "so every row of the other site(s) enters the same group comparison with a zero for a feature "
+        "that does not occur there, and a difference seen at one site is diluted. Run this analysis on "
+        "one body site's table (strip the suffix, or upload the per-site tables), or use a module that "
+        "models the site."
+    )
+
+
+def shared_samples_error(df1, df2, n_common: int, minimum: int = MIN_PAIRED_SAMPLES) -> str:
+    """Why a two-table analysis cannot run, with what each table holds.
+
+    The services used to answer "Need >=3 common samples, got 0" -- true, and
+    no help to someone whose microbiome table merges body sites.
+    """
+    ids1 = [str(c) for c in df1.columns] if df1 is not None else []
+    ids2 = [str(c) for c in df2.columns] if df2 is not None else []
+    text = (f"Need >= {minimum} samples shared by both tables, got {n_common}. The first table has "
+            f"{len(ids1)} samples (e.g. {', '.join(ids1[:3])}) and the second has {len(ids2)} "
+            f"(e.g. {', '.join(ids2[:3])}); the tables are paired by sample ID.")
+    if n_common == 0:
+        hint = merged_site_hint(df1, df2, minimum)
+        if hint:
+            text += " " + hint
+    return text
 
 
 def _keys(index: Sequence[str], meta: Optional[pd.DataFrame], link_by: Sequence[str]) -> pd.Series:
@@ -265,6 +360,8 @@ def align_layers(
         if Y is not None:
             n1_all, n2_all = int(X.shape[0]), int(Y.shape[0])
             common = [s for s in X.index if s in set(Y.index)]
+            if not common:
+                out["unpaired_hint"] = merged_site_hint(X.T, Y.T, min_samples)
             X, Y = X.loc[common], Y.loc[common]
             out["samples_layer2"] = list(common)
             out["n_unmatched_layer1"] = int(n1_all - len(common))
@@ -305,8 +402,13 @@ def align_layers(
             else:
                 detail = f" (design key {link}: the two layers share no key value)"
         elif Y is not None:
-            detail = (" (the layers share no sample ID; when the two assays name the same sample "
-                      "differently, pair them with link_by = [subject, timepoint])")
+            # a microbiome table that merges body sites behind a site suffix
+            # is the usual reason two layers of one study share nothing
+            if out.get("unpaired_hint"):
+                detail = " (" + out["unpaired_hint"] + ")"
+            else:
+                detail = (" (the layers share no sample ID; when the two assays name the same sample "
+                          "differently, pair them with link_by = [subject, timepoint])")
         else:
             detail = ""
         raise ValueError(

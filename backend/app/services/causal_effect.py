@@ -55,19 +55,43 @@ _ASSUMPTIONS = [
 
 _CATEGORICAL_MAX_LEVELS = 8
 
+#: level values that are a rest category rather than a group to compare
+_NOT_A_GROUP = {"unknown", "unk", "na", "n/a", "none", "missing", "other", "unclassified", "not available", "-"}
 
-def _treatment_encode(series: pd.Series, reference_level: Optional[str]):
-    """Map a two-level treatment column to {0, 1}; 0 = reference."""
+
+def _treatment_encode(series: pd.Series, reference_level: Optional[str],
+                      treated_level: Optional[str] = None):
+    """Map a two-level treatment column to {0, 1}; 0 = reference.
+
+    A column with further levels (IR / IS / Unknown) is usable when the two
+    to compare are named with ``reference_level`` and ``treated_level``: the
+    other rows map to NaN and drop out of the analysis. A named level that is
+    not in the column refuses -- it used to fall back to the first level, so a
+    misspelt reference silently reversed the effect.
+    """
     levels = sorted(str(v) for v in series.dropna().unique())
-    if len(levels) != 2:
+    named = [str(x) for x in (reference_level, treated_level) if x is not None]
+    absent = [x for x in named if x not in levels]
+    if absent:
         raise ValueError(
-            f"treatment_column needs exactly 2 levels, got {levels}; "
-            "the IPTW backend estimates the effect of a binary exposure"
-        )
-    ref = reference_level if reference_level in levels else levels[0]
-    treated_level = levels[1] if ref == levels[0] else levels[0]
+            f"treatment level(s) {absent} are not in the treatment column; its levels are {levels}")
+    if len(levels) != 2 and not (len(named) == 2):
+        # the example names two real groups, not an "Unknown" / "Other" rest category
+        real = [x for x in levels if x.strip().lower() not in _NOT_A_GROUP]
+        example = real[:2] if len(real) >= 2 else levels[:2]
+        raise ValueError(
+            f"treatment_column needs exactly 2 levels, got {levels}; the IPTW backend estimates the "
+            "effect of a binary exposure. To compare two of them name both (reference_level and "
+            f"treated_level, e.g. reference_level=\"{example[0]}\", treated_level=\"{example[-1]}\"); "
+            "the other rows are then left out. Or restrict the session to those rows.")
+    ref = reference_level if reference_level is not None else levels[0]
+    if treated_level is not None and treated_level != ref:
+        other = treated_level
+    else:
+        other = levels[1] if ref == levels[0] else levels[0]
+    treated_level = other
     encode = {ref: 0, treated_level: 1}
-    a = series.map(encode)
+    a = series.astype(str).map(encode)  # as strings: a 0 / 1 column maps like "0" / "1"
     return a, ref, treated_level
 
 
@@ -119,9 +143,15 @@ def run_causal_effect(
     subject_column: Optional[str] = None,
     reference_level: Optional[str] = None,
     weight_truncate_quantile: float = 0.99,
+    treated_level: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Estimate the ATE of ``treatment_column`` on ``outcome_column`` by
     stabilized IPTW. All frames are sample-keyed (one row per subject-time).
+
+    ``reference_level`` / ``treated_level`` name the two levels of a binary
+    exposure; when the column holds further levels (e.g. "Unknown") only the
+    rows of the two named levels enter the analysis, and the result says how
+    many were left out.
 
     Longitudinal tables: pass ``subject_column`` and provide one row per
     subject-time; the outcome stage is then a GEE clustered by subject
@@ -141,7 +171,8 @@ def run_causal_effect(
         raise ValueError(f"subject_column '{subject_column}' not found in metadata")
 
     a_full, ref_level, treated_level = _treatment_encode(meta[treatment_column],
-                                                         reference_level)
+                                                         reference_level, treated_level)
+    n_other_levels = int(meta[treatment_column].notna().sum() - a_full.notna().sum())
     y_full = pd.to_numeric(meta[outcome_column], errors="coerce")
     if y_full.notna().sum() == 0:
         # "only 0 complete samples" sent users looking for missing values
@@ -219,6 +250,11 @@ def run_causal_effect(
     }
 
     assumptions = list(_ASSUMPTIONS)
+    if n_other_levels:
+        assumptions.append(
+            f"{n_other_levels} sample(s) whose '{treatment_column}' is neither {ref_level} nor "
+            f"{treated_level} were left out: the estimate compares the two named levels only."
+        )
     if subject is not None:
         assumptions.append(
             "Longitudinal pooling: propensity weights come from a single "
@@ -242,6 +278,8 @@ def run_causal_effect(
         },
         "weights": {
             "n": int(len(common)),
+            "n_excluded_other_levels": n_other_levels,
+            "levels_in_column": sorted(str(v) for v in meta[treatment_column].dropna().unique()),
             "stabilized": True,
             "truncated_at_quantile": weight_truncate_quantile,
             "n_truncated": n_truncated,

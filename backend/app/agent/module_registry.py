@@ -558,6 +558,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         parameters={
             "group_column": {"type": "string", "default": "Visit"},
             "test_method": {"type": "enum", "options": ["welch", "mannwhitney", "kruskal"], "default": "welch"},
+            "comparisons": {"type": "list", "default": None, "description": "two group labels [reference, test] to compare when group_column holds more than two levels; without it three or more groups get the Kruskal-Wallis test across all of them"},
             "effect_threshold": {"type": "float", "default": 1.0},
             "pvalue_threshold": {"type": "float", "default": 0.05},
         },
@@ -842,7 +843,8 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         parameters={
             "group_column": {"type": "string", "required": True},
             "subject_column": {"type": "string", "required": True},
-            "method": {"type": "enum", "options": ["paired_wilcoxon", "paired_aldex2"], "default": "paired_wilcoxon"},
+            "method": {"type": "enum", "options": ["paired_wilcoxon", "paired_aldex2"], "default": "paired_wilcoxon",
+                       "description": "paired_wilcoxon: CLR + signed-rank on any abundance table. paired_aldex2: the R package with Monte-Carlo Dirichlet sampling; needs R and a RAW COUNT table (relative abundances are refused)"},
             "transformation": {"type": "enum", "options": ["clr", "ilr", "none"], "default": "clr"},
             "pvalue_threshold": {"type": "float", "default": 0.05},
             "groups": {"type": "array", "default": None,
@@ -1030,6 +1032,8 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
                                "description": "Subject ID for longitudinal repeated measures (clustered sandwich SEs)"},
             "reference_level": {"type": "string", "default": None,
                                 "description": "Reference (untreated) level; first sorted level if omitted"},
+            "treated_level": {"type": "string", "default": None,
+                              "description": "Treated level. Required together with reference_level when the column holds more than two levels (e.g. IR / IS / Unknown); the other rows are then left out"},
             "weight_truncate_quantile": {"type": "float", "default": 0.99},
         },
         output_spec={"estimate": "ATE/se/ci95/pvalue", "weights": "ESS/quantiles/truncation",

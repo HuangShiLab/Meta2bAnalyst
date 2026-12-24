@@ -244,6 +244,11 @@ export function MultiSite() {
   const metadataColumns = groupingColumns.map((c) => c.name);
   /** The sites present in the selected site column (reference-site choices). */
   const siteLevels = levelsOf(siteColumn);
+  // The column was not named like a body site and got selected by its level
+  // count (below). On a single-site session with clinical metadata that is the
+  // disease status: say so next to the selector instead of letting the page
+  // compare "sites" called Healthy and Non-healthy.
+  const siteColumnGuessed = Boolean(siteColumn) && !SITE_LIKE.test(siteColumn);
 
   // Snap the column defaults to columns that actually exist in the uploaded
   // metadata. The hard-coded defaults ("Site"/"Subject"/"Visit") 400 with a
@@ -481,6 +486,13 @@ export function MultiSite() {
                 </SelectContent>
               </Select>
             </ParameterItem>
+            {siteColumnGuessed && (
+              <p role="note" data-testid="site-column-guessed" className="md:col-span-2 lg:col-span-3 text-xs text-amber-700">
+                No metadata column is named like a body site; &ldquo;{siteColumn}&rdquo; was selected because it has the
+                fewest levels. Confirm that it tells the body sites apart -- a disease status, a sex or a
+                treatment arm is not a site -- or choose the right column.
+              </p>
+            )}
 
             <ParameterItem label="Subject Column" tooltip="Column identifying individual subjects (needed for paired comparisons)">
               <Select

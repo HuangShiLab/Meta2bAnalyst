@@ -795,9 +795,13 @@ def subject_site_tables(
     per-(subject, site) means first, then each site becomes a
     subjects x features table.
 
-    Returns {site: subjects x features}. When no site column exists the
+    Returns {site: subjects x features}. When no site column is named or
+    found (by its name: Site, body_site, ..., anything ending in "site") the
     whole table is returned under a single "all" layer; when no subject
     column exists rows are treated as subjects already.
+
+    The site column is never guessed from the values: see
+    ``multisite_analysis._detect_site_column``.
     """
     from app.services.multisite_analysis import _detect_site_column, _detect_subject_column
 

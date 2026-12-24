@@ -121,6 +121,37 @@ test.describe('Upload Page', () => {
     await expect(page.getByRole('heading', { name: 'Data Filtering' })).toBeVisible();
   });
 
+  test('a relative-abundance table is not reported in reads (live stack)', async ({ page }) => {
+    test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
+    await login(page);
+    await page.goto('/upload');
+    await page.getByRole('tab', { name: /Upload Now/i }).click();
+    await page.getByRole('checkbox', { name: /Microbiome abundance table/i }).check();
+    await page.getByRole('checkbox', { name: /Grouping metadata/i }).check();
+    // proportions, four genera per sample; S03 keeps only 60 % of its reads classified
+    const table = [
+      'Microbes\tS01\tS02\tS03\tS04',
+      'Bacteroides\t0.5\t0.25\t0.3\t0.1',
+      'Faecalibacterium\t0.3\t0.25\t0.18\t0.3',
+      'Prevotella\t0.1\t0.25\t0.06\t0.3',
+      'Bifidobacterium\t0.1\t0.25\t0.06\t0.3',
+    ].join('\n');
+    const metadata = ['#SampleID\tGroup', 'S01\tA', 'S02\tA', 'S03\tB', 'S04\tB'].join('\n');
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: 'genera_proportions.tsv', mimeType: 'text/tab-separated-values', buffer: Buffer.from(table) },
+      { name: 'metadata.tsv', mimeType: 'text/tab-separated-values', buffer: Buffer.from(metadata) },
+    ]);
+    await expect(page.getByText('genera_proportions.tsv', { exact: true })).toBeVisible();
+    await uploadStaged(page);
+    await expect(page.getByText('Data Ready', { exact: true })).toBeVisible({ timeout: 60000 });
+    await page.getByRole('link', { name: /Data Inspection/i }).click();
+    // the page used to show "Total Reads 4", "Avg Reads/Sample 1" for this table
+    await expect(page.getByText('Column Sum (mean)', { exact: true })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('0.60 – 1.00', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Total Reads$/)).toHaveCount(0);
+    await expect(page.getByText('4/4 matched')).toBeVisible();
+  });
+
   test('a file the platform cannot read is refused with the reason shown (live stack)', async ({ page }) => {
     test.skip(!LIVE, 'needs the live backend: set E2E_BASE_URL=http://localhost:8080');
     await login(page);

@@ -24,6 +24,9 @@ export function EngineNotice({
     /^(python|python-approx|unvalidated|mock)/i.test(engine);
   if (!approximate) return null;
   const note = typeof stats.approximation_note === "string" ? stats.approximation_note : "";
+  // a result that ran another test than the one its page offered (ALDEx2-style
+  // with three or more groups and no pair named)
+  const testNote = typeof stats.test_note === "string" ? stats.test_note : "";
   return (
     <div
       data-testid="engine-notice"
@@ -39,6 +42,7 @@ export function EngineNotice({
           Python approximation — not the published method. Do not report these numbers under the
           method&apos;s name.
         </p>
+        {testNote && <p className="font-medium">{testNote}</p>}
         {engine && <p className="font-mono">{engine}</p>}
         {note && <p>{note}</p>}
       </div>
