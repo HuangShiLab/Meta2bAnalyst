@@ -51,6 +51,33 @@ def _repeated(n_subj=12, seed=11):
     return X, Y, meta
 
 
+def _assert_same_result(a, b, rel=1e-9):
+    """Same structure and values, floats to reduction-order noise.
+
+    Two runs on the same inputs agree bit for bit only when every floating
+    point sum happens in the same order. With several BLAS threads and no R
+    loaded (a host without rpy2), pandas / NumPy reductions can be chunked
+    differently from one call to the next, so an R² may differ in the 16th
+    digit (seen on a 12-vCPU host: 0.045702163263274614 against
+    0.045702163263274725). That is the same result; a changed p-value,
+    feature count, ranking or label is not, and still fails.
+    """
+    if isinstance(a, dict) and isinstance(b, dict):
+        assert list(a) == list(b)
+        for key in a:
+            _assert_same_result(a[key], b[key], rel)
+    elif isinstance(a, list) and isinstance(b, list):
+        assert len(a) == len(b)
+        for x, y in zip(a, b):
+            _assert_same_result(x, y, rel)
+    elif isinstance(a, float) and isinstance(b, float):
+        if np.isnan(a) and np.isnan(b):
+            return
+        assert a == pytest.approx(b, rel=rel, abs=1e-12), (a, b)
+    else:
+        assert a == b, (a, b)
+
+
 # ─────────────────────────────── planted-signal tests
 
 class TestPlantedSignal:
@@ -300,8 +327,8 @@ class TestContract:
         X, Y, meta = _make(per_group=12, metab_signal=True, seed=5)
         a = run_layer_association(X, Y, meta, group_column="disease", n_permutations=199)
         b = run_layer_association(X, Y, meta, group_column="disease", n_permutations=199)
-        assert a["statistics"] == b["statistics"]
-        assert a["layer_table"] == b["layer_table"]
+        _assert_same_result(a["statistics"], b["statistics"])
+        _assert_same_result(a["layer_table"], b["layer_table"])
 
     def test_inputs_not_mutated(self):
         X, Y, meta = _make(metab_signal=True)
@@ -349,7 +376,7 @@ class TestRobustness:
                                   n_permutations=49, n_repeats=2)
         b = run_layer_association(X, Y, meta, group_column="disease", covariates=["age"],
                                   n_permutations=49, n_repeats=2)
-        assert a["statistics"] == b["statistics"]
+        _assert_same_result(a["statistics"], b["statistics"])
 
     def test_duplicate_sample_columns_handled(self):
         X, Y, meta = _make(per_group=8, metab_signal=True, seed=47)

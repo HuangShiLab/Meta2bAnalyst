@@ -83,9 +83,10 @@ jobs:
         working-directory: frontend
         run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/modules.spec.ts --workers=1
 
-      # Paper2Agent UI chain. CI has no LLM key (docker/.env is gitignored),
-      # so the full PDF->plan->confirm->execute case skips itself via a probe;
-      # the graceful-degradation case still runs and pins the error path.
+      # Paper2Agent UI chain. CI has no LLM key (docker/.env is gitignored).
+      # The full PDF->plan->confirm->execute case skips when the backend
+      # answers "LLM is not configured"; the graceful-degradation case always
+      # runs and pins the error path.
       - name: Run paper2agent chain
         working-directory: frontend
         run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/paper2agent.spec.ts --workers=1
