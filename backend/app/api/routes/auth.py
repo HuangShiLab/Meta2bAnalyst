@@ -188,6 +188,17 @@ def ensure_student_accounts(db: DBSession) -> None:
     """
     if not settings.SEED_STUDENT_ACCOUNTS or settings.STUDENT_ACCOUNT_COUNT <= 0:
         return
+    password = settings.STUDENT_ACCOUNT_PASSWORD
+    if not (password or "").strip():
+        # The Compose files pass ${STUDENT_ACCOUNT_PASSWORD:-}, so "left unset"
+        # arrives here as "" instead of the built-in default. The login route
+        # accepts any string, so a blank hash would be a working password.
+        logger.error(
+            "SEED_STUDENT_ACCOUNTS is on but STUDENT_ACCOUNT_PASSWORD is blank: "
+            "no classroom accounts were created. Set STUDENT_ACCOUNT_PASSWORD "
+            "in docker/.env, or remove the variable to use the built-in default."
+        )
+        return
     names = [f"student{i:02d}" for i in range(1, settings.STUDENT_ACCOUNT_COUNT + 1)]
     existing = {
         row.username
@@ -200,7 +211,7 @@ def ensure_student_accounts(db: DBSession) -> None:
         db.add(
             User(
                 username=name,
-                password_hash=hash_password(settings.STUDENT_ACCOUNT_PASSWORD),
+                password_hash=hash_password(password),
                 role="student",
             )
         )

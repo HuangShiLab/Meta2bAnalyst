@@ -205,6 +205,59 @@ class TestApproximationOptIn:
         assert resp.status_code == 400, resp.text
         assert "allow_approximation" in resp.json()["detail"]
 
+    @pytest.mark.parametrize("method", ["kruskal", "ANOVA", "no_such_method", "welch"])
+    def test_differential_route_refuses_a_test_it_does_not_have(self, client, uploaded_session, method):
+        """The engine's last branch ran Mann-Whitney for any name it did not
+        know and returned the result labelled with that name."""
+        resp = client.post(f"/api/v1/sessions/{uploaded_session}/analyze/differential",
+                           json={"group_column": "Treatment", "parameters": {"test_method": method}})
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert method in detail
+        assert "wilcoxon" in detail and "comparisons" in detail
+
+    @pytest.mark.parametrize("method", ["Wilcoxon", "WILCOXON", " mannwhitney ", "T-test"])
+    def test_differential_route_reads_known_test_names_in_any_case(self, client, uploaded_session, method):
+        resp = client.post(f"/api/v1/sessions/{uploaded_session}/analyze/differential",
+                           json={"group_column": "Treatment", "parameters": {"test_method": method}})
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["result_data"]["group2"]
+
+    def test_differential_engine_refuses_an_unknown_test_itself(self):
+        """Callers that bypass the route (the worker, the generic analysis
+        runner) get the same refusal from the engine."""
+        from app.services.analysis_engine import run_differential_analysis
+
+        rng = np.random.default_rng(0)
+        samples = [f"S{i}" for i in range(12)]
+        table = pd.DataFrame(rng.poisson(50, (8, 12)), index=[f"f{i}" for i in range(8)], columns=samples)
+        meta = pd.DataFrame({"group": ["a"] * 6 + ["b"] * 6}, index=samples)
+
+        refused = run_differential_analysis(table, meta, {"group_column": "group", "test_method": "kruskal"})
+        assert "kruskal" in refused["error"]
+        assert "Mann-Whitney" in refused["error"]
+
+        for name in ("Wilcoxon", "MANNWHITNEY", "t-test", "TTest"):
+            ok = run_differential_analysis(table, meta, {"group_column": "group", "test_method": name})
+            assert "error" not in ok, (name, ok)
+            assert len(ok["all_features"]) == 8
+
+    def test_generic_analysis_endpoint_names_the_job_types_it_queues(self, client, uploaded_session):
+        """`analysis_type` is informational on /analyze/* but is the job type
+        here: a missing or unknown one crashed on a NOT NULL constraint (500)."""
+        url = f"/api/v1/sessions/{uploaded_session}/analysis"
+
+        missing = client.post(url, json={"group_column": "Treatment"})
+        assert missing.status_code == 422, missing.text
+
+        unknown = client.post(url, json={"analysis_type": "no_such_job", "group_column": "Treatment"})
+        assert unknown.status_code == 422, unknown.text
+        assert "alpha" in unknown.json()["detail"]
+
+        ok = client.post(url, json={"analysis_type": "alpha", "group_column": "Treatment"})
+        assert ok.status_code == 201, ok.text
+        assert ok.json()["job_type"] == "alpha"
+
     def test_lefse_route_refuses_without_and_labels_with_opt_in(self, client, uploaded_session):
         url = f"/api/v1/sessions/{uploaded_session}/analyze/lefse"
         refused = client.post(url, json={"group_column": "Treatment",

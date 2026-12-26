@@ -55,7 +55,10 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env (install.sh generates one)}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SEED_STUDENT_ACCOUNTS: ${SEED_STUDENT_ACCOUNTS:-false}
-      STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-}
+      # Never forward an empty value: an unset variable would arrive as "" and
+      # override the built-in default (the backend refuses to seed classroom
+      # accounts with a blank password).
+      STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-Meta2b-2026}
       # LLM assist (optional). Leave KIMI_API_KEY empty to run without LLM:
       # analyses are unaffected; the planner falls back to rules and
       # interpretation to templates. Any OpenAI-compatible endpoint works.

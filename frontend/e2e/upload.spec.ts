@@ -61,6 +61,13 @@ test.describe('Upload Page', () => {
     await expect(page.getByText(/browsing as a guest/i)).toBeVisible();
     await expect(page.locator('a[href="/login"]', { hasText: /sign in/i }).first()).toBeVisible();
     await expect(page.getByRole('tab', { name: /My Data/i })).toBeDisabled();
+    // A demo dataset is loaded into a new session, and guests cannot create
+    // one: the page used to promise the opposite and then fail silently.
+    await expect(page.getByText(/demo datasets (work|stay)/i)).toHaveCount(0);
+    test.skip(!LIVE, 'the demo loader needs the live backend');
+    await page.getByRole('tab', { name: /Example Data/i }).click();
+    await page.getByRole('button', { name: /^Microbiome/ }).click();
+    await expect(page.getByRole('alert')).toContainText(/sign in first/i, { timeout: 20_000 });
   });
 
   test('should stage the example files of the QIIME 2 pipeline', async ({ page }) => {

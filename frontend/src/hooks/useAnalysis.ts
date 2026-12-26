@@ -169,7 +169,11 @@ export function useAnalysis() {
 
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-      const cacheKey = `${type}-${JSON.stringify(params)}`;
+      // The session is part of the key: the analysis pages let the user switch
+      // datasets without leaving (My Data / Example Data), and a key made of
+      // the analysis and its parameters alone served the previous dataset's
+      // numbers under the new one's name.
+      const cacheKey = `${sessionId}|${type}-${JSON.stringify(params)}`;
       if (resultsCache[cacheKey]) {
         setState({ isLoading: false, error: null, result: resultsCache[cacheKey] });
         return resultsCache[cacheKey];

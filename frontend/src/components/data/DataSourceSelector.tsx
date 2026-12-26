@@ -367,6 +367,7 @@ export function DataSourceSelector({ requires, sessionId, onSessionReady, varian
   const [demoProgress, setDemoProgress] = useState<{ done: number; total: number; current: string } | null>(null);
 
   const handleDemo = async (dataset: DemoDataset) => {
+    setUploadError(null);
     setDemoLoading(dataset.id);
     setDemoProgress({ done: 0, total: dataset.files.length, current: "" });
     try {
@@ -614,6 +615,11 @@ export function DataSourceSelector({ requires, sessionId, onSessionReady, varian
 
       {/* ── example data ── */}
       <TabsContent value="demo" className="mt-3 space-y-3">
+        {/* A failure here is set on the same state the Upload Now panel shows;
+            it has to be visible on this panel too (guests hit it at once). */}
+        {uploadError && (
+          <p role="alert" className="text-sm text-destructive">{uploadError}</p>
+        )}
         <div className="grid gap-2 sm:grid-cols-2">
           {DEMO_DATASETS.map((d) => (
             <button

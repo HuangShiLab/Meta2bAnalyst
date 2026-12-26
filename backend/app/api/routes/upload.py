@@ -230,7 +230,7 @@ async def upload_chunk(
     upload_id: str = Form(..., description="Unique upload identifier (UUID)"),
     chunk_index: int = Form(..., ge=0, description="Chunk index starting from 0"),
     total_chunks: int = Form(..., ge=1, description="Total number of chunks"),
-    file_type: str = Form(..., description="File type: feature_table, biom, shared, taxonomy, metadata, strain, microbiome, metabolome, metaphlan, humann3"),
+    file_type: str = Form(..., description="File type: feature_table, biom, shared, microbiome, metabolome, metaphlan, humann3, function (functional gene table), taxonomy, metadata, strain"),
     original_filename: str = Form(..., description="Original filename"),
     db: DBSession = Depends(get_db),
 ):
@@ -459,7 +459,7 @@ async def get_upload_progress(upload_id: str, session_id: str):
 async def upload_file(
     session_id: str,
     http_request: Request,
-    file_type: str = Form(..., description="File type: feature_table, biom, shared, taxonomy, metadata, strain, microbiome, metabolome, metaphlan, humann3"),
+    file_type: str = Form(..., description="File type: feature_table, biom, shared, microbiome, metabolome, metaphlan, humann3, function (functional gene table), taxonomy, metadata, strain"),
     file: UploadFile = File(...),
     db: DBSession = Depends(get_db),
 ):

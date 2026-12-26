@@ -78,7 +78,8 @@ export function Login() {
               <Link to="/" className="text-primary underline">
                 Continue as guest
               </Link>{" "}
-              — demo datasets work without an account.
+              — you can look around; loading a demo dataset or uploading data
+              needs an account.
             </p>
           </form>
         </CardContent>

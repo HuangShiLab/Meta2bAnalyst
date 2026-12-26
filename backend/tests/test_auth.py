@@ -118,3 +118,61 @@ class TestAuthEndpoints:
             headers={"Authorization": f"Bearer {admin_token}"},
         )
         assert dupe.status_code == 409
+
+
+class TestStartupSeeding:
+    """Both Compose files pass ``${STUDENT_ACCOUNT_PASSWORD:-}``, so a variable
+    the deployer left unset reaches the app as an empty string rather than as
+    the built-in default in config.py."""
+
+    @pytest.fixture(autouse=True)
+    def _empty_users_table(self, db_session):
+        # The SQLite file behind test_engine is shared by the whole session.
+        db_session.query(User).delete()
+        db_session.commit()
+
+    def _settings(self, monkeypatch, password):
+        from app.config import settings
+
+        monkeypatch.setattr(settings, "SEED_STUDENT_ACCOUNTS", True)
+        monkeypatch.setattr(settings, "STUDENT_ACCOUNT_PASSWORD", password)
+
+    def test_login_route_accepts_an_empty_password(self, client, db_session):
+        """Why seeding must never store a blank password: nothing downstream
+        would stop it from being used."""
+        db_session.add(User(username="blank", password_hash=hash_password(""), role="student"))
+        db_session.commit()
+
+        ok = client.post("/api/v1/auth/login", json={"username": "blank", "password": ""})
+        assert ok.status_code == 200
+
+    def test_no_classroom_accounts_without_a_password(self, db_session, monkeypatch, caplog):
+        from app.api.routes.auth import ensure_student_accounts
+
+        self._settings(monkeypatch, "")
+        with caplog.at_level("ERROR"):
+            ensure_student_accounts(db_session)
+
+        assert db_session.query(User).count() == 0
+        assert "STUDENT_ACCOUNT_PASSWORD" in caplog.text
+
+    def test_whitespace_password_is_treated_as_unset(self, db_session, monkeypatch, caplog):
+        from app.api.routes.auth import ensure_student_accounts
+
+        self._settings(monkeypatch, "   ")
+        with caplog.at_level("ERROR"):
+            ensure_student_accounts(db_session)
+
+        assert db_session.query(User).count() == 0
+
+    def test_classroom_accounts_seeded_with_a_real_password(self, db_session, monkeypatch):
+        from app.api.routes.auth import ensure_student_accounts
+
+        self._settings(monkeypatch, "Meta2b-2026")
+        ensure_student_accounts(db_session)
+
+        rows = db_session.query(User).order_by(User.username).all()
+        assert [r.username for r in rows] == [f"student{i:02d}" for i in range(1, 11)]
+        assert all(r.role == "student" for r in rows)
+        assert verify_password("Meta2b-2026", rows[0].password_hash)
+        assert not verify_password("", rows[0].password_hash)

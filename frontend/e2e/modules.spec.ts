@@ -40,6 +40,7 @@ let multiSiteSession = '';
 let twoBradSession = '';
 let humann3Session = '';
 let clinicalSession = '';
+let otherTableSession = '';
 
 async function upload(
   ctx: Awaited<ReturnType<typeof request.newContext>>,
@@ -205,6 +206,13 @@ test.describe('Module regression (live stack)', () => {
     await upload(ctx, clinicalSession, 'metadata', 'clinical_metadata.tsv', Buffer.from(clinicalMeta));
     await upload(ctx, clinicalSession, 'feature_table', 'Matched_microbes_abd_261.tsv', fs.readFileSync(SAMPLE.featureTable));
 
+    // The same metadata over a different feature table (the metabolites): the
+    // dataset a user switches to on an analysis page without leaving it.
+    const s5 = await ctx.post(`${API}/sessions`, { headers: auth, data: { name: 'e2e-modules-other-table' } });
+    otherTableSession = (await s5.json()).id;
+    await upload(ctx, otherTableSession, 'metadata', 'Matched_metadata_261.tsv', fs.readFileSync(SAMPLE.metadata));
+    await upload(ctx, otherTableSession, 'feature_table', 'Matched_metabolites_abd_261.txt', fs.readFileSync(SAMPLE.metabolome));
+
     await ctx.dispose();
   });
 
@@ -213,7 +221,7 @@ test.describe('Module regression (live stack)', () => {
   // be loaded (HTTP 413 on upload).
   test.afterAll(async () => {
     const ctx = await request.newContext({ baseURL: BASE });
-    for (const sid of [mainSession, strainSession, multiSiteSession, clinicalSession]) {
+    for (const sid of [mainSession, strainSession, multiSiteSession, clinicalSession, otherTableSession]) {
       if (sid) await ctx.delete(`${API}/sessions/${sid}`, { headers: { Authorization: `Bearer ${token}` } });
     }
     await ctx.dispose();
@@ -378,6 +386,34 @@ test.describe('Module regression (live stack)', () => {
       await page.getByTestId('tab-advanced').click();
       await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'Source Tracking (FEAST)' }).first().click();
       await runModuleExpectingRefusal(page, /run analysis/i, '/analyze/source-tracking', /which samples are sources and which are sinks/);
+    });
+
+    // The result cache was keyed by analysis + parameters only. Switching to
+    // another dataset on this page (My Data) and running the same analysis
+    // with the same parameters showed the previous dataset's numbers: no
+    // request was made at all.
+    test('switching to another dataset re-runs the analysis instead of showing the previous result', async ({ page }) => {
+      await openPage(page, mainSession, '/microbiome');
+      const shannonP = () =>
+        page.locator('p.uppercase', { hasText: /^SHANNON PVALUE$/i }).locator('xpath=following-sibling::p[1]');
+      const runAlphaByGroup = async () => {
+        await page.locator('[role="tabpanel"][data-state="active"]').getByRole('combobox').first().click();
+        await page.getByRole('option', { name: 'Group', exact: true }).click();
+        await page.getByRole('button', { name: /^Run Analysis$/ }).click();
+      };
+      await runAlphaByGroup();
+      await expect(shannonP()).toBeVisible({ timeout: RUN_TIMEOUT });
+      const firstP = (await shannonP().innerText()).trim();
+
+      await page.getByRole('tab', { name: /My Data/i }).click();
+      await page.getByRole('button', { name: /e2e-modules-other-table/ }).first().click();
+      const posted = page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().includes(`/sessions/${otherTableSession}/analyze/alpha-diversity`),
+        { timeout: 30_000 },
+      );
+      await runAlphaByGroup();
+      expect((await posted).status()).toBeLessThan(300);
+      await expect(shannonP()).not.toHaveText(firstP, { timeout: RUN_TIMEOUT });
     });
   });
 

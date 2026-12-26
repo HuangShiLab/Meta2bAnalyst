@@ -1138,6 +1138,38 @@ async def analyze_nmds(
 
 # ─────────────────────────────── Differential Analysis
 
+# test_method values the differential endpoint can run, as the keys the
+# branches below compare against (case-insensitive).
+_DIFFERENTIAL_TESTS = {
+    'ttest': 't-test', 't-test': 't-test',
+    'wilcoxon': 'wilcoxon', 'mannwhitney': 'wilcoxon',
+    'deseq2': 'deseq2', 'edger': 'edger', 'ancombc': 'ancombc',
+    'lefse': 'lefse', 'maaslin3': 'maaslin3',
+}
+
+
+def _check_differential_method(raw: Any) -> str:
+    """Return the key the differential branches dispatch on, or refuse.
+
+    A name this endpoint does not have used to reach the engine's last branch,
+    which ran Mann-Whitney for anything and returned it labelled with the name
+    that was asked for ("kruskal", "ANOVA", misspellings).
+    """
+    key = str(raw or 'mannwhitney').strip().lower()
+    if key not in _DIFFERENTIAL_TESTS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unknown differential test_method {raw!r}. Supported: t-test, wilcoxon "
+                "(Mann-Whitney), deseq2, edger, ancombc, lefse, maaslin3. Each compares two "
+                "groups: for a column with more than two levels name the pair in "
+                "`comparisons`, e.g. [\"T1\", \"T4\"]. Kruskal-Wallis / ANOVA across all "
+                "groups are not offered as a differential-abundance test; they are available "
+                "for alpha-diversity indices and as the ALDEx2-style module's explicit option."
+            ),
+        )
+    return key
+
 
 @router.post(
     '/sessions/{session_id}/analyze/differential',
@@ -1161,13 +1193,16 @@ async def analyze_differential(
     if metadata_df is None or request.group_column not in metadata_df.columns:
         raise HTTPException(status_code=400, detail='Metadata with valid group_column is required')
 
+    # Refuse before a job is created or queued, on both the sync and the worker path.
+    method_key = _check_differential_method(request.parameters.get('test_method', 'mannwhitney'))
+
     try:
         job = AnalysisJob(
             session_id=session_id,
             job_type='differential',
             parameters={
                 'group_column': request.group_column,
-                'test_method': request.parameters.get('test_method', 'mannwhitney'),
+                'test_method': method_key,
                 'pvalue_threshold': request.parameters.get('pvalue_threshold', 0.05),
             },
             status='pending',
@@ -1181,13 +1216,12 @@ async def analyze_differential(
             logger.info(f"Large dataset detected ({df.shape}), using async differential task")
             job.status = 'pending'
             db.commit()
-            method_key = request.parameters.get('test_method', 'mannwhitney')
             # Only pairwise tests need a two-group contrast; multi-group
             # methods (LEfSe, MaAsLin3) must not be forced through
             # resolve_comparison_groups — that rejected every 7-visit study.
             pairwise = method_key in (
                 'wilcoxon', 'mannwhitney', 'ttest', 't-test',
-                'deseq2', 'DESeq2', 'edger', 'edgeR', 'ancombc', 'ANCOM-BC',
+                'deseq2', 'edger', 'ancombc',
             )
             g1 = g2 = ""
             if pairwise:
@@ -1997,6 +2031,16 @@ async def analyze_library_size(
 # ─────────────────────────────── Legacy job creation / result / run endpoints
 
 
+# Job types run_analysis (below) knows how to run; the generic queue endpoint
+# used to store any other string, and a missing one crashed on the NOT NULL
+# constraint with a 500.
+_GENERIC_JOB_TYPES = (
+    'alpha', 'beta', 'differential', 'pcoa', 'nmds', 'heatmap', 'permanova', 'anosim',
+    'lefse', 'random_forest', 'network', 'correlation', 'pathway', 'metabolomics',
+    'sparse_cca', 'rda', 'o2pls',
+)
+
+
 @router.post(
     '/sessions/{session_id}/analysis',
     response_model=AnalysisResponse,
@@ -2012,6 +2056,16 @@ async def create_analysis(
     session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail=f'Session {session_id} not found')
+
+    if request.analysis_type not in _GENERIC_JOB_TYPES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"analysis_type {request.analysis_type!r} is not an analysis this endpoint can queue; "
+                f"it is required here (unlike the dedicated /analyze/* endpoints, where it is informational). "
+                f"Use one of: {', '.join(_GENERIC_JOB_TYPES)}."
+            ),
+        )
 
     try:
         job = AnalysisJob(

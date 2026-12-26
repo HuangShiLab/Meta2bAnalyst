@@ -53,9 +53,9 @@ export function UploadPage() {
         <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            You are browsing as a <strong>guest</strong>. Demo datasets stay
-            available on the analysis pages, but uploading your own data
-            requires an account —{" "}
+            You are browsing as a <strong>guest</strong> and can look around the
+            analysis pages. Loading a demo dataset and uploading your own data
+            both need an account —{" "}
             <Link to="/login" className="font-medium text-primary underline">
               sign in
             </Link>{" "}

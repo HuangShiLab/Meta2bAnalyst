@@ -212,7 +212,7 @@ const ALDEx2_TEST_NAMES: Record<string, string> = {
 export function Microbiome() {
   const sessionStore = useSessionStore();
   const setCurrentStep = useSessionStore((state) => state.setCurrentStep);
-  const { runAnalysis, isLoading, result, clearResult, error: analysisError } = useAnalysis();
+  const { runAnalysis, isLoading, result, clearResult, clearCache, error: analysisError } = useAnalysis();
 
   useEffect(() => {
     setCurrentStep("microbiome");
@@ -828,7 +828,12 @@ export function Microbiome() {
             { type: "metadata", label: "Grouping metadata", required: true, formats: [".csv", ".tsv", ".txt"] },
           ]}
           sessionId={hasSession ? sessionId : null}
-          onSessionReady={(sid) => sessionStore.setSessionId(sid)}
+          onSessionReady={(sid) => {
+            // A newly confirmed data source (another dataset, or new files in this
+            // one) must not reuse results cached for what was there before.
+            clearCache();
+            sessionStore.setSessionId(sid);
+          }}
         />
 
         <h1 data-testid="analysis-title" className="text-2xl font-bold tracking-tight flex items-center gap-2">

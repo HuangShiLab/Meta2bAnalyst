@@ -2531,12 +2531,22 @@ def run_differential_analysis(
     except ValueError as e:
         return {'error': str(e)}
 
-    if test_method in ('ttest', 't-test'):
+    method_key = str(test_method).strip().lower()
+    if method_key in ('ttest', 't-test'):
         diff_df = engine.differential_ttest(df, metadata_df, group_column, g1, g2)
-    elif test_method in ('wilcoxon', 'mannwhitney'):
+    elif method_key in ('wilcoxon', 'mannwhitney'):
         diff_df = engine.differential_wilcoxon(df, metadata_df, group_column, g1, g2)
     else:
-        diff_df = engine.differential_wilcoxon(df, metadata_df, group_column, g1, g2)
+        # This branch used to run Mann-Whitney for any name it did not know and
+        # return the result under that name ("kruskal", "ANOVA", typos).
+        return {'error': (
+            f"Unknown differential test_method {test_method!r}: what would have run is the "
+            "Mann-Whitney test. This engine runs t-test or wilcoxon (Mann-Whitney), each "
+            "comparing two groups; deseq2, edger, ancombc, lefse and maaslin3 are dispatched "
+            "by the API route. Kruskal-Wallis / ANOVA across all groups are not offered as a "
+            "differential-abundance test; for a column with more than two levels name the "
+            "pair in `comparisons`."
+        )}
 
     return {
         'group_column': group_column,

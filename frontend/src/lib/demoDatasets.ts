@@ -28,7 +28,7 @@ export const DEMO_DATASETS: DemoDataset[] = [
   {
     id: "microbiome",
     label: "Microbiome",
-    description: "Huang mBio 2021 · 261-sample genus abundance table + metadata (20 clinical/visit variables)",
+    description: "Huang mBio 2021 · 261-sample genus abundance table + metadata (19 clinical/visit variables)",
     sessionName: "Demo - Microbiome (mBio 2021)",
     files: [
       { name: "Matched_microbes_abd_261.tsv", fileType: "microbiome" },
@@ -48,7 +48,7 @@ export const DEMO_DATASETS: DemoDataset[] = [
   {
     id: "multi-omics",
     label: "Multi-omics",
-    description: "Microbiome + metabolome (2 files each); merged 20-column metadata uploaded last as the unified metadata",
+    description: "Microbiome + metabolome (2 files each); merged 19-variable metadata uploaded last as the unified metadata",
     sessionName: "Demo - Multi-omics (mBio 2021)",
     files: [
       { name: "Matched_microbes_abd_261.tsv", fileType: "microbiome" },
@@ -89,6 +89,13 @@ export async function loadDemoDataset(
     body: JSON.stringify({ name: dataset.sessionName }),
   });
   if (!sessionRes.ok) {
+    // A demo dataset lives in a session of its own, and guests cannot create
+    // sessions: say so instead of a bare 401.
+    if (sessionRes.status === 401) {
+      throw new Error(
+        "Sign in first: loading a demo dataset needs an account (your own, or a classroom account).",
+      );
+    }
     throw new Error(`Failed to create demo session (HTTP ${sessionRes.status})`);
   }
   const session = (await sessionRes.json()) as { id: string };
