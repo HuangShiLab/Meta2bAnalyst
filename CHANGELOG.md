@@ -4,6 +4,47 @@
 
 ## [Unreleased]
 
+### 全新构建复核：按 README 的命令清空缓存重建镜像（2026-12-26）
+
+此前所有验证用的镜像建于 2026-11-25，而 `requirements.txt` 不设上界，镜像装的是构建当天的最新版。这次清空构建缓存、按 README 的命令重建，
+并在新镜像里不补装任何包跑全部测试。
+
+**依赖**
+
+- 新镜像解析到 scikit-learn 1.10.0（旧镜像 1.9.1），代码在它上面跑不起来：库在 1.8 把 `MDS(dissimilarity="precomputed")` 改名为 `metric`、
+  布尔型 `metric` 改为 `metric_mds`，把 `LogisticRegression(penalty=…)` 并入 `l1_ratio` 并去掉 `n_jobs`，1.10 起不再接受旧写法。
+  NMDS、系统发育排序、Python 的 PCoA 回退、多部位嵌入与 Songbird 全部报错，8 个测试失败。新增 `services/sklearn_compat.py`，
+  按已安装版本的签名选择写法，调用处一律经它构造；1.9.1 与 1.10.0 上都跑通
+- 依赖核对：`pip check` 无冲突，`requirements.txt` 30 项全部满足；必需的 R 包（vegan、DESeq2、edgeR、ALDEx2、WGCNA、sva、ANCOMBC、mixOmics
+  及版本钉）全部在。可选包里 lefser（它依赖的 ggtree 与 CRAN 版 ggplot2 4.0.5 不兼容）、maaslin3、SpiecEasi 在 Bioconductor 3.20 下装不上，
+  与 README 的说明一致
+- `docker/install_r_packages.R` 把装不上的可选包报成 “installed but its namespace does not load: there is no package called …”，自相矛盾；
+  现在区分“没装上”与“在盘上但加载失败”
+
+**模块**
+
+- `spiec_easi`：镜像里没有 R 包 SpiecEasi 时运行的是平台的 Python 实现，结果此前只用一个 `r_engine_used: false` 说明。现在结果带
+  `engine`（`R::SpiecEasi` 或 `python::spiec-easi`），模块说明与方法速查表写明它不是 SpiecEasi 软件包
+- `spiec_easi` 的 `method: "slr"` 只能由 R 包运行，Python 路径却把它——以及任何拼错的名字、大写的 `MB`——当作 graphical lasso 运行，
+  并按请求的名字标注。现在拒绝并说明可选 `mb` / `glasso`；R 调用失败时 `slr` 不再落到 Python 路径
+- Agent 页每一步只显示执行器筛出的摘要，而摘要把结果顶层的 `engine` / `is_approximation` 和多组学模块 `provenance` 记录里的
+  `engine` / `fidelity` / `reference` 都筛掉了：只有把这些写进自己 `statistics` 的模块才在卡片上看得出引擎，其余的替身实现与原软件
+  在界面上没有区别。现在这些字段一并进入摘要，模块自己写进 `statistics` 的值优先
+
+**构建与文档**
+
+- 实测（Apple M4 Max 16 核，Docker 分配 12 核）：清空构建缓存后后端镜像 14 分钟，其中 R 包约 12 分钟，前端镜像 20 秒，需要约 20 GB
+  可用磁盘；只改 Python 代码再构建约 1 分钟，镜像齐全时 `up --build -d` 16 秒启动。README 与 QUICKSTART 原先写的“需要数 GB”偏少，
+  据此更正，FAQ 增加首次构建失败（磁盘不足、拉不到基础镜像）的处置
+- 根目录 `Makefile` 自最初的部署提交后没有更新过：改为装有 Compose v2 时用 `docker compose`；`make test` 改为在构建好的镜像里运行
+  （此前要求主机上有装好 R 的虚拟环境）；`make clean` 不再执行全局的 `docker system prune -f`——它会删掉其他项目的镜像与构建缓存——
+  只删除本项目的容器、网络与数据卷
+
+**验证**：最终镜像（含上述全部改动）里按 README 的命令、不补装任何包跑后端全量测试 1809 例——1808 通过、1 跳过（该例只在 R 不可用时
+运行）；用 README 的 `docker compose … up --build -d` 重建的栈上端到端 68 例全部通过。`make` 各目标以 `make -n` 干跑核对；安装脚本的新措辞
+在真实构建日志里确认。`spiec_easi` 经线上 `/agent/execute` 核对：`slr` 与拼错的方法名返回带可选方法的 `step_error`，`mb` 的摘要带
+`engine: python::spiec-easi`。适配层的 18 个测试另在旧镜像（scikit-learn 1.9.1）里跑通。
+
 ### 审查 README 与代码是否一致时修正的问题（2026-12-26）
 
 把 README、QUICKSTART 与 `docs/api_guide.md` 的每一条说法对照代码，并在部署好的栈上逐条运行；核对中撞见的几处“看起来成功、其实不对”一并改掉。
@@ -33,8 +74,8 @@
 - QUICKSTART、学生指南、内网部署文档同步了上述更正
 
 **验证**：后端 1769 例——1768 通过、1 跳过（该例只在 R 不可用时运行）；端到端 68 例全部通过；README 的 API 片段与
-`docs/api_guide.md` 的 Python 示例逐字运行通过。测试所用镜像建于 2026-11-25，早于 `mofapy2`、`openpyxl` 进入 `requirements.txt`，
-测试容器里补装了这两个包；按当前提交重新构建镜像未在本机进行（磁盘余量不足）。
+`docs/api_guide.md` 的 Python 示例逐字运行通过。这一节的验证在 2026-11-25 的镜像里完成（该镜像早于 `mofapy2`、`openpyxl` 进入
+`requirements.txt`，测试容器里补装了这两个包）；同日按当前提交的全新构建见上一节。
 
 ### 拿一份候选示例数据把每个模块跑一遍之后修正的缺陷（2026-12-25）
 

@@ -8,8 +8,8 @@
 ## 1. 前置条件
 
 - Docker Desktop（或 Docker Engine）+ Docker Compose v2（`docker compose` 子命令）
-- 磁盘：镜像含 R 与 Bioconductor，需要数 GB
-- 源码构建时，R 包从源码编译，首次构建视机器而定需要数十分钟；之后启动是秒级
+- 磁盘：首次构建需要约 20 GB 可用空间（基础镜像 6.4 GB、构建缓存约 8 GB、后端镜像 11.4 GB）
+- 时间：R 包从源码编译，首次构建在一台 16 核的 Apple Silicon Mac 上实测 14 分钟（前端镜像 20 秒），核数少的机器更久；之后启动是秒级
 
 ## 2. 启动
 
@@ -98,7 +98,7 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 | 差异分析对多组变量返回 **400**，要求指定 `comparisons` | 不默认“取前两组”静默比较；请显式指定，如 `"comparisons": ["T4","T9"]` |
 | UniFrac / PICRUSt2 功能预测返回 **400** | 分别需要系统发育树和真实的 KO 参考表，上传数据里都没有；默认停用并说明替代做法 |
 | 结果里有 `is_approximation: true` | 该结果来自 Python 近似而非原始实现，**不可以按原方法名报告**（LEfSe、MaAsLin3） |
-| 结果里有 `engine` 字段 | `R::DESeq2` 表示真的跑了 R 包；`python-approx::*` 表示是近似 |
+| 结果里有 `engine` 字段 | `R::DESeq2` 表示真的跑了 R 包；`python-approx::*` 表示是近似；`python::spiec-easi` 表示按 SPIEC-EASI 步骤写的 Python 实现（镜像里没有 R 包 SpiecEasi） |
 | 分析返回 400 和一段说明 | 数据不支持这项分析（缺分组列、缺受试者列、需要两层而只有一层……）；说明里写了需要什么 |
 | 用 Jaccard 距离做肠型分析报错 | 有些数据每个样本都含全部特征，Jaccard 距离全为 0；换 Bray-Curtis |
 

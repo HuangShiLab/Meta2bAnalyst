@@ -160,6 +160,7 @@ Data Configuration 里选 Site Column、Subject Column、Time/Visit Column 与 R
   纵向多组学，以及八步协议的四个剧本（核心、预测、分型、知识）；每个剧本自动认出元数据里的分组与协变量列，核对后即可运行
 - **从论文到计划**（*Plan from paper*）：上传论文 PDF，把它的分析流程重建成一份可确认的计划；已收录的论文使用事先保存的计划
 - **配套接口**：方法选择速查表（`/agent/method-selector`）、知识库检索与论文卡片、结果解读、论文段落草稿
+- **看得出引擎**：每步的统计卡片列出这一步的 `engine`、保真度（`fidelity`）与 `is_approximation`（模块声明了的话）；近似与重新实现不会被显示成原软件
 - 大语言模型是可选的：没有配置时使用基于规则的规划器和模板化解读，所有分析模块照常可用
 
 ### 8. 结果导出
@@ -173,6 +174,9 @@ Data Configuration 里选 Site Column、Subject Column、Time/Visit Column 与 R
 
 - 每个结果带 `engine` 字段：`R::DESeq2`、`R::ANCOMBC`、`R::mixOmics::spls` 表示真的运行了该 R 包；`python-approx::…` 表示是近似
 - 近似方法（LEfSe、MaAsLin3 等）需要显式勾选允许，结果顶部显示 *Python approximation — not the published method*
+- 镜像里没有 R 包 `SpiecEasi`（Bioconductor 3.20 没有它的版本），Agent 的 `spiec_easi` 模块运行的是平台按 SPIEC-EASI 步骤写的 Python 实现
+  （CLR + 邻域选择 / graphical lasso + StARS 稳定性选择），结果里 `engine: "python::spiec-easi"`、`r_engine_used: false`，方法速查表列为“重新实现”；
+  按原方法报告时应写明用的是 Python 实现，而不是 SpiecEasi 软件包。它的 `method: "slr"` 只能由 R 包运行，没有 R 包时返回说明，不会改跑 graphical lasso
 - 数据不支持的分析（缺分组列、缺个体列、单部位数据做跨部位分析……）返回 400 与一句可以据以行动的说明
 - 特征数很大的表（例如全对的 SparCC / SpiecEasi / cross-omics 模型）按预算取方差最大的特征，结果里写明保留了哪些、按什么规则
 
@@ -193,7 +197,10 @@ docker compose -f docker/docker-compose.yml up --build -d      # 或 bash docker
 ```
 
 `docker/.env` 里至少要有 `AUTH_SECRET`（不设则每次重启后所有人都要重新登录）；顺便填上 `ADMIN_PASSWORD` 会更省事，见下文“首次登录”。
-首次构建要把 R / Bioconductor 包从源码编译，视机器而定通常数十分钟；之后启动是秒级。四个服务：`redis`、`backend`、`worker`、`frontend`。
+首次构建要把 R / Bioconductor 包从源码编译，需要约 20 GB 可用磁盘（基础镜像 6.4 GB、构建缓存约 8 GB、后端镜像 11.4 GB）。
+实测（2026-12-26，Apple M4 Max 16 核，Docker 分配 12 核，清空构建缓存）：后端镜像 14 分钟，其中 R 包约 12 分钟；前端镜像 20 秒。
+下载 6.4 GB 基础镜像的时间另计，核数少的机器会更久。之后启动是秒级；只改了 Python 代码再构建约 1 分钟（R 各层走缓存）。
+四个服务：`redis`、`backend`、`worker`、`frontend`。
 确认就绪后打开 <http://localhost:8080>：
 
 ```bash
@@ -479,6 +486,7 @@ Meta2bAnalyst/
 │   └── validation/           # 样例数据上的模块矩阵与接口检查、多组学协议证据运行
 ├── .github/workflows/        # CI（后端测试、端到端）与 Release（构建并推送镜像）
 ├── install.sh                # 预构建镜像的一键安装
+├── Makefile                  # make build / up / down / test / clean：上述命令的简写
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── QUICKSTART.md
@@ -593,14 +601,22 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1769 例——解析器、每个分析模块、接口契约与回归（2026-12-26：1768 通过、1 跳过——该例只在 R 不可用时运行）
+- **后端测试**：`backend/tests/`（pytest），1809 例——解析器、每个分析模块、接口契约与回归（2026-12-26，在按当日提交全新构建的镜像里：1808 通过、1 跳过——该例只在 R 不可用时运行；约 8 分钟）
 - **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 68 例
 - **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
+- **依赖版本**：镜像装的是构建当天的最新版（`requirements.txt` 不设上界）。2026-12-26 的全新构建：Python 3.12.3、R 4.4.2、scikit-learn 1.10.0、
+  pandas 3.1.2、NumPy 2.5.5、SciPy 1.18.1、statsmodels 0.15.0、mofapy2 0.7.5；vegan 2.7-8、DESeq2 1.46.0、edgeR 4.4.2、ALDEx2 1.38.0、
+  ANCOMBC 2.8.1、mixOmics 6.30.0、WGCNA 1.74、sva 3.54.0。写论文方法部分时以自己镜像里的版本为准：
+
+  ```bash
+  docker compose -f docker/docker-compose.yml exec backend pip list
+  docker compose -f docker/docker-compose.yml exec backend Rscript -e 'print(installed.packages()[, "Version"])'
+  ```
 
 ```bash
-# 后端测试：在本机构建的镜像里跑（本机不用装 R，R 相关路径只能在容器内验证）
+# 后端测试：在本机构建的镜像里跑（本机不用装 R，R 相关路径只能在容器内验证；约 8 分钟，等同 make test）
 docker build -f docker/backend.Dockerfile -t meta2banalyst-backend:local .
 docker run --rm -v "$PWD/backend/app:/app/app:ro" -v "$PWD/backend/tests:/app/tests:ro" -w /app \
   -e REDIS_URL=redis://127.0.0.1:1/0 -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
@@ -618,6 +634,13 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 ### Q: `install.sh` 停在 “Pull failed”，或 `docker compose pull` 拉不到 `meta2banalyst-backend`？
 A: 预构建的后端镜像目前没有发布到 GHCR（`v0.9.0` 的发布构建失败，镜像发布后这一条会更新）。请用[快速开始](#快速开始)的方式一从源码构建；
 已经装好 Docker 的机器上它只多花一次构建时间，功能完全相同。
+
+### Q: 首次构建中途失败（`no space left on device`，或拉取基础镜像超时）？
+A: 首次构建需要约 20 GB 可用磁盘，空间不够会在编译 R 包时失败：清出空间（`docker system df` 查看占用）后重新运行同一条命令，
+已完成的步骤会从缓存续上。基础镜像 `bioconductor/bioconductor_docker:RELEASE_3_20`（6.4 GB）从 Docker Hub 拉取，拉不动时给 Docker
+配置镜像加速地址（Docker Desktop：*Settings → Docker Engine* 里的 `registry-mirrors`；Linux：`/etc/docker/daemon.json`），或按
+[内网部署说明](docs/intranet-deployment.md)从镜像站拉取后重打标签，再重试。
+构建成功后，构建缓存（约 8 GB）可用 `docker builder prune` 回收，代价是下次重建要重新编译 R 包。
 
 ### Q: 部署完没有 `student01` 这类课堂账号？
 A: 模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，照模板部署不会创建课堂账号，这是有意的——公网机器上不应带着众人皆知的默认密码。
