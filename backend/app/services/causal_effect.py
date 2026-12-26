@@ -160,7 +160,8 @@ def run_causal_effect(
     disclosed in ``assumptions``).
     """
     import statsmodels.api as sm
-    from sklearn.linear_model import LogisticRegression
+
+    from app.services.sklearn_compat import logistic_regression
 
     meta = metadata_df.copy()
     for col, name in ((treatment_column, "treatment_column"),
@@ -198,7 +199,9 @@ def run_causal_effect(
     subject = (meta.loc[common, subject_column] if subject_column else None)
 
     # ── propensity scores ────────────────────────────────────────
-    ps_model = LogisticRegression(max_iter=2000, C=1.0)
+    # L2 at C = 1 is the library default; spelled through the adapter because
+    # scikit-learn deprecated the `C` keyword in 1.10.
+    ps_model = logistic_regression(solver="lbfgs", regularization="l2", C=1.0, max_iter=2000)
     ps_model.fit(design.values, a.values)
     ps = ps_model.predict_proba(design.values)[:, 1]  # P(A=1 | X)
     p_treat = float(a.mean())

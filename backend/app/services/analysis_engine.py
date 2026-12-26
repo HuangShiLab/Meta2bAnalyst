@@ -17,8 +17,9 @@ from scipy.stats import f_oneway, kruskal, levene, mannwhitneyu, pearsonr, shapi
 from sklearn.decomposition import PCA
 from sklearn.isotonic import IsotonicRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.manifold import MDS
 from sklearn.preprocessing import StandardScaler
+
+from app.services.sklearn_compat import precomputed_mds
 
 logger = logging.getLogger(__name__)
 
@@ -626,10 +627,9 @@ class AnalysisEngine:
                 - coordinates: DataFrame with NMDS coordinates.
                 - stress: Stress value (goodness of fit).
         """
-        mds = MDS(
+        mds = precomputed_mds(
             n_components=n_components,
             metric=False,
-            dissimilarity='precomputed',
             random_state=42,
             max_iter=500,
             n_init=10,

@@ -13,6 +13,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from app.services.sklearn_compat import precomputed_mds
+
 logger = logging.getLogger(__name__)
 
 R_AVAILABLE = False
@@ -855,9 +857,7 @@ def run_vegan_pcoa(
 
 def _python_pcoa(dist_matrix: pd.DataFrame, n_components: int = 3) -> Dict[str, Any]:
     """Python fallback for PCoA."""
-    from sklearn.manifold import MDS
-
-    mds = MDS(n_components=n_components, dissimilarity='precomputed', random_state=42, normalized_stress=False)
+    mds = precomputed_mds(n_components=n_components, random_state=42, normalized_stress=False)
     coords = mds.fit_transform(dist_matrix.values)
     # Approximate eigenvalues from stress
     eigenvalues = [1.0 / (i + 1) for i in range(n_components)]

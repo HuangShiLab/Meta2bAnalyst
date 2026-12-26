@@ -135,7 +135,8 @@ def run_multisite_pcoa(
     """
     from skbio.stats.distance import DistanceMatrix
     from skbio.stats.ordination import pcoa as skbio_pcoa
-    from sklearn.manifold import MDS
+
+    from app.services.sklearn_compat import precomputed_mds
 
     # Auto-detect site column
     if site_column is None:
@@ -165,7 +166,7 @@ def run_multisite_pcoa(
         coords.index = common_samples
         ev = (pcoa_result.proportion_explained[:3] * 100).values
     else:  # nmds
-        mds = MDS(n_components=2, metric=False, dissimilarity='precomputed', random_state=42)
+        mds = precomputed_mds(n_components=2, metric=False, random_state=42)
         embeddings = mds.fit_transform(dm)
         coords = pd.DataFrame(embeddings[:, :2], index=common_samples, columns=['PC1', 'PC2'])
         ev = np.array([50.0, 30.0])  # placeholder

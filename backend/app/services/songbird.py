@@ -13,6 +13,8 @@ import pandas as pd
 from scipy import stats
 from typing import Dict, Any, Optional, Tuple
 
+from app.services.sklearn_compat import logistic_regression
+
 
 def _prepare_data(
     df: pd.DataFrame,
@@ -103,40 +105,24 @@ def _fit_sklearn_multinomial(
     -------
     dict : Model results with coefficients, p-values, and diagnostics.
     """
-    from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
     from sklearn.metrics import log_loss, accuracy_score
     
     # Standardize features for stable convergence
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
-    
-    # Handle regularization parameter
-    if regularization == 'none':
-        penalty = None
-        C = 1.0  # ignored when penalty is None
-    else:
-        penalty = regularization
-    
-    # Fit multinomial logistic regression
-    # Use 'saga' solver for all regularization types including l1 and elasticnet
-    if penalty in ('l1', 'elasticnet'):
-        solver = 'saga'
-        l1_ratio = 0.5 if penalty == 'elasticnet' else None
-    else:
-        solver = 'lbfgs'
-        l1_ratio = None
-    
-    # sklearn >= 1.7 removed the multi_class kwarg (lbfgs/saga have defaulted
-    # to multinomial since 0.22), so passing it broke on current sklearn.
-    model = LogisticRegression(
+
+    # Fit multinomial logistic regression. 'saga' handles every regularization
+    # type including l1 and elasticnet. The regularization keywords changed
+    # name in scikit-learn 1.8 and the old ones were removed in 1.10, which
+    # made this fit raise on every image built from that release on.
+    solver = 'saga' if regularization in ('l1', 'elasticnet') else 'lbfgs'
+    model = logistic_regression(
         solver=solver,
-        penalty=penalty,
+        regularization=regularization,
         C=C,
         max_iter=max_iter,
-        l1_ratio=l1_ratio,
         random_state=42,
-        n_jobs=-1
     )
     
     model.fit(X_scaled, y)

@@ -17,8 +17,9 @@ import pandas as pd
 import plotly.graph_objects as go
 from scipy.spatial.distance import squareform
 from scipy.stats import kruskal, mannwhitneyu, ttest_ind
-from sklearn.manifold import MDS
 from sklearn.preprocessing import StandardScaler
+
+from app.services.sklearn_compat import precomputed_mds
 
 logger = logging.getLogger(__name__)
 
@@ -377,10 +378,9 @@ def run_nmds_analysis(
         }
 
     # Run NMDS
-    mds = MDS(
+    mds = precomputed_mds(
         n_components=n_components,
         metric=False,  # Non-metric
-        dissimilarity="precomputed",
         random_state=random_state,
         n_init=10,
         max_iter=500,
