@@ -66,7 +66,9 @@ def run_spiec_easi(
         Raw counts or normalized abundances; CLR is applied internally.
     method : str
         Network estimation method: ``"mb"`` (Meinshausen-Buhlmann / neighborhood
-        selection) or ``"glasso"`` (graphical lasso).
+        selection), ``"glasso"`` (graphical lasso) or ``"slr"`` (sparse linear
+        regression). The first two run in Python when the R package is absent;
+        ``"slr"`` only through R.
     lambda_min_ratio : float
         Ratio of minimum to maximum regularization parameter lambda.
     nlambda : int
@@ -78,22 +80,46 @@ def run_spiec_easi(
     -------
     dict
         ``{"adjacency_matrix": dict, "network_data": dict,
-        "stability_scores": list, "plot_data": dict,
-        "method": str, "r_engine_used": bool}``
+        "stability_scores": list, "plot_data": dict, "method": str,
+        "engine": str, "r_engine_used": bool}``. ``engine`` is
+        ``"R::SpiecEasi"`` or ``"python::spiec-easi"``, the platform's
+        implementation of the same steps (CLR, neighborhood selection or
+        graphical lasso, StARS).
     """
     if df.shape[0] < 2 or df.shape[1] < 3:
         raise ValueError("SPIEC-EASI requires >=2 features and >=3 samples.")
+
+    method = str(method).strip().lower()
+    if method not in ("mb", "glasso", "slr"):
+        raise ValueError(
+            f"Unknown SPIEC-EASI method {method!r}: choose 'mb' (neighborhood selection), "
+            "'glasso' (graphical lasso) or 'slr'."
+        )
 
     if R_AVAILABLE and R_SPIECEASI_AVAILABLE:
         try:
             result = _run_spiec_easi_r(df, method, lambda_min_ratio, nlambda, rep_num)
             result["r_engine_used"] = True
+            result["engine"] = "R::SpiecEasi"
             return result
         except Exception as e:
             logger.error(f"SPIEC-EASI R call failed: {e}; falling back to Python")
+            if method == "slr":
+                # the Python implementation has no sparse linear regression;
+                # running glasso under this name would be a different method
+                raise ValueError(
+                    f"SPIEC-EASI method 'slr' needs the R package SpiecEasi and that call failed: {e}. "
+                    "Use 'mb' or 'glasso'."
+                ) from e
+    elif method == "slr":
+        raise ValueError(
+            "SPIEC-EASI method 'slr' (sparse linear regression) is only run by the R package "
+            "SpiecEasi, which is not installed here. Use 'mb' or 'glasso'."
+        )
 
     result = _run_spiec_easi_python(df, method, lambda_min_ratio, nlambda, rep_num)
     result["r_engine_used"] = False
+    result["engine"] = "python::spiec-easi"
     return result
 
 

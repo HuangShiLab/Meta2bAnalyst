@@ -93,8 +93,16 @@ install_one <- function(pkg) {
   if (requireNamespace(pkg, quietly = TRUE)) {
     return(TRUE)
   }
+  # loadNamespace on a package that was never installed also fails, with
+  # "there is no package called ...": report that as not installed, and keep
+  # "does not load" for a package that is on disk but broken (its message
+  # starts differently even when it mentions a missing dependency).
   err <- namespace_error(pkg)
-  if (!is.null(err)) {
+  if (is.null(err)) {
+    message(sprintf("  !! %s is still not available after installation", pkg))
+  } else if (grepl("^there is no package called", err)) {
+    message(sprintf("  !! %s was not installed (the installer messages above say why)", pkg))
+  } else {
     message(sprintf("  !! %s installed but its namespace does not load: %s", pkg, err))
   }
   FALSE

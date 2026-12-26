@@ -957,14 +957,20 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         category="individual_omics",
         input_requirements={"microbiome": "required"},
         parameters={
-            "method": {"type": "enum", "options": ["glasso", "mb", "slr"], "default": "mb"},
+            "method": {"type": "enum", "options": ["glasso", "mb", "slr"], "default": "mb",
+                       "description": "'slr' (sparse linear regression) needs the R package SpiecEasi; 'mb' and 'glasso' also run without it"},
             "lambda_min_ratio": {"type": "float", "default": 0.01},
             "nlambda": {"type": "int", "default": 100},
             "rep_num": {"type": "int", "default": 20},
             "max_features": {"type": "int", "default": 60, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
         output_spec={"adjacency_matrix": "dataframe", "network_data": "dict", "stability_scores": "array", "plot_data": "plotly"},
-        constraints=["Infers conditional dependencies, not marginal correlations"],
+        constraints=[
+            "Infers conditional dependencies, not marginal correlations",
+            "Where the R package SpiecEasi is not installed - as in the platform image, which has no "
+            "build of it for Bioconductor 3.20 - the run is the platform's Python implementation of the "
+            "same steps (engine 'python::spiec-easi', r_engine_used false), not the SpiecEasi package",
+        ],
         depends_on=["data_validator"],
     ),
 
@@ -1513,6 +1519,10 @@ _METHOD_FIDELITY: Dict[str, tuple] = {
     "metabolic_contribution": ("approximation", "MIMOSA2",
                                "full MIMOSA2 needs AGORA reference models (licence decision), species-level profiles and KEGG", ""),
     "maaslin3": ("approximation", "MaAsLin3", "R + maaslin3 for the real engine", ""),
+    "spiec_easi": ("reimplementation", "SpiecEasi::spiec.easi (CLR + neighborhood selection / graphical lasso + StARS)",
+                   "R + SpiecEasi for the reference implementation; the platform image has no build of it",
+                   "without the R package the run is the platform's Python implementation of the same steps "
+                   "(engine 'python::spiec-easi'), not the SpiecEasi package"),
     "opls_da": ("reimplementation", "OPLS-DA (in-house NIPALS, no ropls)", "", ""),
     "sparse_cca": ("reimplementation", "sparse CCA by iterative soft-thresholding", "", ""),
     "bidirectional_mediation": ("reimplementation", "mediation analysis (OLS indirect effects, bootstrap CI)",

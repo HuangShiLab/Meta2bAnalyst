@@ -3206,6 +3206,22 @@ class WorkflowExecutor:
             if isinstance(value, (int, float, str, bool)):
                 statistics[key] = value
 
+        # What computed the result, where the module states it outside
+        # "statistics": top-level keys, or the provenance record the
+        # multi-omics modules attach (engine_record). The Agent page shows
+        # only this summary, so without these a stand-in implementation looks
+        # exactly like the published software there.
+        for key in ("engine", "is_approximation", "r_engine_used"):
+            value = result.get(key)
+            if key not in statistics and isinstance(value, (int, float, str, bool)):
+                statistics[key] = value
+        provenance = result.get("provenance")
+        if isinstance(provenance, dict):
+            for key in ("engine", "fidelity", "reference"):
+                value = provenance.get(key)
+                if key not in statistics and isinstance(value, str) and value:
+                    statistics[key] = value
+
         # Marker discovery keeps per-group counts under result["summary"] as
         # {group: {n_significant, n_up, n_down}} — flatten so the UI can show
         # per-comparison counts and a total without nested objects.
