@@ -1,927 +1,438 @@
 # Meta2bAnalyst API 使用指南
 
-> 本指南面向需要通过编程方式调用 Meta2bAnalyst 后端 API 的用户。涵盖会话创建、文件上传、数据检查、分析执行和结果导出的完整流程。
+面向用脚本调用 Meta2bAnalyst 后端的用户：登录 → 建会话 → 上传 → 分析 → 取结果 → 导出。
+下面每条命令都在部署好的栈上逐条运行过（2026-12-26）；参数名以运行中后端的 OpenAPI 为准。
 
 ---
 
 ## 目录
 
 1. [API 概述](#1-api-概述)
-2. [认证与会话管理](#2-认证与会话管理)
-3. [数据上传](#3-数据上传)
-4. [数据检查与预处理](#4-数据检查与预处理)
-5. [分析执行](#5-分析执行)
-6. [结果获取与导出](#6-结果获取与导出)
-7. [完整 Python 示例](#7-完整-python-示例)
-8. [错误处理](#8-错误处理)
-9. [API 端点参考](#9-api-端点参考)
+2. [认证](#2-认证)
+3. [会话](#3-会话)
+4. [上传](#4-上传)
+5. [检查、过滤、标准化](#5-检查过滤标准化)
+6. [分析](#6-分析)
+7. [导出](#7-导出)
+8. [Agent](#8-agent)
+9. [工作流](#9-工作流)
+10. [完整 Python 示例](#10-完整-python-示例)
+11. [错误处理](#11-错误处理)
 
 ---
 
 ## 1. API 概述
 
-Meta2bAnalyst 后端基于 FastAPI 构建，提供 RESTful API 接口。所有 API 响应均为 JSON 格式。
-
-### 基础信息
-
 | 项目 | 说明 |
-|------|------|
-| 基础 URL | `http://localhost:8000`（开发环境） |
+|---|---|
 | API 前缀 | `/api/v1` |
-| 完整基础 URL | `http://localhost:8000/api/v1` |
-| 文档界面 | `http://localhost:8000/docs`（Swagger UI） |
-| 数据格式 | JSON（请求/响应） |
-| 文件上传 | `multipart/form-data` |
+| 源码构建的部署 | `http://localhost:8000/api/v1/…`（后端直接公布 8000 端口）或 `http://localhost:8080/api/v1/…`（经前端 Nginx 代理） |
+| 预构建镜像的部署 | 只有 `http://localhost:8080/api/v1/…`（后端端口不公布） |
+| 交互式文档 | Swagger UI <http://localhost:8000/docs>、ReDoc <http://localhost:8000/redoc>、规范 `http://localhost:8000/openapi.json`——仅源码构建的部署 |
+| 健康检查 | `GET /health` → `{"status":"healthy","service":"meta2banalyst-api","version":"…"}` |
+| 请求 / 响应 | JSON；上传用 `multipart/form-data` |
+| 规模 | 107 个操作：认证 7、会话 5、异步分析任务 5、上传 5、检查 / 过滤 / 标准化 4、分析 45、株水平异步任务 4、导出 3、Agent 23、工作流 4、根与健康检查 2 |
 
 ### HTTP 状态码
 
-| 状态码 | 含义 | 处理方式 |
-|-------|------|---------|
-| 200 | 成功 | 正常处理响应数据 |
-| 201 | 创建成功 | 新资源创建完成 |
-| 400 | 请求参数错误 | 检查请求参数格式和必填项 |
-| 404 | 资源未找到 | 检查会话 ID 或资源 ID 是否正确 |
-| 422 | 验证错误 | 检查请求体是否符合 Pydantic 模型 |
-| 500 | 服务器内部错误 | 查看后端日志，联系管理员 |
+| 状态码 | 含义 |
+|---|---|
+| 200 / 201 / 204 | 成功 / 已创建（会话、上传、分析任务、导出）/ 已删除 |
+| 400 | 分析拒绝输入（缺分组列、需要两层数据、未知的检验名……），`detail` 里是一句可以据以行动的说明 |
+| 401 / 403 | 未登录或令牌失效 / 访问他人的私有会话 |
+| 404 | 会话、任务或文件不存在 |
+| 413 | 超出配额或单文件上限（单文件 100 MB、每账号 500 MB） |
+| 422 | 请求体不合要求；上传时也表示文件读不懂（见[上传](#4-上传)） |
 
 ---
 
-## 2. 认证与会话管理
+## 2. 认证
 
-### 2.1 认证说明
-
-当前版本采用无状态会话管理，无需 API Key 或 Token 认证。所有操作基于会话 ID（Session ID）进行身份验证和权限控制。
-
-> ⚠️ **注意**：请妥善保管会话 ID，拥有会话 ID 即可访问该会话的所有数据。在后续版本中可能会增加 API Key 认证。
-
-### 2.2 创建会话
-
-创建分析会话是调用 API 的第一步。会话用于隔离不同用户和分析任务的数据。
-
-**请求：**
+除登录、健康检查和文档外，所有接口都要在请求头带令牌：`Authorization: Bearer <token>`。
+不带令牌的访客只能读取无主的共享会话，不能建会话或上传。
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/sessions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "data_format": "2brad_m",
-    "analysis_level": "species"
-  }'
+# 换取令牌
+curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"student01","password":"…"}'
+# → {"token":"…","user":{"username":"student01","role":"student",…}}
+
+TOKEN=<上一步的 token>
+
+# 当前用户与存储用量
+curl -s http://localhost:8080/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
+curl -s http://localhost:8080/api/v1/auth/me/usage -H "Authorization: Bearer $TOKEN"
+# → {"used_bytes":…,"quota_mb":500,"session_count":…}
 ```
 
-**参数说明：**
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/auth/login` | `{"username","password"}` → `{"token","user"}`；密码错返回 401 |
+| GET | `/auth/me` | 当前用户 |
+| GET | `/auth/me/usage` | 存储用量与配额 |
+| POST | `/auth/change-password` | `{"old_password","new_password"}`（新密码至少 6 位） |
+| GET / POST | `/auth/users` | 管理员：列出 / 创建用户（`{"username","password"[,"role","quota_mb"]}`） |
+| DELETE | `/auth/users/{user_id}` | 管理员：删除用户；其会话保留为共享会话 |
 
-| 参数 | 类型 | 必需 | 说明 |
-|------|------|------|------|
-| `data_format` | string | 是 | 数据格式：`2brad_m`, `qiime`, `mothur`, `csv` |
-| `analysis_level` | string | 是 | 分析级别：`species`, `function`, `strain`, `multiomics` |
+---
 
-**响应示例：**
+## 3. 会话
+
+一个会话（session）装一次分析所需的全部文件。上传前必须先建会话。
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/sessions \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"my first session"}'
+# → {"id":"3dabebef-…","name":"my first session","status":…,"file_count":0,…}（201）
+
+SID=<上一步的 id>
+curl -s "http://localhost:8080/api/v1/sessions?skip=0&limit=100" -H "Authorization: Bearer $TOKEN"
+# → {"sessions":[…],"total":N}
+
+curl -s http://localhost:8080/api/v1/sessions/$SID -H "Authorization: Bearer $TOKEN"
+curl -s -X PUT http://localhost:8080/api/v1/sessions/$SID -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"renamed"}'
+curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "Authorization: Bearer $TOKEN"   # → 204，连同文件一起删除
+```
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST / GET | `/sessions` | 创建 / 列出自己的会话（`skip`、`limit` 分页） |
+| GET / PUT / DELETE | `/sessions/{id}` | 读取 / 改名与描述 / 删除 |
+
+---
+
+## 4. 上传
+
+每个文件一次 `multipart/form-data` 请求，带 `file` 与 `file_type`。
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@Matched_microbes_abd_261.tsv" -F "file_type=microbiome"
+# → {"file_id":…,"file_type":"microbiome","original_name":…,"row_count":45,"column_count":261,"sample_count":261,…}（201）
+```
+
+| `file_type` | 内容 |
+|---|---|
+| `microbiome`（或 `feature_table`；`biom` / `shared` / `metaphlan` / `humann3` 也按特征表读入） | 菌群或任意特征的丰度表 |
+| `metabolome` | 代谢物丰度表 |
+| `function` | 功能基因表（KO 基因家族或通路） |
+| `strain` | Strain2bScan 输出的长表（`sample_id`、`species`、`strain`、`abundance`） |
+| `metadata` | 分组元数据（第一列样本 ID） |
+| `taxonomy` | 分类注释表 |
+
+- **方向**：样本在行或在列都可以，平台用元数据里的样本 ID 判定；多部位数据每个部位的表和元数据各传一次
+- **读不懂的文件当场拒绝（422）**，不进入会话：
+  `{"detail":"Could not read 'junk.tsv' as a microbiome table: the file parsed to a table with 0 rows. The file was not added to the session. …"}`
+- 限额：单文件 100 MB、每个会话 10 个文件、每个账号 500 MB
+- 已上传的文件：`GET /sessions/{id}/files` → `{"files":[…]}`
+
+大文件可分片：`POST /sessions/{id}/upload-chunk`（`chunk`、`upload_id`、`chunk_index`、`total_chunks`、`file_type`、`original_filename`）
+→ `POST /sessions/{id}/upload-chunk-complete`；进度 `GET /api/v1/uploads/{upload_id}/progress`。
+
+---
+
+## 5. 检查、过滤、标准化
+
+```bash
+# 数据检查：维度、样本名、测序量、稀疏度
+curl -s http://localhost:8080/api/v1/sessions/$SID/inspect -H "Authorization: Bearer $TOKEN"
+# → {"session_id":…,"file_id":…,"sample_count":261,"feature_count":45,"sample_names":[…],"summary":{"value_scale":…,"mean_reads_per_sample":…,"sparsity":…}}
+
+# 元数据的列名与样本 ID
+curl -s http://localhost:8080/api/v1/sessions/$SID/metadata/columns -H "Authorization: Bearer $TOKEN"
+
+# 过滤（只保留在至少 5 个样本中出现的特征）
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/filter -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"min_samples":5}'
+# → {"row_count_before":45,"row_count_after":…,"samples_removed":…,"features_removed":…,"status":"success"}
+
+# 标准化
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/normalize -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"method":"relative"}'
+```
+
+| 参数 | 过滤 `/filter` | 标准化 `/normalize` |
+|---|---|---|
+| 低丰度 | `min_samples`（默认 1）、`min_abundance`、`abundance_method`（`prevalence` / `mean` / `median`） | — |
+| 低方差 | `variance_remove_ratio`（0–1）、`variance_based`（`iqr` / `sd` / `cv`） | — |
+| 其他 | `max_features`、`sample_filter`、`feature_filter` | `method`（`relative` / `tss` / `css` / `tmm` / `rarefaction`）、`target_depth`（rarefaction）、`log_transform` |
+
+这几步只作用于菌群特征表；各分析接口自己会做所需的变换，跳过它们也可以。
+
+---
+
+## 6. 分析
+
+### 统一的模式：提交 → 轮询 → 取结果
+
+每个 `/analyze/*` 接口都是 `POST`，请求体形如：
 
 ```json
-{
-  "session_id": "sess_abc123def456",
-  "data_format": "2brad_m",
-  "analysis_level": "species",
-  "created_at": "2024-01-15T08:30:00Z",
-  "status": "created",
-  "expires_at": "2024-01-15T09:00:00Z"
-}
+{"group_column": "Group", "parameters": {"…": "…"}, "comparisons": ["T1", "T4"], "reference_group": null}
 ```
 
-**响应字段说明：**
-
-| 字段 | 说明 |
-|------|------|
-| `session_id` | 会话唯一标识，后续操作均使用此 ID |
-| `status` | 会话状态：`created`, `uploaded`, `inspected`, `filtered`, `normalized`, `analyzed`, `completed` |
-| `expires_at` | 会话过期时间，默认 30 分钟 |
-
-### 2.3 获取会话状态
-
-```bash
-curl http://localhost:8000/api/v1/sessions/{session_id}
-```
-
-**响应示例：**
+响应是 **201 + 任务对象**（小表同步算完时 `status` 已是终态，大表交给后台 worker）：
 
 ```json
-{
-  "session_id": "sess_abc123def456",
-  "status": "normalized",
-  "data_format": "2brad_m",
-  "analysis_level": "species",
-  "files_uploaded": ["species_abundance.csv", "metadata.csv"],
-  "filter_applied": true,
-  "normalization_method": "tss",
-  "created_at": "2024-01-15T08:30:00Z",
-  "expires_at": "2024-01-15T09:00:00Z"
-}
+{"job_id": 710, "job_type": "alpha", "status": "pending", "parameters": {…}, "result_data": null, …}
 ```
 
-### 2.4 删除会话
+```bash
+# 提交 Alpha 多样性（按 Group 分组，Shannon 与 Chao1）
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/analyze/alpha-diversity \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"group_column":"Group","parameters":{"indices":["shannon","chao1"]}}'
+
+JOB=<返回的 job_id>
+
+# 轮询状态：pending / running 时继续等
+curl -s http://localhost:8080/api/v1/sessions/$SID/jobs/$JOB/status -H "Authorization: Bearer $TOKEN"
+# → {"job_id":710,"status":"success",…}   失败时 {"status":"failed","message":"…原因…"}
+
+# 取结果
+curl -s http://localhost:8080/api/v1/sessions/$SID/jobs/$JOB/result -H "Authorization: Bearer $TOKEN" -o result.json
+```
+
+- **终态**：`success` 或 `completed` 表示完成（任务由 worker 执行时状态取自 Celery，写作 `success`；同步完成或结果已落库时写作 `completed`），`failed` 表示失败，原因在 `message` 里
+- **结果**：`result_data`（统计量 `statistics`、逐样本或逐特征的表 `data` / `all_features`、`engine` 等来源信息）、`plot_data`（Plotly 图）、`download_url`
+- **异步阈值**：超过 1000 个特征或 100 个样本的表交给后台 worker（worker 不在线时回退为同步执行）
+- **如实拒绝**：数据不支持的分析返回 400（同步路径）或任务 `failed`（worker 路径），说明里写需要什么。例如
+  `{"detail":"Metadata with valid group_column is required"}`、
+  `{"detail":"Column 'Visit' has 7 groups (T1, …); pairwise testing needs exactly 2. Set `comparisons` to the two groups you want to compare, e.g. \"comparisons\": [\"T1\", \"T4\"]."}`
+
+### 各分析接口与专有参数
+
+| 接口（`POST /sessions/{id}/analyze/…`） | `parameters` 里常见的键 |
+|---|---|
+| `alpha-diversity` | `indices`（默认 `shannon`、`simpson`、`chao1`、`observed`、`pielou`；另有 `inversesimpson`、`ace`）、`test_method`、`subject_column`；顶层 `group_column` |
+| `beta-diversity`、`pcoa`、`nmds` | `metric`（`braycurtis`、`jaccard`、`euclidean`、`manhattan`、`aitchison`；`unifrac` 会被拒绝：没有系统发育树） |
+| `permanova`、`anosim` | `metric`、`n_permutations`、`subject_column`（同一受试者多次取样时按个体限制置换） |
+| `differential` | `test_method`：`ttest`、`wilcoxon`（=`mannwhitney`）、`deseq2`、`edger`、`ancombc`、`lefse`、`maaslin3`（大小写不敏感）；未知的名字返回 400 与支持列表。两组以上用顶层 `comparisons: [参照, 比较]`；LEfSe / MaAsLin3 需要 `allow_approximation: true` |
+| `random-forest`、`lefse`、`heatmap`、`network`、`correlation`、`pathway`、`functional-prediction`、`phylogenetic`、`hierarchical-clustering`、`advanced-dimred`、`source-tracking`、`rarefaction`、`taxonomy-bar`、`core-microbiome`、`library-size`、`stacked-bar` | 见 Swagger UI 里各接口的字段说明 |
+| `metabolomics`、`cross-omics`、`sparse-cca`、`rda`、`o2pls`、`mofa`、`diablo`、`aldex2`、`songbird`、`enterotype`、`wgcna` | 同上；`aldex2` 顶层 `comparisons` 指定两组 |
+| `multisite-pcoa`、`multisite-permanova`、`multisite-markers`、`multisite-temporal`、`multisite-network-compare` | 多部位分析；页面对应 Multi-site |
+| `strain/composition`、`strain/alpha`、`strain/beta`、`strain/differential`、`strain/dominance`、`strain/replacement` | 株水平（同步风格：201 + 结果） |
+
+差异分析的三种结局（同一份数据）：
+
+```text
+POST …/analyze/differential  {"group_column":"Visit","parameters":{"test_method":"wilcoxon"}}
+  → 400  Column 'Visit' has 7 groups …; pairwise testing needs exactly 2. Set `comparisons` …
+POST …/analyze/differential  {"group_column":"Visit","comparisons":["T1","T4"],"parameters":{"test_method":"wilcoxon"}}
+  → 201  job（成功后 result_data.group1 = "T1"，group2 = "T4"）
+POST …/analyze/differential  {"group_column":"Group","parameters":{"test_method":"kruskal"}}
+  → 400  Unknown differential test_method 'kruskal'. Supported: t-test, wilcoxon (Mann-Whitney), deseq2, edger, ancombc, lefse, maaslin3. …
+```
+
+### 通用的任务接口（旧式，供队列式调用）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/sessions/{id}/analysis` | `{"analysis_type":"alpha",…}` 入队；`analysis_type` 必须是能运行的任务类型（`alpha`、`beta`、`differential`、`pcoa`、`nmds`、`heatmap`、`permanova`、`anosim`、`lefse`、`random_forest`、`network`、`correlation`、`pathway`、`metabolomics`、`sparse_cca`、`rda`、`o2pls`），否则 422 |
+| POST | `/sessions/{id}/analysis/{job_id}/run` | 运行入队的任务 |
+| GET | `/sessions/{id}/analysis/{job_id}` | 任务状态 |
+| GET | `/sessions/{id}/jobs/{job_id}/status`、`/result` | 状态 / 结果 |
+| POST / GET | `/sessions/{id}/strain-analysis`、`/strain-analysis/{job_id}/run`、`/strain-jobs/{job_id}/status`、`/result` | 株水平的异步提交、运行、状态、结果（`analysis_type`：`strain_profile`、`strain_comparison`、`strain_pcoa`、`ani_matrix`、`phylogeny`） |
+
+---
+
+## 7. 导出
 
 ```bash
-curl -X DELETE http://localhost:8000/api/v1/sessions/{session_id}
+# 导出当前特征表：201 + download_url，再 GET 取文件
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/export \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"format":"csv"}'
+# → {"export_id":"…_data_csv","export_type":"data","format":"csv","file_size":40061,
+#    "download_url":"/api/v1/sessions/<id>/export/download?export_id=…_data_csv&file=data_export.csv","status":"success"}
+
+curl -s "http://localhost:8080$DOWNLOAD_URL" -H "Authorization: Bearer $TOKEN" -o data_export.csv
+
+# 完整 PDF 报告：直接返回 PDF（application/pdf）
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/export/report \
+  -H "Authorization: Bearer $TOKEN" -o report.pdf
+```
+
+| `export_type` | `format` | 说明 |
+|---|---|---|
+| `data`（默认） | `csv`、`tsv`、`txt`、`xlsx`、`json`、`biom` | 当前特征表；`file_id` 指定某个文件 |
+| `metadata` | 同上 | 元数据 |
+| `result` | `csv`（默认）、`json` 等 | 某个任务的结果（`job_id`） |
+| `report` | `pdf` | 报告；也可以直接用 `POST /sessions/{id}/export/report`（无请求体） |
+
+`data` / `metadata` / `report` 的格式与类型不匹配时返回 400 并列出支持的格式。
+图表的 PNG / SVG 不经后端：页面上的下载按钮在浏览器里渲染；`export_type: "plot"` 是给自带图数据的调用方用的（要在 `parameters` 里提供图数据），只传 `job_id` 不会成功。
+
+---
+
+## 8. Agent
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/agent/modules` | 80 个模块，按五类分组：`{"modules":[…],"categories":…,"total":80}` |
+| GET | `/agent/playbooks`、`/agent/playbooks/{id}` | 9 个剧本 |
+| POST | `/agent/playbooks/{id}/instantiate` | `{"session_id":…,"column_mapping":{…}}` → 按元数据实例化剧本：`plan`、`resolved_roles`（认出的分组 / 协变量列）、`corrections`、`skipped_steps`、`next_step` |
+| GET | `/agent/templates`、`/agent/protocols`、`/agent/protocols/{id}`、`/agent/method-selector` | 模板、八步协议、方法选择速查表 |
+| POST | `/agent/plan` | `{"query":…,"session_id":…,"use_llm":false}` → 计划（`steps`、`notes`、`suggestions`、`unavailable_methods`） |
+| POST | `/agent/execute` | `{"session_id":…,"plan":…}` → **SSE 事件流**（`text/event-stream`）：`plan_accepted`、`step_start`、`step_complete` / `step_error`、`complete` |
+| POST | `/agent/analyze` | 一步完成：`{"query":…,"session_id":…,"use_llm":false}` → 计划与各步结果 |
+| POST | `/agent/interpret`、`/agent/write-paper`、`/agent/write-paper/full`、`/agent/plan-from-paper` | 解读、论文段落草稿、从论文到计划 |
+| GET | `/agent/knowledge/search`、`/agent/knowledge/paper-cards`、`/agent/knowledge/paper-cards/{pmid}` | 知识库 |
+
+`use_llm`：未配置大语言模型、或显式传 `false` 时用基于规则的规划器，不产生外部调用。规则规划器在没有点名分组列时会沿用默认分组列（有 `Visit` 用 `Visit`，否则用检测到的时间列）——执行前请核对计划里每一步的 `group_column`。
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/agent/plan -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"query\":\"Shannon alpha diversity by Group\",\"session_id\":\"$SID\",\"use_llm\":false}" > plan.json
+curl -s -N -X POST http://localhost:8080/api/v1/agent/execute -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"session_id\":\"$SID\",\"plan\":$(cat plan.json)}"
 ```
 
 ---
 
-## 3. 数据上传
+## 9. 工作流
 
-### 3.1 上传文件
+Workflow Builder 页保存的计划。
 
-使用 `multipart/form-data` 格式上传数据文件。支持同时上传多个文件。
-
-**请求：**
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/upload" \
-  -F "files=@/path/to/species_abundance.csv" \
-  -F "files=@/path/to/metadata.csv" \
-  -F "files=@/path/to/functional_genes.csv"
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 说明 |
-|------|------|------|------|
-| `files` | file | 是 | 文件列表，支持多个文件同时上传 |
-| `session_id` | path | 是 | 会话 ID（URL 路径参数） |
-
-> ⚠️ **文件大小限制**：单个文件最大 100MB，可通过环境变量 `MAX_UPLOAD_SIZE` 调整。
-
-**响应示例：**
-
-```json
-{
-  "session_id": "sess_abc123def456",
-  "status": "uploaded",
-  "files": [
-    {
-      "filename": "species_abundance.csv",
-      "size": 154200,
-      "rows": 200,
-      "columns": 31,
-      "status": "valid"
-    },
-    {
-      "filename": "metadata.csv",
-      "size": 3200,
-      "rows": 30,
-      "columns": 4,
-      "status": "valid"
-    }
-  ],
-  "message": "Upload successful. Proceed to inspect."
-}
-```
-
-### 3.2 不同数据格式的上传要求
-
-#### 2bRAD-M 格式
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/upload" \
-  -F "files=@species_abundance.csv" \
-  -F "files=@metadata.csv"
-```
-
-#### QIIME / BIOM 格式
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/upload" \
-  -F "files=@feature-table.biom" \
-  -F "files=@metadata.csv" \
-  -F "files=@taxonomy.tsv"
-```
-
-#### Mothur 格式
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/upload" \
-  -F "files=@final.shared" \
-  -F "files=@final.taxonomy" \
-  -F "files=@metadata.csv"
-```
-
-#### 通用 CSV 格式
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/upload" \
-  -F "files=@feature_table.csv" \
-  -F "files=@metadata.csv" \
-  -F "files=@taxonomy.csv"
-```
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET / POST | `/workflows` | 列出自己的 / 保存 `{"name":…,"plan":{…}[,"description":…,"layout":[…]]}` |
+| GET / DELETE | `/workflows/{id}` | 读取 / 删除 |
 
 ---
 
-## 4. 数据检查与预处理
+## 10. 完整 Python 示例
 
-### 4.1 数据检查（Inspect）
-
-上传完成后，调用数据检查接口获取数据概览和样本匹配状态。
-
-```bash
-curl http://localhost:8000/api/v1/sessions/{session_id}/inspect
-```
-
-**响应示例：**
-
-```json
-{
-  "session_id": "sess_abc123def456",
-  "status": "inspected",
-  "feature_table": {
-    "n_features": 200,
-    "n_samples": 30,
-    "total_reads": 1250000,
-    "sparsity": 0.35,
-    "mean_features_per_sample": 130
-  },
-  "metadata": {
-    "n_samples": 30,
-    "n_variables": 3,
-    "grouping_variables": ["Treatment", "Site", "Time"]
-  },
-  "sample_matching": {
-    "matched": 30,
-    "unmatched_in_feature_table": 0,
-    "unmatched_in_metadata": 0
-  },
-  "library_size": {
-    "min": 35000,
-    "max": 52000,
-    "mean": 41667,
-    "median": 41000
-  },
-  "group_summary": {
-    "Treatment": {
-      "Control": 15,
-      "Treatment": 15
-    }
-  }
-}
-```
-
-### 4.2 数据过滤（Filter）
-
-根据数据特征设置过滤参数，去除低质量特征。
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/filter" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "min_count": 4,
-    "prevalence": 0.20,
-    "low_variance_filter": true,
-    "low_variance_quantile": 0.10,
-    "top_n": null
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 说明 |
-|------|------|------|-------|------|
-| `min_count` | integer | 否 | 4 | 最小计数阈值 |
-| `prevalence` | float | 否 | 0.20 | Prevalence 阈值（0-1） |
-| `low_variance_filter` | boolean | 否 | true | 是否启用低方差过滤 |
-| `low_variance_quantile` | float | 否 | 0.10 | 移除最低方差的比例（0-1） |
-| `top_n` | integer/null | 否 | null | 仅保留 Top N 特征，null 表示不启用 |
-
-**响应示例：**
-
-```json
-{
-  "session_id": "sess_abc123def456",
-  "status": "filtered",
-  "filter_summary": {
-    "before": {
-      "n_features": 200,
-      "n_samples": 30
-    },
-    "after": {
-      "n_features": 145,
-      "n_samples": 30
-    },
-    "removed_features": 55,
-    "removal_rate": 0.275
-  }
-}
-```
-
-### 4.3 数据标准化（Normalize）
-
-选择标准化方法，消除测序深度差异。
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/normalize" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "method": "tss"
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `method` | string | 是 | — | `tss`, `css`, `uq`, `clr`, `rle`, `tmm` |
-
-**响应示例：**
-
-```json
-{
-  "session_id": "sess_abc123def456",
-  "status": "normalized",
-  "normalization_method": "tss",
-  "preview": {
-    "n_rows": 5,
-    "n_cols": 5,
-    "data": [
-      ["OTU_1", "Sample1", "Sample2", "Sample3"],
-      ["OTU_1", 0.0024, 0.0036, 0.0019],
-      ["OTU_2", 0.0012, 0.0000, 0.0029],
-      ["OTU_3", 0.0048, 0.0043, 0.0022]
-    ]
-  }
-}
-```
-
-> ⚠️ **重要提示**：使用 DESeq2 或 edgeR 进行差异分析时，建议跳过标准化或直接使用 `rle`/`tmm` 方法。不要预先使用 TSS 或 CLR 后再输入 DESeq2/edgeR。
-
----
-
-## 5. 分析执行
-
-### 5.1 Alpha 多样性分析
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/alpha-diversity" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "metrics": ["shannon", "simpson"],
-    "grouping": "Treatment",
-    "test_method": "wilcoxon"
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `metrics` | array[string] | 是 | — | `shannon`, `simpson`, `chao1`, `ace`, `observed`, `pielou` |
-| `grouping` | string | 是 | — | 元数据中的分组变量名 |
-| `test_method` | string | 否 | `wilcoxon` | `ttest`, `wilcoxon`, `anova`, `kruskal` |
-
-**响应示例：**
-
-```json
-{
-  "result_id": "res_alpha_001",
-  "status": "completed",
-  "analysis_type": "alpha_diversity",
-  "metrics": ["shannon", "simpson"],
-  "grouping": "Treatment",
-  "test_method": "wilcoxon",
-  "results": {
-    "shannon": {
-      "statistics": [
-        {
-          "group": "Control",
-          "mean": 3.45,
-          "median": 3.50,
-          "sd": 0.42,
-          "n": 15
-        },
-        {
-          "group": "Treatment",
-          "mean": 4.12,
-          "median": 4.08,
-          "sd": 0.38,
-          "n": 15
-        }
-      ],
-      "test_result": {
-        "statistic": 52.0,
-        "p_value": 0.003,
-        "effect_size": 0.85
-      }
-    }
-  },
-  "plot_data": {
-    "plot_type": "boxplot",
-    "data": "..."
-  }
-}
-```
-
-### 5.2 Beta 多样性分析
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/beta-diversity" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "distance_method": "braycurtis",
-    "grouping": "Treatment",
-    "ordination": "pcoa"
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `distance_method` | string | 是 | — | `braycurtis`, `jaccard`, `euclidean`, `manhattan` |
-| `grouping` | string | 是 | — | 元数据中的分组变量名 |
-| `ordination` | string | 否 | `pcoa` | `pcoa`, `nmds`, `pca` |
-
-### 5.3 差异分析（DESeq2）
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/differential" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "test_method": "deseq2",
-    "grouping": "Treatment",
-    "group_a": "Control",
-    "group_b": "Treatment",
-    "multiple_testing": "bh",
-    "alpha": 0.05
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `test_method` | string | 是 | — | `ttest`, `wilcoxon`, `anova`, `kruskal`, `deseq2`, `edger`, `lefsе` |
-| `grouping` | string | 是 | — | 分组变量名 |
-| `group_a` | string | 是 | — | 对照组名称 |
-| `group_b` | string | 是 | — | 处理组名称 |
-| `multiple_testing` | string | 否 | `bh` | `bh`, `bonferroni`, `none` |
-| `alpha` | float | 否 | 0.05 | 显著性阈值 |
-
-> ⚠️ **注意**：使用 DESeq2 或 edgeR 时，建议数据使用原始计数或 `rle`/`tmm` 标准化，不要预先 TSS/CLR 转换。
-
-### 5.4 LEfSe 生物标志物分析
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/lefsе" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "grouping": "Treatment",
-    "lda_threshold": 2.0,
-    "p_value_threshold": 0.05
-  }'
-```
-
-### 5.5 Random Forest 机器学习
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/random-forest" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "grouping": "Treatment",
-    "n_estimators": 500,
-    "cv_folds": 5,
-    "importance_metric": "gini"
-  }'
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `grouping` | string | 是 | — | 目标分组变量 |
-| `n_estimators` | integer | 否 | 500 | 树的数量（100-2000） |
-| `cv_folds` | integer | 否 | 5 | 交叉验证折数（3, 5, 10, 0=LOOCV） |
-| `importance_metric` | string | 否 | `gini` | `gini`, `accuracy` |
-
-### 5.6 相关性网络分析
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/sessions/{session_id}/analyze/correlation-network" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "correlation_method": "sparcc",
-    "p_value_threshold": 0.05,
-    "correlation_threshold": 0.3,
-    "layout": "fruchterman"
-  }'
-```
-
-> ⚠️ **注意**：构建网络前，数据应使用 `clr` 或 `tss` 标准化。
-
-### 5.7 获取分析结果
-
-```bash
-curl "http://localhost:8000/api/v1/sessions/{session_id}/results/{result_id}"
-```
-
-**响应包含：**
-- `plot_data`: Plotly.js 格式的图表数据
-- `statistics`: 统计结果表格
-- `parameters`: 分析参数摘要
-- `status`: 分析状态（`running`, `completed`, `failed`）
-
----
-
-## 6. 结果获取与导出
-
-### 6.1 获取结果列表
-
-```bash
-curl "http://localhost:8000/api/v1/sessions/{session_id}/results"
-```
-
-**响应示例：**
-
-```json
-{
-  "session_id": "sess_abc123def456",
-  "results": [
-    {
-      "result_id": "res_alpha_001",
-      "analysis_type": "alpha_diversity",
-      "created_at": "2024-01-15T08:35:00Z",
-      "status": "completed"
-    },
-    {
-      "result_id": "res_beta_001",
-      "analysis_type": "beta_diversity",
-      "created_at": "2024-01-15T08:37:00Z",
-      "status": "completed"
-    }
-  ]
-}
-```
-
-### 6.2 导出图表
-
-```bash
-curl "http://localhost:8000/api/v1/sessions/{session_id}/results/{result_id}/plot?format=svg" \
-  --output plot.svg
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `format` | query | 否 | `png` | `png`, `svg`, `pdf` |
-| `width` | query | 否 | 1200 | 图像宽度（像素） |
-| `height` | query | 否 | 800 | 图像高度（像素） |
-| `dpi` | query | 否 | 300 | 分辨率（仅 PNG） |
-
-### 6.3 导出数据表格
-
-```bash
-curl "http://localhost:8000/api/v1/sessions/{session_id}/results/{result_id}/table?format=csv" \
-  --output results.csv
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `format` | query | 否 | `csv` | `csv`, `tsv`, `json` |
-
-### 6.4 导出完整报告
-
-```bash
-curl "http://localhost:8000/api/v1/sessions/{session_id}/results/{result_id}/report?format=markdown" \
-  --output report.md
-```
-
-**参数说明：**
-
-| 参数 | 类型 | 必需 | 默认值 | 选项 |
-|------|------|------|-------|------|
-| `format` | query | 否 | `markdown` | `markdown`, `html`, `pdf` |
-
----
-
-## 7. 完整 Python 示例
-
-以下是一个完整的 Python 示例，演示从创建会话到导出结果的完整流程。
+只用标准库；在部署好的栈上逐行运行通过。
 
 ```python
-import requests
 import json
 import time
+import urllib.error
+import urllib.request
+import uuid
 
-# 配置
-BASE_URL = "http://localhost:8000/api/v1"
-DATA_DIR = "/path/to/your/data"
+BASE = "http://localhost:8080"        # 源码构建的部署也可以用 http://localhost:8000
+API = f"{BASE}/api/v1"
 
-# 1. 创建会话
-session_payload = {
-    "data_format": "2brad_m",
-    "analysis_level": "species"
-}
 
-response = requests.post(f"{BASE_URL}/sessions", json=session_payload)
-session = response.json()
-session_id = session["session_id"]
-
-print(f"Session created: {session_id}")
-print(f"Expires at: {session.get('expires_at')}")
-
-# 2. 上传文件
-upload_files = {
-    "files": [
-        ("files", open(f"{DATA_DIR}/species_abundance.csv", "rb")),
-        ("files", open(f"{DATA_DIR}/metadata.csv", "rb"))
-    ]
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/upload",
-    files=upload_files
-)
-
-upload_result = response.json()
-print(f"Upload status: {upload_result['status']}")
-for f in upload_result.get("files", []):
-    print(f"  - {f['filename']}: {f['rows']} rows × {f['columns']} cols")
-
-# 3. 数据检查
-response = requests.get(f"{BASE_URL}/sessions/{session_id}/inspect")
-inspect = response.json()
-
-print(f"\nData inspection:")
-print(f"  Features: {inspect['feature_table']['n_features']}")
-print(f"  Samples: {inspect['feature_table']['n_samples']}")
-print(f"  Matched samples: {inspect['sample_matching']['matched']}")
-print(f"  Grouping variables: {inspect['metadata']['grouping_variables']}")
-
-# 4. 数据过滤
-filter_payload = {
-    "min_count": 4,
-    "prevalence": 0.20,
-    "low_variance_filter": True,
-    "low_variance_quantile": 0.10
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/filter",
-    json=filter_payload
-)
-filter_result = response.json()
-
-print(f"\nFiltering:")
-print(f"  Before: {filter_result['filter_summary']['before']}")
-print(f"  After: {filter_result['filter_summary']['after']}")
-print(f"  Removed: {filter_result['filter_summary']['removed_features']} features")
-
-# 5. 数据标准化
-normalize_payload = {
-    "method": "tss"
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/normalize",
-    json=normalize_payload
-)
-
-print(f"\nNormalization: {response.json()['normalization_method']}")
-
-# 6. Alpha 多样性分析
-alpha_payload = {
-    "metrics": ["shannon", "simpson"],
-    "grouping": "Treatment",
-    "test_method": "wilcoxon"
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/analyze/alpha-diversity",
-    json=alpha_payload
-)
-alpha_result = response.json()
-
-print(f"\nAlpha diversity analysis:")
-print(f"  Result ID: {alpha_result['result_id']}")
-print(f"  Status: {alpha_result['status']}")
-
-# 7. Beta 多样性分析
-beta_payload = {
-    "distance_method": "braycurtis",
-    "grouping": "Treatment",
-    "ordination": "pcoa"
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/analyze/beta-diversity",
-    json=beta_payload
-)
-beta_result = response.json()
-
-print(f"\nBeta diversity analysis:")
-print(f"  Result ID: {beta_result['result_id']}")
-
-# 8. DESeq2 差异分析
-# 注意：使用原始计数或 RLE/TMM 标准化，不要先用 TSS
-diff_payload = {
-    "test_method": "deseq2",
-    "grouping": "Treatment",
-    "group_a": "Control",
-    "group_b": "Treatment",
-    "multiple_testing": "bh",
-    "alpha": 0.05
-}
-
-response = requests.post(
-    f"{BASE_URL}/sessions/{session_id}/analyze/differential",
-    json=diff_payload
-)
-diff_result = response.json()
-
-print(f"\nDifferential analysis:")
-print(f"  Result ID: {diff_result['result_id']}")
-
-# 等待分析完成（实际使用时建议轮询或异步回调）
-time.sleep(5)
-
-# 9. 获取结果列表
-response = requests.get(f"{BASE_URL}/sessions/{session_id}/results")
-results = response.json()
-
-print(f"\nAll results:")
-for r in results["results"]:
-    print(f"  - {r['result_id']}: {r['analysis_type']} ({r['status']})")
-
-# 10. 导出图表和数据
-for r in results["results"]:
-    result_id = r["result_id"]
-    
-    # 导出 SVG 图表
-    plot_response = requests.get(
-        f"{BASE_URL}/sessions/{session_id}/results/{result_id}/plot",
-        params={"format": "svg"}
-    )
-    with open(f"{result_id}_plot.svg", "wb") as f:
-        f.write(plot_response.content)
-    
-    # 导出 CSV 表格
-    table_response = requests.get(
-        f"{BASE_URL}/sessions/{session_id}/results/{result_id}/table",
-        params={"format": "csv"}
-    )
-    with open(f"{result_id}_table.csv", "wb") as f:
-        f.write(table_response.content)
-
-print(f"\nExport completed!")
-
-# 11. 导出完整报告
-report_response = requests.get(
-    f"{BASE_URL}/sessions/{session_id}/results/{alpha_result['result_id']}/report",
-    params={"format": "markdown"}
-)
-with open("report.md", "wb") as f:
-    f.write(report_response.content)
-
-print(f"Report exported: report.md")
-
-# 12. 删除会话（清理数据）
-response = requests.delete(f"{BASE_URL}/sessions/{session_id}")
-print(f"Session deleted: {response.status_code == 200}")
-```
-
-### 异步分析轮询示例
-
-```python
-def poll_analysis_result(session_id, result_id, timeout=300, interval=5):
-    """轮询分析结果，直到完成或超时"""
-    start_time = time.time()
-    
-    while time.time() - start_time < timeout:
-        response = requests.get(
-            f"{BASE_URL}/sessions/{session_id}/results/{result_id}"
-        )
-        result = response.json()
-        
-        if result["status"] == "completed":
-            return result
-        elif result["status"] == "failed":
-            raise Exception(f"Analysis failed: {result.get('error', 'Unknown error')}")
-        
-        print(f"Analysis running... ({int(time.time() - start_time)}s)")
-        time.sleep(interval)
-    
-    raise TimeoutError("Analysis timed out")
-
-# 使用
-result = poll_analysis_result(session_id, diff_result["result_id"])
-print(f"Analysis completed: {result['result_id']}")
-```
-
----
-
-## 8. 错误处理
-
-### 8.1 常见错误及处理
-
-```python
-import requests
-
-BASE_URL = "http://localhost:8000/api/v1"
-
-def api_call(method, endpoint, **kwargs):
-    """带错误处理的 API 调用"""
-    url = f"{BASE_URL}{endpoint}"
-    
+def call(method, path, token=None, body=None, raw=None, content_type=None, timeout=300):
+    """返回 (status, data)。4xx / 5xx 不抛异常，交给调用方按 detail 处理。"""
+    data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
+    req = urllib.request.Request(API + path, method=method, data=data)
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
+    if content_type:
+        req.add_header("Content-Type", content_type)
     try:
-        response = requests.request(method, url, **kwargs)
-        response.raise_for_status()
-        return response.json()
-    except requests.exceptions.HTTPError as e:
-        error_data = e.response.json()
-        
-        if e.response.status_code == 400:
-            print(f"Bad Request: {error_data.get('detail', 'Invalid parameters')}")
-            # 检查参数并重试
-        elif e.response.status_code == 404:
-            print(f"Not Found: {error_data.get('detail', 'Resource not found')}")
-            # 检查会话 ID 或资源 ID
-        elif e.response.status_code == 422:
-            print(f"Validation Error: {error_data.get('detail', 'Invalid input')}")
-            # 检查请求体格式
-        elif e.response.status_code >= 500:
-            print(f"Server Error: {error_data.get('detail', 'Internal server error')}")
-            # 联系管理员或稍后重试
-        
-        raise
-    except requests.exceptions.ConnectionError:
-        print("Connection Error: Backend server is not running")
-        raise
-    except requests.exceptions.Timeout:
-        print("Timeout: Request timed out, please retry")
-        raise
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()
 
-# 使用
-result = api_call("POST", "/sessions", json={"data_format": "2brad_m", "analysis_level": "species"})
-```
 
-### 8.2 错误响应格式
+def upload(token, sid, file_type, path):
+    """multipart/form-data：file + file_type。"""
+    boundary = uuid.uuid4().hex
+    name = path.rsplit("/", 1)[-1]
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file_type\"\r\n\r\n{file_type}\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+        f"Content-Type: application/octet-stream\r\n\r\n"
+    ).encode() + open(path, "rb").read() + f"\r\n--{boundary}--\r\n".encode()
+    status, data = call("POST", f"/sessions/{sid}/upload", token, raw=body,
+                        content_type=f"multipart/form-data; boundary={boundary}")
+    assert status == 201, (status, data)
 
-```json
-{
-  "detail": "Sample names in feature table and metadata do not match",
-  "error_code": "SAMPLE_MISMATCH",
-  "suggestions": [
-    "Check case sensitivity of sample names",
-    "Remove extra spaces in sample names",
-    "Ensure both files use the same sample identifiers"
-  ]
-}
+
+def download(token, url):
+    """download_url 已经是相对站点的路径（以 /api/v1 开头），不要再拼 API 前缀。"""
+    req = urllib.request.Request(BASE + url, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()
+
+
+def wait_for_job(token, sid, job_id, timeout=600):
+    """轮询到终态：success / completed 为完成，failed 为失败。"""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        status, data = call("GET", f"/sessions/{sid}/jobs/{job_id}/status", token)
+        state = json.loads(data)["status"]
+        if state in ("success", "completed"):
+            return json.loads(call("GET", f"/sessions/{sid}/jobs/{job_id}/result", token)[1])
+        if state == "failed":
+            raise RuntimeError(json.loads(data).get("message") or "analysis failed")
+        time.sleep(2)
+    raise TimeoutError(f"job {job_id} did not finish in {timeout}s")
+
+
+# 1. 登录
+status, data = call("POST", "/auth/login", body={"username": "student01", "password": "…"})
+assert status == 200, data
+token = json.loads(data)["token"]
+
+# 2. 建会话
+sid = json.loads(call("POST", "/sessions", token, {"name": "api example"})[1])["id"]
+try:
+    # 3. 上传菌群表与元数据（先传哪个都可以）
+    upload(token, sid, "microbiome", "Matched_microbes_abd_261.tsv")
+    upload(token, sid, "metadata", "Matched_metadata_261.tsv")
+
+    # 4. 数据检查
+    status, data = call("GET", f"/sessions/{sid}/inspect", token)
+    print(json.loads(data)["sample_count"], "samples")          # 261
+
+    # 5. Alpha 多样性（按 Group 分组）
+    status, data = call("POST", f"/sessions/{sid}/analyze/alpha-diversity", token,
+                        {"group_column": "Group", "parameters": {"indices": ["shannon", "chao1"]}})
+    assert status == 201, data
+    result = wait_for_job(token, sid, json.loads(data)["job_id"])
+    print(result["result_data"]["statistics"]["shannon_pvalue"])  # 0.0157…
+
+    # 6. 差异分析：两组直接比较
+    status, data = call("POST", f"/sessions/{sid}/analyze/differential", token,
+                        {"group_column": "Group", "parameters": {"test_method": "wilcoxon"}})
+    assert status == 201, data
+    diff = wait_for_job(token, sid, json.loads(data)["job_id"])
+    print(diff["result_data"]["group1"], "vs", diff["result_data"]["group2"])
+
+    # 7. 导出特征表（201 + download_url）
+    status, data = call("POST", f"/sessions/{sid}/export", token, {"format": "csv"})
+    assert status == 201, data
+    status, blob = download(token, json.loads(data)["download_url"])
+    assert status == 200 and blob.startswith(b"Microbes,")
+
+    # 8. PDF 报告（直接返回文件）
+    status, pdf = call("POST", f"/sessions/{sid}/export/report", token)
+    assert status == 200 and pdf.startswith(b"%PDF")
+finally:
+    call("DELETE", f"/sessions/{sid}", token)                  # 204
 ```
 
 ---
 
-## 9. API 端点参考
+## 11. 错误处理
 
-### 9.1 会话管理
+| 现象 | 含义 | 怎么办 |
+|---|---|---|
+| 401 `Not authenticated` | 令牌无效或过期（后端重启且未设 `AUTH_SECRET` 会令全部令牌失效） | 重新登录 |
+| 401 `Sign in to upload or modify your own data` | 以访客身份建会话或上传 | 先登录 |
+| 403 `You do not have access to this session` | 访问他人的私有会话 | 用自己的会话 |
+| 404 `Session … not found` | 会话 ID 不对，或已被删除 | 核对 `$SID` |
+| 413 | 超出单文件上限或账号配额（500 MB） | 删掉不用的会话（My Data 页或 `DELETE /sessions/{id}`） |
+| 422 `Could not read '…' … The file was not added to the session` | 文件读不懂，或数据类型选错 | 按 `detail` 里的提示改正后重传 |
+| 400 + 一句说明 | 数据不支持这项分析 | 按 `detail` 补上列、指定 `comparisons`，或换一个分析 |
+| 任务 `failed`，`message` 有原因 | worker 路径上的同一类拒绝 | 同上 |
+| 500 | 后端内部错误 | `docker compose -f docker/docker-compose.yml logs backend --tail 200`，并到 [Issues](https://github.com/HuangShiLab/Meta2bAnalyst/issues) 报告 |
 
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| POST | `/sessions` | 创建会话 |
-| GET | `/sessions/{session_id}` | 获取会话状态 |
-| DELETE | `/sessions/{session_id}` | 删除会话 |
-| GET | `/sessions/{session_id}/results` | 获取会话结果列表 |
-
-### 9.2 数据上传与预处理
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| POST | `/sessions/{session_id}/upload` | 上传文件 |
-| GET | `/sessions/{session_id}/inspect` | 数据检查 |
-| POST | `/sessions/{session_id}/filter` | 数据过滤 |
-| POST | `/sessions/{session_id}/normalize` | 数据标准化 |
-
-### 9.3 分析执行
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| POST | `/sessions/{session_id}/analyze/alpha-diversity` | Alpha 多样性 |
-| POST | `/sessions/{session_id}/analyze/beta-diversity` | Beta 多样性 |
-| POST | `/sessions/{session_id}/analyze/differential` | 差异分析 |
-| POST | `/sessions/{session_id}/analyze/lefsе` | LEfSe 分析 |
-| POST | `/sessions/{session_id}/analyze/correlation-network` | 相关性网络 |
-| POST | `/sessions/{session_id}/analyze/random-forest` | Random Forest |
-| POST | `/sessions/{session_id}/analyze/heatmap` | 热图 |
-| POST | `/sessions/{session_id}/analyze/pcoa` | PCoA 可视化 |
-| POST | `/sessions/{session_id}/analyze/nmds` | NMDS 可视化 |
-
-### 9.4 结果导出
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| GET | `/sessions/{session_id}/results/{result_id}` | 获取结果详情 |
-| GET | `/sessions/{session_id}/results/{result_id}/plot` | 导出图表 |
-| GET | `/sessions/{session_id}/results/{result_id}/table` | 导出数据表格 |
-| GET | `/sessions/{session_id}/results/{result_id}/report` | 导出完整报告 |
-
----
-
-> 本 API 指南最后更新于 2024 年。API 可能会随版本更新而变化，请以 Swagger UI 文档 (`http://localhost:8000/docs`) 为准。
+报问题时请附上触发的步骤（接口、请求体、文件类型），**不要**附上 `docker/.env` 或任何密钥。

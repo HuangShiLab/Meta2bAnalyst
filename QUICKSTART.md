@@ -20,9 +20,12 @@ cp docker/.env.example docker/.env        # 填 AUTH_SECRET（openssl rand -hex 
 docker compose -f docker/docker-compose.yml up --build -d
 ```
 
-打开 <http://localhost:8080>（API 文档在 <http://localhost:8000/docs>）。
+打开 <http://localhost:8080>。后端就绪的标志是 `docker compose -f docker/docker-compose.yml ps` 里 `backend` 为 healthy，或
+`curl -s http://localhost:8080/health` 返回 `{"status":"healthy",…}`。API 文档在 <http://localhost:8000/docs>（只有这种从源码构建的部署会公布 8000 端口）。
 
-端口默认只绑定 `127.0.0.1`，只有本机能访问。要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`。
+> 一键安装脚本 `install.sh`（预构建镜像）目前还不能用：后端镜像尚未发布到 GHCR，脚本会停在 *Pull failed*。请先用上面的源码构建。
+
+端口默认只绑定 `127.0.0.1`，只有本机能访问（8080 与 80 两个端口）。要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`。
 
 停止与清数据：
 
@@ -33,18 +36,18 @@ docker compose -f docker/docker-compose.yml down -v    # 连同数据库与上�
 
 ## 3. 登录
 
-平台默认要求登录（`AUTH_REQUIRED`）。
+平台默认要求登录（`AUTH_REQUIRED`）。访客（*Continue as guest*）只能浏览页面，载入 demo 或上传数据都需要账号。
 
 | 账号 | 来源 |
 |---|---|
 | `admin` | 用户表为空时创建；密码是 `docker/.env` 里的 `ADMIN_PASSWORD`，没设则是启动日志里打印一次的随机密码：`docker compose -f docker/docker-compose.yml logs backend \| grep -i admin` |
-| `student01`–`student10` | 课堂账号（`SEED_STUDENT_ACCOUNTS=true`，默认开启）；密码见 `STUDENT_ACCOUNT_PASSWORD` |
+| `student01`–`student10` | 课堂账号，仅在 `SEED_STUDENT_ACCOUNTS=true` 时创建。**模板里是 `false`**，所以照上面的步骤部署没有这些账号；需要时改成 `true` 并设 `STUDENT_ACCOUNT_PASSWORD`（不填则为内置默认 `Meta2b-2026`），再 `docker compose -f docker/docker-compose.yml up -d` |
 
 首次登录后请修改密码（My Data 页）。
 
 ## 4. 用示例数据走一遍
 
-**最快**：登录后进 Upload 页 → *Example Data* 标签 → 点一个 demo 数据集，平台会新建会话并上传全部文件：
+**最快**：登录后进 Upload 页 → *Example Data* 标签 → 点一个 demo 数据集，平台会新建会话并上传全部文件，随后出现绿色的 *Data Ready* 卡片：
 
 | 数据集 | 内容 | 形状 |
 |---|---|---|
@@ -52,6 +55,9 @@ docker compose -f docker/docker-compose.yml down -v    # 连同数据库与上�
 | Metabolome | 代谢物丰度表 + 元数据 | 1125 × 261 |
 | Multi-omics | 以上两张表 + 合并的元数据 | |
 | Multi-site Multi-omics | 唾液 + 尿液，各一张物种表、四张代谢组表、各部位元数据 | 101 名受试者 |
+
+**跑一个分析**：*Data Ready* 卡片点 *Microbiome Analysis* → 在 *Analysis Parameters* 里选 Analysis Sub-type = Alpha Diversity、Group Column = `Group` → **Run Analysis** →
+右侧出现 *Alpha Diversity Boxplot*、*Statistics*（各指数的检验方法与 p 值）与 *Data Table*，右上角可下载 PNG / SVG / CSV / PDF。
 
 **按管线试**：Upload 页 → *Upload Now* → 选管线（2bRAD-M / QIIME 2 / BIOM / Mothur / MetaPhlAn / HUMAnN3）→ *Load example files for this pipeline* → *Upload & Use*。示例文件在 `backend/examples/`。
 

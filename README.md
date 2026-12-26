@@ -65,22 +65,25 @@ Meta2bAnalyst 由黄世实验室（Huang Shi Lab, The University of Hong Kong）
 
 ### 2. 物种水平分析（Microbiome 页）
 
-| 分组 | 分析 |
+页面上分四个标签，左边选分析类型与参数，右边点 **Run Analysis**：
+
+| 标签 | 分析（页面上的名称） |
 |---|---|
-| Community | Alpha Diversity、Beta Diversity（Bray-Curtis / Jaccard / Euclidean）、Composition、PERMANOVA、Rarefaction、Taxonomy Bar、Core Microbiome |
-| Differential | Wilcoxon、t-test、ANCOM-BC（R）、LEfSe 与 MaAsLin3（Python 近似，需勾选允许） |
-| Network & Function | 相关网络（SparCC / Pearson / Spearman）、KEGG Pathway Analysis（基于 KEGG REST 的真实 KO → 通路映射）、PICRUSt2 Functional Prediction（默认拒绝，见下） |
-| Advanced | Dimensionality Reduction（t-SNE / UMAP）、Hierarchical Clustering、Source Tracking（FEAST 式实现，非 FEAST R 包）、ALDEx2-style（Python 的 CLR + t / Mann-Whitney 检验，不是 R 包；结果标注为近似；分组列有三个及以上水平时须选参照组与比较组，或显式选跨全部组的 Kruskal-Wallis）、Songbird、WGCNA（R）、Enterotype |
-| Additional Plots | Volcano、Random Forest |
+| Community Structure | Alpha Diversity、Beta Diversity（Bray-Curtis / Jaccard / Euclidean）、Composition、PERMANOVA（同时给出 ANOSIM）、Rarefaction、Taxonomy Bar、Core Microbiome |
+| Differential Analysis | Wilcoxon rank-sum、t-test、ANCOM-BC（R）、LEfSe 与 MaAsLin3（Python 近似，须勾选 *Run the approximation anyway*）；Additional Plots：Generate Volcano Plot、Random Forest Importance |
+| Network & Function | Correlation Network（SparCC / Pearson / Spearman）、KEGG Pathway Analysis（基于 KEGG REST 的真实 KO → 通路映射）、PICRUSt2 Functional Prediction（默认拒绝，见下） |
+| Advanced Methods | Dimensionality Reduction（t-SNE / UMAP）、Hierarchical Clustering、Source Tracking (FEAST)（FEAST 式实现，非 FEAST R 包）、ALDEx2-style (Python)、Songbird、WGCNA（R）、Enterotype |
 
 需要系统发育树的距离（UniFrac）没有提供——上传数据里没有树。PICRUSt2 功能预测默认拒绝：仓库里内置的参考表是演示用的手写表，
 不是真实的 KO 参考；请在平台外运行 PICRUSt2 / HUMAnN，把得到的 KO 表作为“功能基因表”上传，再做 KEGG 通路富集。
+DESeq2 与 edgeR 也在镜像里，但**只能经 API 调用**（`/analyze/differential`，`test_method: "deseq2"` / `"edger"`，需要原始计数），页面的下拉框没有列出；
+传入页面或接口不认识的检验名会得到 400 与支持列表，而不是悄悄换成别的检验。
 
 ### 3. 功能基因与代谢组
 
 - **功能基因表**（HUMAnN3 基因家族、KO 表）与**代谢组表**都作为特征表分析：PCA、PERMANOVA、差异分析等与菌群表共用同一套接口
 - **KEGG 通路富集**：在 KO 表上做超几何（Fisher）检验，前景集是两组间差异的 KO（Wilcoxon，BH 校正）；通路映射在运行时取自 KEGG REST
-- **代谢组**：Metabolome PCA（z-score）、Marker Discovery（log1p + Welch t 检验）、OPLS-DA、代谢物类别富集
+- **代谢组**：Multi-omics 页的 Metabolome PCA（z-score）与 Marker Discovery（log1p + Welch t 检验）；OPLS-DA 与代谢物类别富集是 Agent 模块（`opls_da`、`metabolite_class_enrichment`）
 - 上传的是通路丰度表（行是通路 ID）而不是 KO 表时，KEGG 富集会说明并提示用 `humann_regroup_table` 重新分组
 
 ### 4. 株水平分析 ⭐
@@ -129,12 +132,14 @@ PERMANOVA 按个体限制置换、预测类模块按个体留出折，Mantel / M
 
 ### 6. 多部位分析（Multi-site 页）
 
-同一批受试者在多个部位取样（或纵向多次取样）的数据：
+同一批受试者在多个部位取样（或纵向多次取样）的数据，页面上的四个标签：
 
-- **Cross-Site Comparison**：按部位的 PCoA 与 PERMANOVA
-- **Site-Specific Markers**：各部位相对参考部位的标志物
-- **Temporal**：纵向 / 进展分析（需要时间列）
-- **Cross-Site Network**：跨部位网络比较
+- **Cross-Site Comparison**：按部位的 PCoA、PERMANOVA (Site Effect)、部位两两比较（Pairwise Beta-Diversity）
+- **Site-Specific Markers**：各部位相对参考部位的标志物（Wilcoxon vs reference site）
+- **Temporal / Progression**：纵向 / 进展分析（需要时间列）
+- **Cross-Site Network**：跨部位网络比较（Spearman）
+
+Data Configuration 里选 Site Column、Subject Column、Time/Visit Column 与 Reference Site；只有单部位数据时，跨部位分析会拒绝并说明原因。
 
 ### 7. Agent 页
 
@@ -148,17 +153,21 @@ PERMANOVA 按个体限制置换、预测类模块按个体留出折，Mantel / M
 | 整合 | 31 | 见上表，另有多部位一致性、跨部位网络、空间梯度、中介分析、因果效应 |
 | 可视化与报告 | 8 | 热图、火山图、物种柱状图、稀有曲线、UpSet、envfit、报告生成、验证计划 |
 
-- **剧本（playbooks）**：不用写提示词，从既定研究类型出发——16S 病例对照、宏基因组病例对照、代谢组病例对照、配对干预、
-  纵向多组学，以及八步协议的四个剧本（核心、预测、分型、知识）；每个剧本在 Agent 页是一张卡片，点开选好列即可运行
-- **从论文到计划**：上传论文 PDF，把它的分析流程重建成一份可确认的计划；已收录的论文使用事先保存的计划
+- **怎么用**：Agent 页需要先有数据——右上角 *Load demo dataset (4 categories)…* 一键载入 demo，或先在 Upload 页上传。
+  在输入框里用一句话描述目标（例：*Does community structure change across visits?*）→ **Send** 生成计划（可编辑）→ **Execute** 执行 → **Interpret** 解读
+- **现成提示词**：输入框上方的 5 个按钮（Full pipeline demo、Community shifts across visits、Differential marker screen、Microbe–metabolite links、Clinical variable effects），点一下即填入
+- **剧本（playbooks）**：点 **Playbooks** 打开 9 个剧本，不用写提示词——16S 病例对照、宏基因组病例对照、代谢组病例对照、配对干预、
+  纵向多组学，以及八步协议的四个剧本（核心、预测、分型、知识）；每个剧本自动认出元数据里的分组与协变量列，核对后即可运行
+- **从论文到计划**（*Plan from paper*）：上传论文 PDF，把它的分析流程重建成一份可确认的计划；已收录的论文使用事先保存的计划
 - **配套接口**：方法选择速查表（`/agent/method-selector`）、知识库检索与论文卡片、结果解读、论文段落草稿
 - 大语言模型是可选的：没有配置时使用基于规则的规划器和模板化解读，所有分析模块照常可用
 
 ### 8. 结果导出
 
-- **图表**：PNG、SVG、JPEG（Plotly.js，可设分辨率）
-- **数据表**：CSV；分析页当前使用的特征表可导出为 CSV / TSV / XLSX / JSON / BIOM（`POST /sessions/{id}/export`）
-- **报告**：Results 页的结果清单（文本）；完整 PDF 报告（`POST /sessions/{id}/export/report`）
+- **图表**：每个结果卡片右上角的 **PNG** / **SVG**（浏览器内渲染，2 倍分辨率）；分析页另有 **PDF**（单页）
+- **数据表**：结果卡片旁的 **CSV**（大表用 *Chunked CSV*）；分析页当前使用的特征表可导出为 CSV / TSV / TXT / XLSX / JSON / BIOM
+  （`POST /sessions/{id}/export` 返回 201 与 `download_url`，再 `GET` 该地址取文件）
+- **报告**：Results 页的 **Download Report**（结果清单，文本）与 **Download Comprehensive Report (PDF)**（`POST /sessions/{id}/export/report`，直接返回 PDF）
 
 ### 9. 结果如实标注
 
@@ -171,40 +180,59 @@ PERMANOVA 按个体限制置换、预测类模块按个体留出折，Mantel / M
 
 ## 快速开始
 
-### 方式一：预构建镜像
+### 方式一：源码构建（当前可用）
 
-Linux / macOS，需已装 Docker（含 Compose）：
+Linux / macOS，需已装 Docker（含 Compose v2）与 Git：
+
+```bash
+git clone https://github.com/HuangShiLab/Meta2bAnalyst.git
+cd Meta2bAnalyst
+cp docker/.env.example docker/.env      # 模板；用编辑器打开它
+openssl rand -hex 32                    # 把输出的字符串填到 docker/.env 的 AUTH_SECRET=
+docker compose -f docker/docker-compose.yml up --build -d      # 或 bash docker/build.sh
+```
+
+`docker/.env` 里至少要有 `AUTH_SECRET`（不设则每次重启后所有人都要重新登录）；顺便填上 `ADMIN_PASSWORD` 会更省事，见下文“首次登录”。
+首次构建要把 R / Bioconductor 包从源码编译，视机器而定通常数十分钟；之后启动是秒级。四个服务：`redis`、`backend`、`worker`、`frontend`。
+确认就绪后打开 <http://localhost:8080>：
+
+```bash
+docker compose -f docker/docker-compose.yml ps       # backend 应为 healthy
+curl -s http://localhost:8080/health                  # {"status":"healthy",...}
+```
+
+前端同时绑定 8080 与 80 两个端口（默认都只在 `127.0.0.1`）。API 文档（Swagger UI）在 <http://localhost:8000/docs>——
+只有源码构建的部署会公布后端的 8000 端口。停止：`docker compose -f docker/docker-compose.yml down`（保留数据）；
+连同数据库与上传文件一起删除：`down -v`。
+
+### 方式二：预构建镜像（镜像发布后可用）
+
+一键安装脚本从 GHCR 拉取 `huangshilab/meta2banalyst-backend` 与 `huangshilab/meta2banalyst-frontend`（amd64 / arm64）并启动全部服务；
+升级再跑一遍同一命令即可，数据在 Docker volume 中不丢。`--offline` 使用已 `docker load` 进本机的镜像，`--help` 查看全部选项。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
 ```
 
-脚本会生成密钥、从 GHCR 拉取 `huangshilab/meta2banalyst-backend` 与 `huangshilab/meta2banalyst-frontend`（amd64 / arm64）并启动全部服务，
-完成后访问 <http://localhost:8080>。升级再跑一遍同一命令即可，数据在 Docker volume 中不丢。
-`--offline` 使用已 `docker load` 进本机的镜像；`--help` 查看全部选项（安装目录、绑定地址等）。
-如果镜像拉取被拒绝（私有仓库或尚未发布），请改用下面的源码构建。交付设计详见 [docs/delivery-design.md](docs/delivery-design.md)。
-
-### 方式二：源码构建
-
-```bash
-git clone https://github.com/HuangShiLab/Meta2bAnalyst.git
-cd Meta2bAnalyst
-cp docker/.env.example docker/.env     # 至少填 AUTH_SECRET：openssl rand -hex 32
-docker compose -f docker/docker-compose.yml up --build -d      # 或 bash docker/build.sh
-```
-
-首次构建需要较长时间（R / Bioconductor 包从源码编译，视机器而定，通常数十分钟），之后启动是秒级。四个服务：`redis`、`backend`、`worker`、`frontend`。
-API 文档在 <http://localhost:8000/docs>。
+> **截至 2026-12-26，这条路径还不能用**：后端镜像尚未发布到 GHCR（`v0.9.0` 的发布构建在 arm64 镜像的自检步骤失败），
+> 脚本会停在 *Pull failed*。请先用方式一。镜像发布后，这种部署不公布 8000 端口：API 经 `http://localhost:8080/api/v1/…` 访问，
+> 没有 Swagger 页面。交付设计见 [docs/delivery-design.md](docs/delivery-design.md)。
 
 ### 首次登录
 
-- 平台默认要求登录。第一个管理员账号 `admin` 在用户表为空时创建：密码取 `docker/.env` 里的 `ADMIN_PASSWORD`；
+平台默认要求登录。访客（登录页的 *Continue as guest*）只能浏览页面；载入 demo 数据集和上传数据都需要账号。
+
+- **管理员**：第一个账号 `admin` 在用户表为空时创建，密码取 `docker/.env` 里的 `ADMIN_PASSWORD`（建议部署前就填好，省得去日志里找）；
   没有设置时，后端启动日志里打印一次随机密码：
   `docker compose -f docker/docker-compose.yml logs backend | grep -i admin`
-- `SEED_STUDENT_ACCOUNTS=true`（默认）会创建课堂账号 `student01`–`student10`，密码由 `STUDENT_ACCOUNT_PASSWORD` 设置；
-  首次登录后请修改
-- 端口默认只绑定 `127.0.0.1`（仅本机可访问）；要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`，
+- **课堂账号**：模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，所以照方式一步部署**不会**创建 `student01`–`student10`。
+  需要时在 `docker/.env` 里改成 `true`，再执行 `docker compose -f docker/docker-compose.yml up -d` 让后端按新配置重建；
+  密码是 `STUDENT_ACCOUNT_PASSWORD`，不填则为内置默认值 `Meta2b-2026`——课堂共用部署请务必改掉
+- **给全班建账号**：除逐个创建外，可用 CSV 批量导入（每行 `username,password[,role][,quota_mb]`，密码至少 6 位）：
+  `docker cp students.csv meta2banalyst-backend-1:/tmp/students.csv && docker exec meta2banalyst-backend-1 python /app/scripts/create_users.py /tmp/students.csv`
+- **局域网访问**：端口默认只绑定 `127.0.0.1`（仅本机可访问）；要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`，
   并考虑再加一层 `M2B_ACCESS_PASSWORD`
+- 登录后可在 My Data 页修改密码
 
 ### 配置
 
@@ -214,9 +242,9 @@ API 文档在 <http://localhost:8000/docs>。
 |---|---|---|
 | `AUTH_SECRET` | 登录令牌的签名密钥；不设则每次启动随机生成，重启后所有人需重新登录 | — |
 | `ADMIN_PASSWORD` | 第一个管理员账号的密码（只在用户表为空时使用） | 随机，打印在日志 |
-| `SEED_STUDENT_ACCOUNTS` / `STUDENT_ACCOUNT_PASSWORD` | 课堂账号 `student01`–`student10` | `true` / 内置默认值 |
+| `SEED_STUDENT_ACCOUNTS` / `STUDENT_ACCOUNT_PASSWORD` | 课堂账号 `student01`–`student10` | 模板里是 `false`（Compose 文件本身的缺省值是 `true`）/ 内置默认值 `Meta2b-2026` |
 | `M2B_BIND_ADDR` | 绑定地址：`127.0.0.1` 仅本机，`0.0.0.0` 整个局域网 | `127.0.0.1` |
-| `M2B_ACCESS_PASSWORD` / `M2B_ACCESS_USER` | 在逐用户登录之外再加一层站点口令（Nginx basic auth） | 空（关闭） |
+| `M2B_ACCESS_PASSWORD` / `M2B_ACCESS_USER` | 在逐用户登录之外再加一层站点口令（Nginx basic auth） | 空（关闭）/ `student` |
 | `KIMI_API_KEY` / `KIMI_BASE_URL` / `KIMI_MODEL` | 大语言模型（任意 OpenAI 兼容接口）；留空则不启用 | 空 |
 | `LLM_PROVIDER` | 接口预设：`kimi`、`bigmodel`、`deepseek`、`openai`；`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` 可覆盖 | `kimi` |
 | `M2B_LLM_DAILY_QUOTA` | 每个用户每天的大语言模型调用次数；`0` 为不限 | 20 |
@@ -245,15 +273,37 @@ npm run dev                                     # http://localhost:5173，/api �
 
 ## 使用指南
 
-1. **登录后进入 Upload 页**。两种起步方式：
-   - *Upload Now*：选管线（或 Generic），为每个文件选数据类型，上传；
-   - *Example Data*：点一下载入 demo 数据集——**Microbiome**、**Metabolome**、**Multi-omics**（Huang et al., mBio 2021 的 261 个样本）、**Multi-site Multi-omics**（唾液 + 尿液）
-2. **（可选）数据检查 → 过滤 → 标准化**：上传完成后点 *Data Inspection* 查看样本是否与元数据对上、各样本测序量与稀疏度，
-   需要时再过滤低丰度特征、做标准化。这几步只针对菌群特征表；跳过它们也可以直接分析
-3. **进入分析页**（Microbiome / Multi-omics / Multi-site / Strain），当前会话里的表会自动带出；选分组变量和参数，点运行。
-   大表的分析由后台 worker 执行，页面上显示进度
-4. **或进入 Agent 页**：用自然语言描述，或从剧本卡片开始
-5. **在 Results 页查看与导出**
+下面这条路线在部署好的栈上逐步验证过（示例数据是 Huang et al., mBio 2021 的牙龈纵向队列）。
+
+**第 1 步：登录。** 打开 <http://localhost:8080>，用 `admin` 或课堂账号登录。首页是四个分析方向的入口卡片。
+
+**第 2 步：载入数据。** 侧边栏进 **Upload**，在 *Data Source* 面板选一种来源：
+
+- *Example Data*：四张卡片，点一下即载入——**Microbiome**（2 个文件）、**Metabolome**（2 个文件）、**Multi-omics**（4 个文件）、
+  **Multi-site Multi-omics**（8 个文件）。平台会新建会话并上传全部文件；完成后出现绿色的 **Data Ready** 卡片，列出每个文件与类型
+- *Upload Now*：① *What kind of data is this?* 勾选数据类型 → ② 选菌群表来自的管线（或 Generic）→ 可点 *Load example files for this pipeline*
+  载入该管线的示例 → 选好自己的文件后点 **Upload & Use**
+- *My Data*：以前传过的数据集，点名字即可复用，不重新上传
+
+**第 3 步（可选）：检查、过滤、标准化。** Data Ready 卡片里点 *Data Inspection*：
+页面标题 *Data Integrity Check*，显示样本数、特征数、测序量、稀疏度与 *Sample Name Matching*（例如 `261/261 matched`）；
+底部 *Proceed to Filter* 进入过滤页，设好参数点 *Apply Filter*（应用之后 *Proceed to Normalize* 才可用）→ 标准化页 *Apply Normalization* → *Proceed to Analysis*（回到 Microbiome 页）。
+这几步只针对菌群特征表，跳过也可以直接分析。
+
+**第 4 步：分析。** Data Ready 卡片点 *Microbiome Analysis*（或侧边栏 Microbiome）。页面左侧 *Data Source* 的 *Current Session* 标签
+列出当前会话的文件；在 *Analysis Parameters* 里选 **Analysis Sub-type** = Alpha Diversity、**Group Column** = `Group`，点 **Run Analysis**
+（页面默认选中的检验是 Kruskal-Wallis；分组只有两组时，把 *Statistical Test* 改成 Wilcoxon rank-sum 更合适）。
+按钮短暂变成 *Running...*，随后右侧出现结果卡片：*Alpha Diversity Boxplot*、**Statistics**（每个指数的检验方法与 p 值）、*Data Table*
+（每个样本一行），右上角有 PNG / SVG / CSV / PDF。其他标签（Differential Analysis、Network & Function、Advanced Methods）同理；
+Multi-omics、Multi-site、Strain 三个页面也是“选参数 → 点对应的 Run 按钮”。
+
+想在同一个页面换一份数据：*Data Source* → *My Data* → 点另一个数据集的名字，再重新运行即可（重新确认数据后不会沿用上一份数据的结果）。
+
+**第 5 步：自然语言（Agent 页）。** 右上角 *Load demo dataset (4 categories)…* 载入 demo，或使用已上传的会话；
+在输入框写一句话 → **Send** → 核对生成的计划 → **Execute** → **Interpret**。
+
+**第 6 步：查看与导出。** 侧边栏 **Results** 列出本会话跑过的每个分析，每个结果可单独下载图表与表格，或点 *Download Report* /
+*Download Comprehensive Report (PDF)*。
 
 数据检查、过滤、标准化的细节见 [用户手册](docs/user_manual.md)；课堂上手把手的流程见 [学生指南](docs/student-guide.md)。
 
@@ -266,14 +316,16 @@ npm run dev                                     # http://localhost:5173，/api �
 
 ### 上传页的数据类型
 
-| 数据类型 | 内容 | 备注 |
-|---|---|---|
-| Microbiome abundance table | 物种 / 属 / ASV / OTU 丰度表，行是特征、列是样本（或相反） | 计数或相对丰度 |
-| Metabolome abundance table | 代谢物丰度表 | |
-| Functional gene table | KO 基因家族或通路丰度表（HUMAnN3 输出） | KEGG 富集需要 KO 表 |
-| Strain abundance table | Strain2bScan 输出的长表 | 列：`sample_id`、`species`、`strain`、`abundance` |
-| Grouping metadata | 行是样本，列是变量；第一列是样本 ID | `#SampleID` / `sample_id` / `#NAME` 开头均可 |
-| Taxonomy table | 特征 → 分类注释 | 随会话保存；当前分析结果里的特征名仍沿用特征表中的 ID |
+| 数据类型（页面上的名称） | API `file_type` | 内容 | 备注 |
+|---|---|---|---|
+| Microbiome abundance table | `microbiome`（通用写法 `feature_table`，以及 `biom` / `shared` / `metaphlan` / `humann3` 也按特征表读入） | 物种 / 属 / ASV / OTU 丰度表，行是特征、列是样本（或相反） | 计数或相对丰度 |
+| Metabolome abundance table | `metabolome` | 代谢物丰度表 | |
+| Functional gene table | `function` | KO 基因家族或通路丰度表（HUMAnN3 输出） | KEGG 富集需要 KO 表 |
+| Strain abundance table | `strain` | Strain2bScan 输出的长表 | 列：`sample_id`、`species`、`strain`、`abundance` |
+| Grouping metadata | `metadata` | 行是样本，列是变量；第一列是样本 ID | `#SampleID` / `sample_id` / `#NAME` 开头均可 |
+| Taxonomy table | `taxonomy` | 特征 → 分类注释 | 随会话保存；当前分析结果里的特征名仍沿用特征表中的 ID |
+
+多个部位各有一张表时（Multi-site 分析），每个部位的表和元数据各上传一次；列名像部位的元数据列（`site`、`Plaque` 等）会被自动认出。
 
 ### 各管线的示例文件（`backend/examples/`）
 
@@ -330,10 +382,16 @@ Sample3,Control,35,F,SiteB
 |------|------|---------|
 | **Shannon** | 丰富度和均匀度综合指数，值越高多样性越高 | 通用指标，推荐默认使用 |
 | **Simpson** | 优势度指数，值越高优势种越明显 | 关注群落优势度 |
+| **Inverse Simpson** | Simpson 指数的倒数，直观易解释 | 与 Simpson 二选一 |
 | **Chao1** | 基于稀有物种的丰富度估计 | 样本量较小时估计真实丰富度 |
-| **ACE** | 基于覆盖度的丰富度估计，类似 Chao1 | 样本量较小时 |
 | **Observed** | 实际观测到的特征（OTU / ASV / 物种）数量 | 直观丰富度 |
 | **Pielou** | 均匀度指数（Shannon / ln(Richness)），范围 0–1 | 评估群落均匀程度 |
+| **ACE** | 基于覆盖度的丰富度估计（简化实现），类似 Chao1 | 只能经 API 指定（`parameters.indices` 加 `"ace"`），页面的 Diversity Indices 没有列出 |
+
+Microbiome 页的 Alpha Diversity 默认计算 Shannon、Simpson、Pielou（可再勾选 Inverse Simpson、Observed、Chao1）并按分组画箱线图；
+分组间的检验在 *Statistical Test* 里选（t-test / Wilcoxon rank-sum / Kruskal-Wallis / ANOVA），页面默认选中的是 Kruskal-Wallis，两组数据请改选
+Wilcoxon 或 t-test。接口不传 `indices` 时计算 Shannon、Simpson、Chao1、Observed、Pielou；不传 `test_method` 时后端按数据结构
+（组数、正态性、方差齐性、有无个体列）自动选用合适的检验，并把推荐理由写在 `method_recommendation` 里。
 
 ### Beta 多样性
 
@@ -345,31 +403,34 @@ Sample3,Control,35,F,SiteB
 | **Manhattan** | 曼哈顿距离，绝对差之和 | 对异常值较稳健（层次聚类） |
 | **Aitchison** | 相对丰度 → 零值乘性替换 → CLR 后的欧氏距离 | 成分数据的 Ordination |
 
-Microbiome 页的 Beta Diversity 面板提供 Bray-Curtis / Jaccard / Euclidean，PERMANOVA 与 ANOSIM 提供 Bray-Curtis / Jaccard，
-层次聚类另有 Manhattan；Aitchison 由分析引擎实现，可通过 API（`metric: "aitchison"`）使用，页面的下拉框暂未列出。
+Microbiome 页的 Beta Diversity 提供 Bray-Curtis / Jaccard / Euclidean，PERMANOVA 与 ANOSIM 提供 Bray-Curtis / Jaccard，
+层次聚类另有 Manhattan 与 Correlation；Multi-site 页的下拉框提供 Aitchison，Microbiome 页没有列出（可用 API 的 `metric: "aitchison"`）。
 排布用 PCoA 或 NMDS；分组差异用 PERMANOVA 或 ANOSIM。同一受试者多次取样的数据，Agent 的 `permanova_strata` 模块按个体限制置换
-（R `vegan::adonis2`）。UniFrac 没有提供：它需要系统发育树，而上传的数据里没有。
+（R `vegan::adonis2`）。UniFrac 没有提供：它需要系统发育树，而上传的数据里没有；请求它会得到说明，而不是别的距离冒充的结果。
 
 ### 差异分析
 
 | 方法 | 类型 | 说明 | 适用场景 |
 |------|------|------|---------|
-| **Wilcoxon** | 非参数检验 | 两组比较，不假设分布 | 小样本、非正态分布，推荐默认 |
+| **Wilcoxon** | 非参数检验（Mann-Whitney U） | 两组比较，不假设分布 | 小样本、非正态分布，推荐默认 |
 | **t-test** | 参数检验 | 两组比较，假设正态分布和方差齐性 | 大样本、近似正态分布 |
-| **ANOVA / Kruskal-Wallis** | 参数 / 非参数 | 多组比较 | 大样本 / 小样本 |
-| **DESeq2** | 负二项广义线性模型（R） | 保守，控制 FDR | 原始计数，严格控制假阳性 |
-| **edgeR** | 负二项广义线性模型（R） | 较敏感，检验效能高 | 原始计数，探索性分析 |
+| **DESeq2** | 负二项广义线性模型（R） | 保守，控制 FDR；**只能经 API 调用**（`test_method: "deseq2"`） | 原始计数，严格控制假阳性 |
+| **edgeR** | 负二项广义线性模型（R） | 较敏感，检验效能高；**只能经 API 调用**（`test_method: "edger"`） | 原始计数，探索性分析 |
 | **ANCOM-BC** | 组成感知的差异检验（R） | 处理测序深度与组成偏差 | 属 / 种水平表 |
-| **ALDEx2-style** | 单次 CLR + Welch t / Mann-Whitney（Python；没有 ALDEx2 的 Dirichlet 抽样，结果标注为近似）。分组列有三个及以上水平时指定参照组与比较组（接口参数 `comparisons: [参照, 比较]`，效应 = 比较组 − 参照组），或显式选跨全部组的 Kruskal-Wallis——不会悄悄换检验。真正的 ALDEx2（R）只在 Agent 的配对差异检验 `paired_aldex2` 里运行，需要原始计数 | 小样本稳健 | 属 / 种水平表 |
+| **ALDEx2-style** | 单次 CLR + Welch t / Mann-Whitney（Python；没有 ALDEx2 的 Dirichlet 抽样，结果标注为近似，不可按 ALDEx2 报告） | 页面上，分组列有三个及以上水平时 Run 按钮保持禁用，直到选好参照组与比较组，或在 Test Method 里显式选 Kruskal-Wallis；接口参数 `comparisons: [参照, 比较]`（效应 = 比较组 − 参照组），不传时跑跨全部组的 Kruskal-Wallis 并在 `statistics.test_note` 里写明 | 小样本稳健；属 / 种水平表 |
 | **MaAsLin3** | 多变量线性模型 | 镜像里没有 R 包 `maaslin3`：平台提供的是 Python 近似，需勾选允许，结果标注为近似 | 需要协变量校正 |
 | **LEfSe** | — | 镜像里没有 R 包 `lefser`：平台的 Python 近似用 Kruskal-Wallis 筛选 + 标准化均差代替 LDA 效应量；需勾选允许，**不可按 LEfSe 报告** | 生物标志物发现，多组比较 |
+
+真正的 ALDEx2（R）只在 Agent 的配对差异检验 `paired_aldex2` 里运行，需要原始计数。
+**多组数据**：表中的差异丰度检验都是两组比较——分组列超过两个水平时，必须用 `comparisons` 指定要比较的两组（不指定会返回 400 并列出各组的名字），
+逐对比较即可。跨全部组的 Kruskal-Wallis / ANOVA 没有作为差异丰度检验提供，只用于多样性指数（Alpha Diversity 的 *Statistical Test*）和 ALDEx2-style 的显式选项。
 
 > **方法选择建议**
 > - 两组比较，样本量 < 30：优先 Wilcoxon
 > - 两组比较，样本量 ≥ 30：t-test 或 Wilcoxon 均可
-> - 多组比较，探索性：Kruskal-Wallis + 事后检验
+> - 多组比较：差异丰度逐对比较（`comparisons`）；多样性指数上的多组比较用 Kruskal-Wallis 或 ANOVA
 > - 属 / 种水平表、想控制组成偏差：ANCOM-BC
-> - 原始计数，严格控制假阳性：DESeq2；高检验效能：edgeR
+> - 原始计数，严格控制假阳性：DESeq2；高检验效能：edgeR（均经 API）
 
 ### 株水平统计 ⭐
 
@@ -398,7 +459,7 @@ Meta2bAnalyst/
 │   │   ├── config.py         # 配置（环境变量）
 │   │   └── main.py           # 应用入口与路由注册
 │   ├── examples/             # 各管线的示例文件
-│   ├── scripts/              # 冒烟测试、示例数据生成等工具脚本
+│   ├── scripts/              # 冒烟测试、示例数据生成、批量建账号等工具脚本
 │   ├── tests/                # pytest 测试
 │   └── requirements.txt
 ├── frontend/                 # React 19 + TypeScript + Vite 前端
@@ -407,8 +468,8 @@ Meta2bAnalyst/
 │   │   ├── components/       # UI 组件（shadcn/ui）与数据源选择器
 │   │   ├── hooks/ stores/ services/ utils/
 │   │   └── lib/demoDatasets.ts   # 4 个 demo 数据集的定义
-│   ├── e2e/                  # Playwright 端到端测试
-│   └── nginx.conf            # 开发用
+│   ├── public/examples/      # 页面上一键载入的 demo 与各管线示例文件
+│   └── e2e/                  # Playwright 端到端测试
 ├── docker/                   # Dockerfile、docker-compose.yml、.env.example、build.sh、Nginx 配置
 ├── sample_data/              # demo 数据集（4 个）与标志性研究样例库
 │   ├── microbiome/ metabolome/ multi-omics/ multi-site-multi-omics/
@@ -416,6 +477,7 @@ Meta2bAnalyst/
 ├── scripts/                  # 模块执行矩阵、接口检查、知识库挖掘等脚本
 ├── docs/                     # 用户手册、学生指南、API 指南、协议、方法综述、部署与交付设计、验证记录
 │   └── validation/           # 样例数据上的模块矩阵与接口检查、多组学协议证据运行
+├── .github/workflows/        # CI（后端测试、端到端）与 Release（构建并推送镜像）
 ├── install.sh                # 预构建镜像的一键安装
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
@@ -433,7 +495,7 @@ Meta2bAnalyst/
 | 构建工具 | Vite 8 | 开发服务器与生产打包 |
 | 路由 / 状态 | React Router 7 · Zustand 5 | |
 | UI 组件 | Tailwind CSS + shadcn/ui | |
-| 可视化 | Plotly.js 3（react-plotly.js 4） | 交互式图表，可导出 PNG / SVG / JPEG |
+| 可视化 | Plotly.js 3（react-plotly.js 4） | 交互式图表，可导出 PNG / SVG |
 | 端到端测试 | Playwright | 在部署好的栈上逐页点击 |
 | 后端框架 | Python 3.12 · FastAPI | 异步 API，自动生成 OpenAPI 文档 |
 | 数据库 | SQLAlchemy + SQLite（默认） | `DATABASE_URL` 可指向 PostgreSQL |
@@ -448,38 +510,57 @@ Meta2bAnalyst/
 
 ## API
 
-后端基于 FastAPI 生成 OpenAPI 规范（107 个操作）：
+后端基于 FastAPI，OpenAPI 规范共 107 个操作：
 
-- **Swagger UI**：<http://localhost:8000/docs>
-- **ReDoc**：<http://localhost:8000/redoc>
+- **Swagger UI**：<http://localhost:8000/docs>，ReDoc：<http://localhost:8000/redoc>（只有源码构建的部署公布 8000 端口）
+- **接口地址**：源码构建的部署可用 `http://localhost:8000/api/v1/…` 或 `http://localhost:8080/api/v1/…`（经前端 Nginx 代理）；预构建镜像的部署只有后者
+- 除登录、健康检查与文档外，所有接口都要带 `Authorization: Bearer <token>`
 
 | 路由组 | 数量 | 内容 |
 |---|---|---|
-| `/api/v1/auth` | 7 | 登录、当前用户与用量、修改密码、用户管理 |
+| `GET /`、`GET /health` | 2 | 服务信息与健康检查 |
+| `/api/v1/auth` | 7 | 登录、当前用户与用量、修改密码、用户管理（管理员） |
 | `/api/v1/sessions` | 5 | 会话的增删改查 |
-| `/api/v1/sessions/{id}/upload`、`/files` | 5 | 上传（含分片）、进度、文件列表 |
-| `/api/v1/sessions/{id}/inspect`、`/filter`、`/normalize` | 4 | 数据检查、过滤、标准化、元数据列 |
-| `/api/v1/sessions/{id}/analyze/*` | 39 | 各分析接口与任务状态 / 结果 |
-| `/api/v1/sessions/{id}/analyze/strain/*` | 10 | 株水平分析 |
-| `/api/v1/sessions/{id}/analyze/multisite-*` | 5 | 多部位分析 |
+| `/api/v1/sessions/{id}/upload*`、`/files`、`/api/v1/uploads/{id}/progress` | 5 | 上传（含分片）、进度、文件列表 |
+| `/api/v1/sessions/{id}/inspect`、`/filter`、`/normalize`、`/metadata/columns` | 4 | 数据检查、过滤、标准化、元数据列 |
+| `/api/v1/sessions/{id}/analyze/*` | 45 | 34 个通用分析 + 5 个多部位（`multisite-*`）+ 6 个株水平（`strain/*`） |
+| `/api/v1/sessions/{id}/analysis*`、`/jobs/*` | 5 | 异步任务：创建、运行、查询；任务状态与结果 |
+| `/api/v1/sessions/{id}/strain-analysis*`、`/strain-jobs/*` | 4 | 株水平的异步提交、运行、状态、结果 |
 | `/api/v1/sessions/{id}/export*` | 3 | 导出数据 / 结果 / 报告与下载 |
 | `/api/v1/agent/*` | 23 | 模块、计划、执行、剧本、协议、方法速查表、知识库、论文到计划、写作 |
-| `/api/v1/workflows` | 4 | 工作流的保存与读取 |
+| `/api/v1/workflows` | 4 | 工作流的保存、读取与删除 |
 
-最常用的几条：
+分析接口都是同一个模式——提交、轮询、取结果。下面的片段在部署好的栈上运行通过（在仓库根目录执行，用示例数据）：
 
-```text
-POST /api/v1/auth/login                          # 换取令牌
-POST /api/v1/sessions                            # 创建会话
-POST /api/v1/sessions/{id}/upload                # 上传文件（file_type + file）
-GET  /api/v1/sessions/{id}/inspect               # 数据检查
-POST /api/v1/sessions/{id}/analyze/alpha-diversity
-GET  /api/v1/sessions/{id}/jobs/{job_id}/result
-POST /api/v1/sessions/{id}/export                # {"format": "csv"} 导出当前特征表
-POST /api/v1/sessions/{id}/export/report         # PDF 报告
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"student01","password":"…"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+AUTH="Authorization: Bearer $TOKEN"
+SID=$(curl -s -X POST http://localhost:8080/api/v1/sessions -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"name":"api example"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/upload -H "$AUTH" \
+  -F "file=@sample_data/microbiome/Matched_microbes_abd_261.tsv" -F "file_type=microbiome" > /dev/null
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/upload -H "$AUTH" \
+  -F "file=@sample_data/microbiome/Matched_metadata_261.tsv" -F "file_type=metadata" > /dev/null
+
+JOB=$(curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/analyze/alpha-diversity -H "$AUTH" \
+  -H 'Content-Type: application/json' \
+  -d '{"group_column":"Group","parameters":{"indices":["shannon"]}}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["job_id"])')
+# 轮询到终态：success 或 completed 表示完成，failed 表示失败（原因在 message 里）
+until curl -s http://localhost:8080/api/v1/sessions/$SID/jobs/$JOB/status -H "$AUTH" | grep -qE '"status": *"(success|completed|failed)"'; do
+  sleep 2
+done
+curl -s http://localhost:8080/api/v1/sessions/$SID/jobs/$JOB/result -H "$AUTH" \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["result_data"]["statistics"])'
+
+curl -s -X POST http://localhost:8080/api/v1/sessions/$SID/export/report -H "$AUTH" -o report.pdf   # PDF 报告，直接返回文件
+curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"                             # 204
 ```
 
-完整说明与 Python / cURL 示例见 [docs/api_guide.md](docs/api_guide.md)。
+数据不支持的分析返回 400 与一句可以据以行动的说明。例如分组列有三个以上水平、做两组检验却没指定比较对象时：
+`Column 'Visit' has 7 groups (T1, T4, …); pairwise testing needs exactly 2. Set "comparisons" to the two groups you want to compare, e.g. "comparisons": ["T1", "T4"].`
+
+逐个接口的参数、Python / cURL 示例与错误处理见 [docs/api_guide.md](docs/api_guide.md)。
 
 ---
 
@@ -512,8 +593,8 @@ POST /api/v1/sessions/{id}/export/report         # PDF 报告
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1755 例——解析器、每个分析模块、接口契约与回归（2026-12-25：1753 通过、2 跳过）
-- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 67 例
+- **后端测试**：`backend/tests/`（pytest），1769 例——解析器、每个分析模块、接口契约与回归（2026-12-26：1768 通过、1 跳过——该例只在 R 不可用时运行）
+- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 68 例
 - **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
@@ -533,6 +614,22 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 ---
 
 ## 常见问题（FAQ）
+
+### Q: `install.sh` 停在 “Pull failed”，或 `docker compose pull` 拉不到 `meta2banalyst-backend`？
+A: 预构建的后端镜像目前没有发布到 GHCR（`v0.9.0` 的发布构建失败，镜像发布后这一条会更新）。请用[快速开始](#快速开始)的方式一从源码构建；
+已经装好 Docker 的机器上它只多花一次构建时间，功能完全相同。
+
+### Q: 部署完没有 `student01` 这类课堂账号？
+A: 模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，照模板部署不会创建课堂账号，这是有意的——公网机器上不应带着众人皆知的默认密码。
+需要时把它改成 `true`，并设置自己的 `STUDENT_ACCOUNT_PASSWORD`，再执行 `docker compose -f docker/docker-compose.yml up -d`。
+密码留空时后端不会创建账号，并会在日志里说明原因（`docker compose -f docker/docker-compose.yml logs backend | grep STUDENT_ACCOUNT_PASSWORD`）。
+
+### Q: 点了 “Continue as guest”，载入 demo 数据却失败？
+A: 访客只能浏览页面。demo 数据集要装进一个属于你的会话里，所以需要一个账号——登录后再点 *Example Data*。
+
+### Q: 打不开 <http://localhost:8000/docs>？
+A: 只有用 `docker/docker-compose.yml` 从源码构建的部署会公布后端的 8000 端口。预构建镜像的部署里后端不对外，请直接访问
+<http://localhost:8080>，接口本身照常经 `http://localhost:8080/api/v1/…` 调用。
 
 ### Q: 上传文件大小限制是多少？
 A: 默认单文件最大 100 MB（`MAX_FILE_SIZE`，单位字节）、每个会话最多 10 个文件（`MAX_UPLOAD_FILES`）、每个账号 500 MB 存储配额（`USER_QUOTA_MB`）。
@@ -565,7 +662,7 @@ A: 常见原因：
 ### Q: 标准化方法和分析类型如何搭配？
 A: 过滤 / 标准化页里的方法：
 - Alpha / Beta 多样性：TSS 或 CSS
-- 差异分析（DESeq2 / edgeR / ANCOM-BC）：使用原始计数或 TMM / RLE，**不要**预先做 CLR 转换；ALDEx2-style 页签自己加伪计数再做 CLR，同样不要预先转换
+- 差异分析（DESeq2 / edgeR 经 API，ANCOM-BC）：使用原始计数或 TMM / RLE，**不要**预先做 CLR 转换；ALDEx2-style 页签自己加伪计数再做 CLR，同样不要预先转换
 - 机器学习 / 聚类：TSS、CSS 或 CLR
 - 相关性 / 网络分析：CLR 转换
 

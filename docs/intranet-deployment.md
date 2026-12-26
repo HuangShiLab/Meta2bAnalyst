@@ -68,15 +68,15 @@ docker tag  docker.m.daocloud.io/bioconductor/bioconductor_docker:RELEASE_3_20 \
 | `M2B_BIND_ADDR` | `0.0.0.0` | 前端端口监听所有网卡，局域网可访问；改回 `127.0.0.1` 即恢复仅本机 |
 | `AUTH_SECRET` | 随机生成 | 登录令牌签名密钥，固定后重启服务不掉登录态 |
 | `M2B_ACCESS_PASSWORD` | 未设置 | 可选：在整个站点前再加一层 nginx 共享密码（与应用内登录相互独立） |
-| `SEED_STUDENT_ACCOUNTS` | `true` | 启动时内置测试账号 `student01`–`student10`（只补缺、不覆盖已改密码的账号） |
-| `STUDENT_ACCOUNT_PASSWORD` | `Meta2b-2026` | 上述内置账号的初始密码，可在 `.env` 覆盖 |
+| `SEED_STUDENT_ACCOUNTS` | `true` | 启动时内置测试账号 `student01`–`student10`（只补缺、不覆盖已改密码的账号）。仓库模板 `docker/.env.example` 里是 `false`，课堂部署才需要像这里一样显式打开 |
+| `STUDENT_ACCOUNT_PASSWORD` | `Meta2b-2026` | 上述内置账号的初始密码，可在 `.env` 覆盖；留空时后端不创建账号并在日志里说明 |
 | `KIMI_API_KEY` 等 | 已配置 | Agent 的 LLM 解读功能 |
 
 安全设计：只有前端 8080 对外（nginx），后端 8000 与 Redis 仅容器内网/本机回环可达；`docker compose ps` 里 backend 显示 `127.0.0.1:8000` 是有意为之。
 
 ## 账号与使用
 
-- 平台自带多用户登录 + 访客模式，见 [student-guide.md](student-guide.md)：游客可直接浏览页面并对内置 demo 数据跑分析。
+- 平台自带多用户登录 + 访客模式，见 [student-guide.md](student-guide.md)：游客可浏览页面，并对已存在的无主共享 demo 会话跑分析（自己载入 demo 数据集、上传或保存都需要登录）。
 - **内置测试账号**：`student01`–`student10`，初始密码 `Meta2b-2026`，后端每次启动自动补齐（backend/app/api/routes/auth.py 的 `ensure_student_accounts`）。种子只新增缺失的用户名，不重置已有密码；删除某个测试账号后重启会自动重建，设 `SEED_STUDENT_ACCOUNTS=false` 可彻底关闭。
 - 更多正式账号仍由 admin 在 **Account → Users** 中创建。
 - 修改 `docker/.env` 后需 `docker compose -f docker/docker-compose.yml up -d` 让容器重建生效。
