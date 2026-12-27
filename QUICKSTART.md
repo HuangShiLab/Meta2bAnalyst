@@ -8,10 +8,20 @@
 ## 1. 前置条件
 
 - Docker Desktop（或 Docker Engine）+ Docker Compose v2（`docker compose` 子命令）
-- 磁盘：首次构建需要约 20 GB 可用空间（基础镜像 6.4 GB、构建缓存约 8 GB、后端镜像 11.4 GB）
-- 时间：R 包从源码编译，首次构建在一台 16 核的 Apple Silicon Mac 上实测 14 分钟（前端镜像 20 秒），核数少的机器更久；之后启动是秒级
+- 用预构建镜像（推荐）：能访问 `ghcr.io`，几分钟装好，首次下载约 2.7 GB
+- 从源码构建：约 20 GB 可用磁盘（基础镜像 6.4 GB、构建缓存约 8 GB、后端镜像 11.4 GB）；R 包从源码编译，首次构建在一台 16 核的
+  Apple Silicon Mac 上实测 14 分钟（前端镜像 20 秒），核数少的机器更久
 
 ## 2. 启动
+
+预构建镜像（Linux / macOS，amd64 / arm64）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
+cd meta2banalyst            # 装到当前目录下；--version v0.9.0 装指定版本，--help 看全部选项
+```
+
+或从源码构建：
 
 ```bash
 git clone https://github.com/HuangShiLab/Meta2bAnalyst.git
@@ -20,14 +30,16 @@ cp docker/.env.example docker/.env        # 填 AUTH_SECRET（openssl rand -hex 
 docker compose -f docker/docker-compose.yml up --build -d
 ```
 
-打开 <http://localhost:8080>。后端就绪的标志是 `docker compose -f docker/docker-compose.yml ps` 里 `backend` 为 healthy，或
-`curl -s http://localhost:8080/health` 返回 `{"status":"healthy",…}`。API 文档在 <http://localhost:8000/docs>（只有这种从源码构建的部署会公布 8000 端口）。
+打开 <http://localhost:8080>。后端就绪的标志是 `backend` 为 healthy（源码构建：`docker compose -f docker/docker-compose.yml ps`；
+预构建镜像：`docker compose -f docker-compose.pull.yml --env-file .env ps`），或 `curl -s http://localhost:8080/health` 返回 `{"status":"healthy",…}`。
+API 文档在 <http://localhost:8000/docs>（只有从源码构建的部署会公布 8000 端口）。
 
-> 一键安装脚本 `install.sh`（预构建镜像）目前还不能用：后端镜像尚未发布到 GHCR，脚本会停在 *Pull failed*。请先用上面的源码构建。
+预构建镜像的管理员随机密码在首次启动的后端日志里：`docker compose -f docker-compose.pull.yml --env-file .env logs backend | grep -i -A2 admin`。
 
-端口默认只绑定 `127.0.0.1`，只有本机能访问（8080 与 80 两个端口）。要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`。
+端口默认只绑定 `127.0.0.1`，只有本机能访问（源码构建同时绑定 8080 与 80 两个端口）。要让局域网访问：预构建镜像在安装时加 `--lan`，
+源码构建在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`。
 
-停止与清数据：
+停止与清数据（预构建镜像把 `-f` 后面换成 `docker-compose.pull.yml --env-file .env`）：
 
 ```bash
 docker compose -f docker/docker-compose.yml down       # 停止，保留数据
@@ -40,8 +52,8 @@ docker compose -f docker/docker-compose.yml down -v    # 连同数据库与上�
 
 | 账号 | 来源 |
 |---|---|
-| `admin` | 用户表为空时创建；密码是 `docker/.env` 里的 `ADMIN_PASSWORD`，没设则是启动日志里打印一次的随机密码：`docker compose -f docker/docker-compose.yml logs backend \| grep -i admin` |
-| `student01`–`student10` | 课堂账号，仅在 `SEED_STUDENT_ACCOUNTS=true` 时创建。**模板里是 `false`**，所以照上面的步骤部署没有这些账号；需要时改成 `true` 并设 `STUDENT_ACCOUNT_PASSWORD`（不填则为内置默认 `Meta2b-2026`），再 `docker compose -f docker/docker-compose.yml up -d` |
+| `admin` | 用户表为空时创建；密码是 `.env` 里的 `ADMIN_PASSWORD`，没设则是启动日志里打印一次的随机密码：源码构建 `docker compose -f docker/docker-compose.yml logs backend \| grep -i admin`，预构建镜像在安装目录里 `docker compose -f docker-compose.pull.yml --env-file .env logs backend \| grep -i admin` |
+| `student01`–`student10` | 课堂账号，仅在 `SEED_STUDENT_ACCOUNTS=true` 时创建。**模板里是 `false`**，所以照上面的步骤部署没有这些账号；需要时在 `.env` 里改成 `true` 并设 `STUDENT_ACCOUNT_PASSWORD`（不填则为内置默认 `Meta2b-2026`），再让后端重建：源码构建 `docker compose -f docker/docker-compose.yml up -d`，预构建镜像在安装目录里 `docker compose -f docker-compose.pull.yml --env-file .env up -d` |
 
 首次登录后请修改密码（My Data 页）。
 
@@ -68,13 +80,13 @@ docker compose -f docker/docker-compose.yml down -v    # 连同数据库与上�
 
 ## 5. 自检
 
-后端日志：
+后端日志（预构建镜像把 `-f` 后面换成 `docker-compose.pull.yml --env-file .env`）：
 
 ```bash
 docker compose -f docker/docker-compose.yml logs backend --tail 200
 ```
 
-后端测试（在本机构建的镜像里跑，本机不需要 R）：
+后端测试（在镜像里跑，本机不需要 R）。源码构建后在本机构建的镜像里跑：
 
 ```bash
 docker build -f docker/backend.Dockerfile -t meta2banalyst-backend:local .
@@ -83,7 +95,15 @@ docker run --rm -v "$PWD/backend/app:/app/app:ro" -v "$PWD/backend/tests:/app/te
   meta2banalyst-backend:local python -m pytest tests -q -p no:cacheprovider
 ```
 
-端到端测试（需要开发栈在运行；**不要**对配置了真实大语言模型密钥的栈运行 `paper2agent.spec.ts`）：
+用预构建镜像时不必构建：把仓库里的测试挂进已发布的镜像（测试目录要对应镜像的版本，例如先 `git checkout v0.9.0`）：
+
+```bash
+docker run --rm -v "$PWD/backend/tests:/app/tests:ro" -w /app \
+  -e REDIS_URL=redis://127.0.0.1:1/0 -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
+  ghcr.io/huangshilab/meta2banalyst-backend:v0.9.0 python -m pytest tests -q -p no:cacheprovider
+```
+
+端到端测试（需要平台在运行，源码构建或预构建镜像都可以；**不要**对配置了真实大语言模型密钥的栈运行 `paper2agent.spec.ts`）：
 
 ```bash
 cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test \

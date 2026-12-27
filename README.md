@@ -184,7 +184,30 @@ Data Configuration 里选 Site Column、Subject Column、Time/Visit Column 与 R
 
 ## 快速开始
 
-### 方式一：源码构建（当前可用）
+### 方式一：预构建镜像（推荐，几分钟）
+
+Linux / macOS（amd64 / arm64），需已装 Docker（含 Compose v2）。一键安装脚本从 GHCR 拉取 `ghcr.io/huangshilab/meta2banalyst-backend` 与
+`ghcr.io/huangshilab/meta2banalyst-frontend`，生成密钥并启动全部服务：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
+```
+
+默认装到当前目录下的 `meta2banalyst/`，版本为 `latest`。常用选项：`--version v0.9.0`（装指定版本）、`--dir PATH`（安装目录）、
+`--lan`（局域网可访问）、`--offline`（用 Release 页的离线包，不联网）、`--help`。升级：再运行同一条命令，数据在 Docker volume 中不丢。
+首次要下载约 2.7 GB（后端镜像含 R 与 Bioconductor）。就绪后打开 <http://localhost:8080>：
+
+```bash
+cd meta2banalyst
+docker compose -f docker-compose.pull.yml --env-file .env ps     # backend 应为 healthy
+curl -s http://localhost:8080/health                               # {"status":"healthy",...}
+```
+
+端口默认只绑定 `127.0.0.1`（仅本机；要让局域网访问，安装时加 `--lan`，或把 `.env` 里的 `M2B_BIND_ADDR` 改成 `0.0.0.0`）。
+这种部署不公布 8000 端口：API 经 `http://localhost:8080/api/v1/…` 访问，没有 Swagger 页面。停止：`docker compose -f docker-compose.pull.yml --env-file .env down`
+（保留数据）；连同数据库与上传文件一起删除：加 `-v`。
+
+### 方式二：源码构建
 
 Linux / macOS，需已装 Docker（含 Compose v2）与 Git：
 
@@ -200,8 +223,7 @@ docker compose -f docker/docker-compose.yml up --build -d      # 或 bash docker
 首次构建要把 R / Bioconductor 包从源码编译，需要约 20 GB 可用磁盘（基础镜像 6.4 GB、构建缓存约 8 GB、后端镜像 11.4 GB）。
 实测（2026-12-26，Apple M4 Max 16 核，Docker 分配 12 核，清空构建缓存）：后端镜像 14 分钟，其中 R 包约 12 分钟；前端镜像 20 秒。
 下载 6.4 GB 基础镜像的时间另计，核数少的机器会更久。之后启动是秒级；只改了 Python 代码再构建约 1 分钟（R 各层走缓存）。
-四个服务：`redis`、`backend`、`worker`、`frontend`。
-确认就绪后打开 <http://localhost:8080>：
+四个服务：`redis`、`backend`、`worker`、`frontend`。确认就绪后打开 <http://localhost:8080>：
 
 ```bash
 docker compose -f docker/docker-compose.yml ps       # backend 应为 healthy
@@ -212,38 +234,27 @@ curl -s http://localhost:8080/health                  # {"status":"healthy",...}
 只有源码构建的部署会公布后端的 8000 端口。停止：`docker compose -f docker/docker-compose.yml down`（保留数据）；
 连同数据库与上传文件一起删除：`down -v`。
 
-### 方式二：预构建镜像（镜像发布后可用）
-
-一键安装脚本从 GHCR 拉取 `huangshilab/meta2banalyst-backend` 与 `huangshilab/meta2banalyst-frontend`（amd64 / arm64）并启动全部服务；
-升级再跑一遍同一命令即可，数据在 Docker volume 中不丢。`--offline` 使用已 `docker load` 进本机的镜像，`--help` 查看全部选项。
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash
-```
-
-> **截至 2026-12-26，这条路径还不能用**：后端镜像尚未发布到 GHCR（`v0.9.0` 的发布构建在 arm64 镜像的自检步骤失败），
-> 脚本会停在 *Pull failed*。请先用方式一。镜像发布后，这种部署不公布 8000 端口：API 经 `http://localhost:8080/api/v1/…` 访问，
-> 没有 Swagger 页面。交付设计见 [docs/delivery-design.md](docs/delivery-design.md)。
-
 ### 首次登录
 
 平台默认要求登录。访客（登录页的 *Continue as guest*）只能浏览页面；载入 demo 数据集和上传数据都需要账号。
 
-- **管理员**：第一个账号 `admin` 在用户表为空时创建，密码取 `docker/.env` 里的 `ADMIN_PASSWORD`（建议部署前就填好，省得去日志里找）；
-  没有设置时，后端启动日志里打印一次随机密码：
-  `docker compose -f docker/docker-compose.yml logs backend | grep -i admin`
-- **课堂账号**：模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，所以照方式一步部署**不会**创建 `student01`–`student10`。
-  需要时在 `docker/.env` 里改成 `true`，再执行 `docker compose -f docker/docker-compose.yml up -d` 让后端按新配置重建；
+- **管理员**：第一个账号 `admin` 在用户表为空时创建，密码取 `.env` 里的 `ADMIN_PASSWORD`（建议部署前就填好，省得去日志里找）；
+  没有设置时，后端启动日志里打印一次随机密码。源码构建：`docker compose -f docker/docker-compose.yml logs backend | grep -i admin`；
+  预构建镜像（在安装目录里）：`docker compose -f docker-compose.pull.yml --env-file .env logs backend | grep -i admin`
+- **课堂账号**：模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，所以按上面任一方式部署都**不会**创建 `student01`–`student10`。
+  需要时在 `.env` 里改成 `true`，再让后端按新配置重建：源码构建执行 `docker compose -f docker/docker-compose.yml up -d`，
+  预构建镜像在安装目录里执行 `docker compose -f docker-compose.pull.yml --env-file .env up -d`；
   密码是 `STUDENT_ACCOUNT_PASSWORD`，不填则为内置默认值 `Meta2b-2026`——课堂共用部署请务必改掉
 - **给全班建账号**：除逐个创建外，可用 CSV 批量导入（每行 `username,password[,role][,quota_mb]`，密码至少 6 位）：
   `docker cp students.csv meta2banalyst-backend-1:/tmp/students.csv && docker exec meta2banalyst-backend-1 python /app/scripts/create_users.py /tmp/students.csv`
-- **局域网访问**：端口默认只绑定 `127.0.0.1`（仅本机可访问）；要让局域网访问，在 `docker/.env` 里设 `M2B_BIND_ADDR=0.0.0.0`，
-  并考虑再加一层 `M2B_ACCESS_PASSWORD`
+- **局域网访问**：端口默认只绑定 `127.0.0.1`（仅本机可访问）；要让局域网访问，在 `.env` 里设 `M2B_BIND_ADDR=0.0.0.0`
+  （预构建镜像也可以在安装时加 `--lan`），并考虑再加一层 `M2B_ACCESS_PASSWORD`
 - 登录后可在 My Data 页修改密码
 
 ### 配置
 
-全部配置在 `docker/.env`（模板：[docker/.env.example](docker/.env.example)；根目录的 `.env.example` 只是指向它的说明）。**密钥只写在这个文件里，它已被 git 忽略。**
+全部配置在 `.env` 里：源码构建是仓库的 `docker/.env`（模板：[docker/.env.example](docker/.env.example)；根目录的 `.env.example` 只是指向它的说明），
+预构建镜像是安装目录下的 `.env`（安装脚本从同一个模板生成）。**密钥只写在这个文件里；仓库里的 `docker/.env` 已被 git 忽略。**
 
 | 变量 | 作用 | 默认 |
 |---|---|---|
@@ -631,9 +642,10 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 
 ## 常见问题（FAQ）
 
-### Q: `install.sh` 停在 “Pull failed”，或 `docker compose pull` 拉不到 `meta2banalyst-backend`？
-A: 预构建的后端镜像目前没有发布到 GHCR（`v0.9.0` 的发布构建失败，镜像发布后这一条会更新）。请用[快速开始](#快速开始)的方式一从源码构建；
-已经装好 Docker 的机器上它只多花一次构建时间，功能完全相同。
+### Q: `install.sh` 拉取镜像失败或很慢？
+A: 两个镜像共约 2.7 GB（后端镜像含 R 与 Bioconductor），从 `ghcr.io` 拉取，不需要登录。脚本在 *Pull failed* 处停下时，先确认这台机器能访问
+`ghcr.io`（`curl -s -o /dev/null -w '%{http_code}\n' https://ghcr.io/v2/`：能连上时返回 `401`）；访问不了时改用[快速开始](#快速开始)的方式二从源码构建，
+或从 [Releases](https://github.com/HuangShiLab/Meta2bAnalyst/releases) 下载离线包（linux/amd64，分卷上传，合并后 `docker load`）并运行 `./install.sh --offline`。
 
 ### Q: 首次构建中途失败（`no space left on device`，或拉取基础镜像超时）？
 A: 首次构建需要约 20 GB 可用磁盘，空间不够会在编译 R 包时失败：清出空间（`docker system df` 查看占用）后重新运行同一条命令，
@@ -644,8 +656,9 @@ A: 首次构建需要约 20 GB 可用磁盘，空间不够会在编译 R 包时�
 
 ### Q: 部署完没有 `student01` 这类课堂账号？
 A: 模板 `docker/.env.example` 里写的是 `SEED_STUDENT_ACCOUNTS=false`，照模板部署不会创建课堂账号，这是有意的——公网机器上不应带着众人皆知的默认密码。
-需要时把它改成 `true`，并设置自己的 `STUDENT_ACCOUNT_PASSWORD`，再执行 `docker compose -f docker/docker-compose.yml up -d`。
-密码留空时后端不会创建账号，并会在日志里说明原因（`docker compose -f docker/docker-compose.yml logs backend | grep STUDENT_ACCOUNT_PASSWORD`）。
+需要时把它改成 `true`，并设置自己的 `STUDENT_ACCOUNT_PASSWORD`，再让后端重建：源码构建执行 `docker compose -f docker/docker-compose.yml up -d`，
+预构建镜像在安装目录里执行 `docker compose -f docker-compose.pull.yml --env-file .env up -d`。
+密码留空时后端不会创建账号，并会在日志里说明原因（`docker compose … logs backend | grep STUDENT_ACCOUNT_PASSWORD`）。
 
 ### Q: 点了 “Continue as guest”，载入 demo 数据却失败？
 A: 访客只能浏览页面。demo 数据集要装进一个属于你的会话里，所以需要一个账号——登录后再点 *Example Data*。

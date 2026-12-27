@@ -4,7 +4,23 @@
 
 ## [Unreleased]
 
-暂无。
+### 发布流水线收尾与文档（2026-12-27）
+
+- `Release` 工作流：离线镜像包超过 GitHub 单个附件 2 GiB 的上限（后端镜像压缩后约 2.7 GiB），v0.9.0 的首次发布在最后一步失败——镜像已发布，
+  Release 草稿缺离线包。现在把离线包切成 1.5 GiB 的分卷上传，并附重组与导入说明
+- `.env.example` 作为附件上传时会被 GitHub 改名为 `default.env.example`，改以 `env.example` 附上（离线包里仍是带点的原名）
+- 新增 `workflow_dispatch` 的 `tag` 输入：在 main 上运行并指定 tag，即可用当前版本的工作流为已存在的 tag 发布或补完，
+  不必移动 tag（`gh workflow run release.yml --ref main -f tag=vX.Y.Z`）
+- 为已有 tag 重新发布时，创建 Release 的 action 会沿用已有的 Release、只替换附件，旧正文和旧附件都留着（v0.9.0 补完时正文里还是
+  没有分卷说明的旧措辞，并多出一个被改名的 `default.env.example`）。新增一步把正文更新为本次的发布说明、删除不在清单里的旧附件；
+  正文必须连同 `tag_name` 一起提交——不带它时 GitHub 会把草稿的标签重置成 `untagged-…` 占位符
+- `install.sh`：生成的 `.env`（含 `AUTH_SECRET` 与可选的 API 密钥）权限改为仅本用户可读写
+- 文档：README、QUICKSTART 与内网部署说明改为以预构建镜像的一键安装为首选方式（v0.9.0 镜像已发布，linux/amd64 与 linux/arm64），
+  FAQ 增补拉取失败的排查
+
+**验证**：按 README 的命令在本机以隔离的 Compose 项目实际安装 v0.9.0——含 2.7 GB 下载在内 5 分钟启动完成，重跑同一条命令即升级
+（保留 `.env`，20 秒）；预构建栈上端到端 68 例全部通过；在已发布的 arm64 后端镜像里（只挂入仓库的测试目录）跑后端全量 1810 例——
+1808 通过、2 跳过。Release 草稿 `v0.9.0` 含离线包两卷（1.46 GiB + 1.25 GiB）与部署文件。
 
 ## [v0.9.0] - 2026-12-27
 

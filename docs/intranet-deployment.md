@@ -45,6 +45,15 @@ docker compose -f docker/docker-compose.yml build backend frontend
 docker compose -f docker/docker-compose.yml up -d
 ```
 
+### 也可以用预构建镜像
+
+2026-12-27 起平台有已发布的镜像：`ghcr.io/huangshilab/meta2banalyst-backend` 与 `…-frontend`，标签 `v0.9.0` 与 `latest`，
+linux/amd64 与 linux/arm64。这台机器到 `ghcr.io` 可达——2026-12-27 实测按 README 的方式一一键安装，含 2.7 GB 下载在内 5 分钟启动完成，
+不经过 Docker Hub，也就用不到下文的镜像站。
+
+⚠ 预构建部署（`docker-compose.pull.yml`）与本页的源码构建用同一个 Compose 项目名 `meta2banalyst` 和同名的数据卷。在这台机器上直接运行安装脚本，
+按 Compose 的规则会用预构建镜像替换现有容器并沿用原来的数据卷。本页其余步骤仍是针对源码构建这套部署写的。
+
 ### ⚠ 本内网无法直连 Docker Hub
 
 这台机器所在内网访问不了 `registry-1.docker.io`（`docker pull hello-world` 都会卡死超时），构建时 `FROM` 解析基础镜像会报 `DeadlineExceeded`。解决办法：从国内镜像站拉取后重打标签（bioconductor 基础镜像已于 2026-09-23 用此方法拉好）：
