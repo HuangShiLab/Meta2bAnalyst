@@ -272,3 +272,23 @@ jobs:
             install.sh
             docker/docker-compose.pull.yml
             env.example
+
+      # When a release for the tag already exists, the action above uploads the
+      # files but keeps the old notes and any old file. Bring the release in
+      # line with this run. tag_name goes along with the notes: GitHub resets a
+      # draft's tag to an "untagged-…" placeholder when it is patched without one.
+      - name: Make an existing release match this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ env.RELEASE_TAG }}"
+          repo="${{ github.repository }}"
+          release_id="$(gh api "repos/$repo/releases" --paginate --jq "[.[] | select(.tag_name == \"$TAG\")][0].id // empty")"
+          test -n "$release_id" || { echo "no release for $TAG" >&2; exit 1; }
+          gh api --method PATCH "repos/$repo/releases/$release_id" -f tag_name="$TAG" -F body=@release-notes.md --silent
+          keep="^meta2banalyst-offline-${TAG}[.]tar[.]gz[.]part[0-9]+$|^sample-data-collections[.]tar[.]gz$|^install[.]sh$|^docker-compose[.]pull[.]yml$|^env[.]example$"
+          for asset_id in $(gh api "repos/$repo/releases/$release_id/assets" --paginate --jq ".[] | select(.name | test(\"$keep\") | not) | .id"); do
+            echo "removing stale asset $asset_id"
+            gh api --method DELETE "repos/$repo/releases/assets/$asset_id" --silent
+          done

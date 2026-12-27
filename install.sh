@@ -102,6 +102,8 @@ if [ ! -f .env ]; then
       sed -i.bak "s/^KIMI_API_KEY=.*/KIMI_API_KEY=$APIKEY/" .env && rm -f .env.bak
     fi
   fi
+  # Holds AUTH_SECRET and, if one was given, the API key: not for other users of this machine.
+  chmod 600 .env
   say ".env created (edit it any time to change settings)"
 else
   say "Existing .env found — keeping your configuration"
