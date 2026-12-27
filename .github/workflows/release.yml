@@ -6,15 +6,16 @@ name: Release
 #
 #     git tag -a v0.9.1 -m v0.9.1 && git push origin v0.9.1
 #
-# To re-run it for a tag that already exists:
+# To publish a tag with this version of the workflow - a release that failed
+# half-way, or a tag made before a fix here - run it on main and name the tag:
 #
-#     gh workflow run release.yml --ref v0.9.1
+#     gh workflow run release.yml --ref main -f tag=v0.9.1
 #
 # Every platform is built natively on a runner of its own architecture. The
 # arm64 image used to be built under QEMU on the amd64 runner: four hours,
 # and then the image's own self-check failed because headless Chrome does not
 # start under QEMU (kaleido's BrowserFailedError), so no backend image was
-# ever published for v0.9.0.
+# ever published for v0.9.0 at its first attempt.
 #
 # Requirements: none beyond the default GITHUB_TOKEN (packages: write).
 
@@ -22,6 +23,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and publish for (for example v0.9.0)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -30,6 +36,8 @@ permissions:
 env:
   REGISTRY: ghcr.io
   OWNER: huangshilab
+  # The tag being released: the one pushed, or the one named on a manual run.
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -60,6 +68,8 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Free disk space (backend image is large)
         if: matrix.name == 'backend'
@@ -113,9 +123,9 @@ jobs:
     steps:
       - name: Refuse anything but a release tag
         run: |
-          case "${{ github.ref_name }}" in
-            v*) echo "tag: ${{ github.ref_name }}" ;;
-            *) echo "Not a release tag: '${{ github.ref_name }}'. Run this workflow on a v* tag." >&2; exit 1 ;;
+          case "${{ env.RELEASE_TAG }}" in
+            v*) echo "tag: ${{ env.RELEASE_TAG }}" ;;
+            *) echo "Not a release tag: '${{ env.RELEASE_TAG }}'." >&2; exit 1 ;;
           esac
 
       - name: Download digests
@@ -139,7 +149,7 @@ jobs:
         run: |
           set -eu
           IMAGE="${{ env.REGISTRY }}/${{ env.OWNER }}/meta2banalyst-${{ matrix.name }}"
-          TAG="${{ github.ref_name }}"
+          TAG="${{ env.RELEASE_TAG }}"
           test "$(ls -1 | wc -l)" -eq 2 || { echo "expected the digests of two platforms, found:"; ls -1; exit 1; }
           sources=""
           for digest in *; do sources="$sources $IMAGE@sha256:$digest"; done
@@ -148,13 +158,15 @@ jobs:
       - name: Inspect image
         run: |
           docker buildx imagetools inspect \
-            "${{ env.REGISTRY }}/${{ env.OWNER }}/meta2banalyst-${{ matrix.name }}:${{ github.ref_name }}"
+            "${{ env.REGISTRY }}/${{ env.OWNER }}/meta2banalyst-${{ matrix.name }}:${{ env.RELEASE_TAG }}"
 
   offline-bundle:
     runs-on: ubuntu-24.04
     needs: merge
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -163,10 +175,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A GitHub release asset must be under 2 GiB, and the backend image alone
+      # gzips to about 2.7 GiB, so the bundle is uploaded in 1.5 GiB parts.
       - name: Assemble offline bundle (amd64 images)
         run: |
           set -eu
-          TAG="${{ github.ref_name }}"
+          TAG="${{ env.RELEASE_TAG }}"
           BUNDLE="meta2banalyst-offline-${TAG}"
           mkdir -p "$BUNDLE"
           docker pull --platform linux/amd64 "$REGISTRY/$OWNER/meta2banalyst-backend:$TAG"
@@ -179,7 +193,23 @@ jobs:
           cp docker/docker-compose.pull.yml "$BUNDLE/"
           cp docker/.env.example "$BUNDLE/"
           cp install.sh "$BUNDLE/"
-          tar czf "meta2banalyst-offline-${TAG}.tar.gz" -C . "$BUNDLE"
+          cat > "$BUNDLE/README.txt" <<EOF
+          Meta2bAnalyst $TAG, offline install (linux/amd64 only)
+
+          The archive was downloaded in parts because a GitHub release asset
+          must be under 2 GiB. Put them back together, then load the images:
+
+            cat $BUNDLE.tar.gz.part* > $BUNDLE.tar.gz
+            tar xzf $BUNDLE.tar.gz
+            docker load -i $BUNDLE/images.tar.gz
+            cd $BUNDLE && ./install.sh --offline
+
+          install.sh generates .env from .env.example (with a fresh AUTH_SECRET)
+          and starts the stack; it does not download anything.
+          EOF
+          tar czf "$BUNDLE.tar.gz" -C . "$BUNDLE"
+          split -b 1500m -d -a 1 "$BUNDLE.tar.gz" "$BUNDLE.tar.gz.part"
+          ls -l "$BUNDLE".tar.gz.part*
 
       - name: Package sample-data collection
         run: |
@@ -187,10 +217,15 @@ jobs:
             --exclude='sample_data/collections/_raw' \
             sample_data/collections
 
+      # GitHub replaces the leading dot when a release asset is named
+      # ".env.example" (it becomes "default.env.example"), so the template is
+      # attached under a plain name; the offline bundle keeps the dotted one.
       - name: Release notes (install instructions, then the CHANGELOG section)
         run: |
           set -eu
-          TAG="${{ github.ref_name }}"
+          TAG="${{ env.RELEASE_TAG }}"
+          BUNDLE="meta2banalyst-offline-${TAG}"
+          cp docker/.env.example env.example
           {
             echo "Docker images for linux/amd64 and linux/arm64:"
             echo
@@ -203,7 +238,16 @@ jobs:
             echo "curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/install.sh | bash -s -- --version $TAG"
             echo '```'
             echo
-            echo "Offline: download \`meta2banalyst-offline-$TAG.tar.gz\` below (amd64 images), unpack it and run \`./install.sh --offline\` from the unpacked directory."
+            echo "Offline (linux/amd64): download every \`$BUNDLE.tar.gz.part*\` file below (two of them), then"
+            echo
+            echo '```bash'
+            echo "cat $BUNDLE.tar.gz.part* > $BUNDLE.tar.gz"
+            echo "tar xzf $BUNDLE.tar.gz"
+            echo "docker load -i $BUNDLE/images.tar.gz"
+            echo "cd $BUNDLE && ./install.sh --offline"
+            echo '```'
+            echo
+            echo "\`env.example\` below is the configuration template (\`docker/.env.example\`); save it as \`.env\`."
             echo
             echo "---"
             echo
@@ -218,13 +262,13 @@ jobs:
       - name: Create draft release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
           draft: true
           body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
-            meta2banalyst-offline-${{ github.ref_name }}.tar.gz
+            meta2banalyst-offline-${{ env.RELEASE_TAG }}.tar.gz.part*
             sample-data-collections.tar.gz
             install.sh
             docker/docker-compose.pull.yml
-            docker/.env.example
+            env.example
