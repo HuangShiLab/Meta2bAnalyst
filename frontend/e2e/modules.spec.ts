@@ -243,6 +243,22 @@ test.describe('Module regression (live stack)', () => {
         await runModule(page, /run analysis/i, '/analyze/');
       });
     }
+    test('community: alpha diversity exports PNG, SVG and PDF', async ({ page }) => {
+      // The export path shares the plotly chunk the charts load; each button
+      // must hand the browser a real file.
+      await openPage(page, mainSession, '/microbiome');
+      await page.getByTestId('tab-community').click();
+      await page.locator('[role="tabpanel"][data-state="active"] label', { hasText: 'Alpha Diversity' }).first().click();
+      await runModule(page, /run analysis/i, '/analyze/');
+      for (const [button, file] of [['PNG', 'figure.png'], ['SVG', 'figure.svg'], ['PDF', 'analysis_result.pdf']] as const) {
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.getByRole('button', { name: button }).first().click(),
+        ]);
+        expect(download.suggestedFilename()).toBe(file);
+        expect(await download.failure()).toBeNull();
+      }
+    });
 
     const diffMethods = [
       'Wilcoxon rank-sum', 'LEfSe (LDA Effect Size)',

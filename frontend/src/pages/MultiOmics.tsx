@@ -11,7 +11,7 @@ import { useSessionStore } from "@/stores/sessionStore";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { useSectionAnalysis } from "@/hooks/useAnalysis";
 import { useMetadataColumns } from "@/hooks/useMetadataColumns";
-import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
+import { downloadFigure, downloadFigurePdf, downloadCSV } from "@/utils/api";
 import type { PlotlyFigure } from "@/types";
 import {
   Layers,
@@ -89,7 +89,7 @@ function ResultSection({
                     <FileSpreadsheet className="h-3.5 w-3.5" /> CSV
                   </Button>
                 )}
-                <Button variant="outline" size="sm" className="gap-1" onClick={() => downloadPDF(plotData, tableData || [], 'analysis_result.pdf')}>
+                <Button variant="outline" size="sm" className="gap-1" onClick={() => downloadFigurePdf(plotData, 'analysis_result.pdf')}>
                   <FileText className="h-3.5 w-3.5" /> PDF
                 </Button>
               </div>

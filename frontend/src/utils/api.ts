@@ -9,7 +9,6 @@ import type {
   StrainDiversityParams,
   StrainDifferentialParams,
   AnalysisJobResponse,
-  PlotlyFigure,
   MultiOmicsParams,
   MultiSitePCoAParams,
   MultiSitePERMANOVAParams,
@@ -88,368 +87,167 @@ export const uploadFile = async (
   return response.data;
 };
 
+// One shape for every analysis call: POST the params under
+// /sessions/{id}/analyze/{path}, unwrap the job envelope, and leave a console
+// trace naming the analysis before the error reaches the caller.
+async function postAnalysis<P>(
+  sessionId: string,
+  path: string,
+  label: string,
+  params: P
+): Promise<AnalysisJobResponse> {
+  try {
+    const response = await api.post<AnalysisJobResponse>(
+      `/sessions/${sessionId}/analyze/${path}`,
+      params
+    );
+    return response.data;
+  } catch (error) {
+    console.warn(`${label} API failed`, error);
+    throw error;
+  }
+}
+
 // Species analysis APIs
-export const runAlphaDiversity = async (
+export const runAlphaDiversity = (
   sessionId: string,
   params: AlphaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/alpha-diversity`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn("Alpha diversity API failed", error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "alpha-diversity", "Alpha diversity", params);
 
-export const runBetaDiversity = async (
+export const runBetaDiversity = (
   sessionId: string,
   params: BetaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/beta-diversity`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn("Beta diversity API failed", error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "beta-diversity", "Beta diversity", params);
 
-export const runPCoA = async (
+export const runPCoA = (
   sessionId: string,
   params: BetaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/pcoa`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "pcoa", "PCoA", params);
 
-export const runNMDS = async (
+export const runNMDS = (
   sessionId: string,
   params: BetaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/nmds`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "nmds", "NMDS", params);
 
-export const runDifferential = async (
+export const runDifferential = (
   sessionId: string,
   params: DifferentialParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/differential`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "differential", "Differential", params);
 
-export const runPERMANOVA = async (
+export const runPERMANOVA = (
   sessionId: string,
   params: BetaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/permanova`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "permanova", "PERMANOVA", params);
 
-export const runANOSIM = async (
+export const runANOSIM = (
   sessionId: string,
   params: BetaDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/anosim`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "anosim", "ANOSIM", params);
 
-export const runRandomForest = async (
+export const runRandomForest = (
   sessionId: string,
   params: MLParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/random-forest`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "random-forest", "Random forest", params);
 
-export const runHeatmap = async (
+export const runHeatmap = (
   sessionId: string,
   params: HeatmapParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/heatmap`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "heatmap", "Heatmap", params);
 
-export const runStackedBar = async (
+export const runStackedBar = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/stacked-bar`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "stacked-bar", "Stacked bar", params);
 
-export const runVolcano = async (
+// No separate backend endpoint: the volcano plot is the differential
+// analysis' plot_data, produced by /analyze/differential.
+export const runVolcano = (
   sessionId: string,
   params: DifferentialParams
-): Promise<AnalysisJobResponse> => {
-  // No separate backend endpoint: the volcano plot is the differential
-  // analysis' plot_data, produced by /analyze/differential.
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/differential`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "differential", "Volcano", params);
 
 // Strain analysis APIs
 
-export const runRarefaction = async (
+export const runRarefaction = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/rarefaction`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Rarefaction API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "rarefaction", "Rarefaction", params);
 
-export const runTaxonomyBar = async (
+export const runTaxonomyBar = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/taxonomy-bar`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Taxonomy bar API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "taxonomy-bar", "Taxonomy bar", params);
 
-export const runCoreMicrobiome = async (
+export const runCoreMicrobiome = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/core-microbiome`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Core microbiome API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "core-microbiome", "Core microbiome", params);
 
 
-export const runMOFA = async (
+export const runMOFA = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/mofa`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('MOFA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "mofa", "MOFA", params);
 
-export const runALDEx2 = async (
+export const runALDEx2 = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/aldex2`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('ALDEx2 API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "aldex2", "ALDEx2", params);
 
-export const runSongbird = async (
+export const runSongbird = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/songbird`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Songbird API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "songbird", "Songbird", params);
 
-export const runEnterotype = async (
+export const runEnterotype = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/enterotype`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Enterotype API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "enterotype", "Enterotype", params);
 
-export const runWGCNA = async (
+export const runWGCNA = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/wgcna`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('WGCNA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "wgcna", "WGCNA", params);
 
-export const runDIABLO = async (
+export const runDIABLO = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/diablo`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('DIABLO API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "diablo", "DIABLO", params);
 
-export const runStrainComposition = async (
+export const runStrainComposition = (
   sessionId: string,
   params: StrainCompositionParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/composition`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/composition", "Strain composition", params);
 
-export const runStrainAlpha = async (
+export const runStrainAlpha = (
   sessionId: string,
   params: StrainDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/alpha`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/alpha", "Strain alpha", params);
 
-export const runStrainBeta = async (
+export const runStrainBeta = (
   sessionId: string,
   params: StrainDiversityParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/beta`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/beta", "Strain beta", params);
 
-export const runStrainDifferential = async (
+export const runStrainDifferential = (
   sessionId: string,
   params: StrainDifferentialParams
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/differential`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/differential", "Strain differential", params);
 
-export const runStrainDominance = async (
+export const runStrainDominance = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/dominance`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/dominance", "Strain dominance", params);
 
-export const runStrainReplacement = async (
+export const runStrainReplacement = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/strain/replacement`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "strain/replacement", "Strain replacement", params);
 
-// Mock data generators
+// Figure and table export
 // Real client-side implementations live in figureExport (plotly.js render +
 // hand-rolled single-page PDF; see that module for why not server-side).
-export { downloadFigure } from "./figureExport";
-
-export const downloadPDF = async (
-  plotData: PlotlyFigure | undefined,
-  _tableData: Record<string, string | number>[],
-  filename: string
-): Promise<void> => {
-  // The backend has no /export/pdf route (and no Chrome/Kaleido to
-  // rasterize); the old catch silently downloaded an SVG instead.
-  const { downloadFigurePdf } = await import("./figureExport");
-  await downloadFigurePdf(plotData, filename);
-};
+export { downloadFigure, downloadFigurePdf } from "./figureExport";
 
 export const downloadCSV = (data: Record<string, string | number>[], filename = 'data.csv') => {
   if (!data || data.length === 0) return;
@@ -469,235 +267,89 @@ export const downloadCSV = (data: Record<string, string | number>[], filename = 
 };
 
 // Multi-omics APIs
-export const runMultiOmicsAnalysis = async (
+export const runMultiOmicsAnalysis = (
   sessionId: string,
   params: MultiOmicsParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/cross-omics`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-omics API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "cross-omics", "Multi-omics", params);
 
-export const runMetabolomicsAnalysis = async (
+export const runMetabolomicsAnalysis = (
   sessionId: string,
   params: MultiOmicsParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/metabolomics`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Metabolomics API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "metabolomics", "Metabolomics", params);
 
-export const runSparseCCA = async (
+export const runSparseCCA = (
   sessionId: string,
   params: MultiOmicsParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/sparse-cca`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Sparse CCA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "sparse-cca", "Sparse CCA", params);
 
-export const runRDA = async (
+export const runRDA = (
   sessionId: string,
   params: MultiOmicsParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/rda`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('RDA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "rda", "RDA", params);
 
-export const runO2PLS = async (
+export const runO2PLS = (
   sessionId: string,
   params: MultiOmicsParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/o2pls`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('O2PLS API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "o2pls", "O2PLS", params);
 
 // Multi-site APIs
-export const runMultiSitePCoA = async (
+export const runMultiSitePCoA = (
   sessionId: string,
   params: MultiSitePCoAParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/multisite-pcoa`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-site PCoA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "multisite-pcoa", "Multi-site PCoA", params);
 
-export const runMultiSitePERMANOVA = async (
+export const runMultiSitePERMANOVA = (
   sessionId: string,
   params: MultiSitePERMANOVAParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/multisite-permanova`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-site PERMANOVA API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "multisite-permanova", "Multi-site PERMANOVA", params);
 
-export const runMultiSiteMarkers = async (
+export const runMultiSiteMarkers = (
   sessionId: string,
   params: MultiSiteMarkerParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/multisite-markers`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-site markers API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "multisite-markers", "Multi-site markers", params);
 
-export const runMultiSiteTemporal = async (
+export const runMultiSiteTemporal = (
   sessionId: string,
   params: MultiSiteTemporalParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/multisite-temporal`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-site temporal API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "multisite-temporal", "Multi-site temporal", params);
 
-export const runMultiSiteNetworkCompare = async (
+export const runMultiSiteNetworkCompare = (
   sessionId: string,
   params: MultiSiteNetworkParams
-): Promise<AnalysisJobResponse> => {
-  try {
-    const response = await api.post<AnalysisJobResponse>(
-      `/sessions/${sessionId}/analyze/multisite-network-compare`,
-      params
-    );
-    return response.data;
-  } catch (error) {
-    console.warn('Multi-site network compare API failed', error);
-    throw error;
-  }
-};
+) => postAnalysis(sessionId, "multisite-network-compare", "Multi-site network compare", params);
 
 // Advanced analysis APIs wired to their dedicated backend endpoints.
 // No mock fallbacks: failures must surface as errors, never fabricated data.
 
-export const runNetworkAnalysis = async (
+export const runNetworkAnalysis = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/network`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "network", "Network", params);
 
-export const runHierarchicalClustering = async (
+export const runHierarchicalClustering = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/hierarchical-clustering`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "hierarchical-clustering", "Hierarchical clustering", params);
 
-export const runSourceTracking = async (
+export const runSourceTracking = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/source-tracking`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "source-tracking", "Source tracking", params);
 
-export const runFunctionalPrediction = async (
+export const runFunctionalPrediction = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/functional-prediction`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "functional-prediction", "Functional prediction", params);
 
-export const runPathwayAnalysis = async (
+export const runPathwayAnalysis = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/pathway`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "pathway", "Pathway", params);
 
-export const runAdvancedDimred = async (
+export const runAdvancedDimred = (
   sessionId: string,
   params: Record<string, unknown>
-): Promise<AnalysisJobResponse> => {
-  const response = await api.post<AnalysisJobResponse>(
-    `/sessions/${sessionId}/analyze/advanced-dimred`,
-    params
-  );
-  return response.data;
-};
+) => postAnalysis(sessionId, "advanced-dimred", "Advanced dimred", params);
 
 // Data preparation APIs (inspect / filter / normalize) — real backend calls.
 

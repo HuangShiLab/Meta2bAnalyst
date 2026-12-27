@@ -4,7 +4,49 @@
 
 ## [Unreleased]
 
-暂无。
+### 精简：删掉没有调用方的代码，合并重复实现（2026-12-27）
+
+把整个产品代码过了一遍（ruff、vulture、重复函数扫描），每一条候选都在全树——测试、脚本、文档、未跟踪目录、按字符串分发的调用——里确认没有引用之后才动手。
+净删约 4,500 行，用户可见的行为没有变化；过程中发现并修掉两个真缺陷。
+
+**后端（99 个文件，−2,217 行；产品代码 −1,805 行，测试 −412 行）**
+
+- 删除没有任何调用方的代码：整个 `utils/session_manager.py`（224 行，两个路由文件只是导入了一个从不使用的实例）；
+  `data_parser` 的 BIOM / mothur / 2bRAD 专用解析入口与中间结果读写；`data_processor` 里从未被调用的 6 个过滤与归一化函数；
+  `data_validator` 的 `ValidationError` 与 3 个校验函数；`plotly_generator` 的 6 个绘图函数；`analysis_engine` 的分页特征表与 ANOVA；
+  `r_analysis` 的通用脚本执行器与两个 legacy 入口；Agent 侧的 `_topological_sort`、`build_paper_from_history`、`_significance_badge`、
+  `find_taxa_by_disease`、MCP 客户端无人调用的 `list_remote_tools` 及其缓存等，共 50 余个函数。其中一部分只剩自己的测试在用，测试一并删除
+- 11 个模块各自复制的 `_sanitize_json`（每个约 20 行）改为共用 `multiomics_common.sanitize_json`；`api/routes/strain.py` 里复制的
+  Celery 任务状态查询改为从 `analysis.py` 导入
+- 清掉未使用的导入、被后导入遮蔽的导入、未使用的局部变量和空的 f 字符串；`analysis_engine.run_o2pls_analysis` 返回之后两行不可达的残留删除
+- **有意的行为差别**：共用的 `sanitize_json` 比被替换的私有副本更严格——NaN / Inf 变为 `null`（以前原样留在结果里），字典键转为字符串，
+  集合转为列表，pandas 时间戳转为 ISO 字符串
+
+**修复：多部位纵向分析的“按时间 PERMANOVA”一直是空的。** `run_multisite_temporal` 用了没有导入的 `skbio_permanova`，
+`NameError` 又被 `except: pass` 吞掉，结果里的 `permanova_time` 永远不存在。现在正常返回，失败会写日志；补了回归断言。
+
+**前端（净删约 2,300 行；构建产物 11.1 MB → 6.5 MB，gzip 3.3 MB → 1.9 MB）**
+
+- 删除 11 个从入口不可达的文件：被 Microbiome 页取代的 `pages/AnalysisSpecies.tsx`（1,069 行）、三个没有任何页面使用的“共享”组件
+  （ParameterPanel / ResultPanel / UploadZone）、五个从未被引用的 UI 组件（collapsible / separator / table / textarea / toast）、
+  `hooks/useUpload.ts`、`utils/formatters.ts`
+- 删除从未被调用的 `useAnalysisHistory` / `useAnalysisPolling` / `usePagedResults` 和三个未使用的类型；
+  `package.json` 里从未被导入的 `@radix-ui/react-alert-dialog`、`react-separator`、`react-toast` 移出
+- 42 个形状相同的分析 API 包装函数（POST 后取 `response.data`，其中 21 个多一句控制台提示）合并为一个 `postAnalysis` 助手：
+  参数类型与接口路径逐一核对不变；失败时的控制台提示现在 42 个都有
+- 三个页面各复制一份的 `ParameterItem` 合并为一个共享组件
+- **plotly.js 此前被打包了两份**：图表用的 `react-plotly.js` 加载 `dist/plotly`，图片导出另外加载 `dist/plotly.min.js`。
+  导出改为加载同一份。浏览器实测 PNG / SVG / PDF 导出正常，并新增一条端到端用例守住它
+- `downloadPDF` 只是把调用转给 `downloadFigurePdf`，还带着一个没人用的参数和一处不起作用的动态 import；删除，按钮直接调用后者
+
+**测试**：后端 1,776 例（有 R：1,774 通过、2 跳过；屏蔽 R：1,743 通过、33 跳过）。端到端 69 例。
+
+**有意保留**（有用或动它风险大于收益）：`api/routes/analysis.py` 里取值后未用的 `groups` / `df`——`get_dataframe` 的调用本身负责返回 404；
+各处“只为探测 R 包是否可用”的导入；`agent_engine` 的 `_interp_*` / `_write_*` 族按名字动态分发，扫描工具看不到调用方但都在用；
+`feature_requests.update_requirement_pool`（手工维护需求池的工具）；两个路由文件里相近但不同的处理函数没有合并。
+
+**没有检查**：`scripts/`、`backend/scripts/` 里的科研与一次性脚本（手工运行的记录，不按死代码处理）；函数参数里“调用方从不传别的值”的选项；
+R 代码路径的行为只靠既有的测试覆盖。
 
 ## [v0.9.0] - 2026-12-27
 

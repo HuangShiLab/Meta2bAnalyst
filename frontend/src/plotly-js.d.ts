@@ -1,6 +1,6 @@
 /** plotly.js ships no bundled types; only the surface used by figureExport
  *  (newPlot / toImage / purge on a detached graph div) is declared here. */
-declare module "plotly.js/dist/plotly.min.js" {
+declare module "plotly.js/dist/plotly" {
   export interface PlotlyStatic {
     newPlot(
       el: HTMLElement,

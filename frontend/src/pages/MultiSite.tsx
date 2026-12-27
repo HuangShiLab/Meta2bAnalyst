@@ -12,11 +12,12 @@ import { useSessionStore } from "@/stores/sessionStore";
 import { useRequiredSession } from "@/hooks/useRequiredSession";
 import { useMetadataColumns } from "@/hooks/useMetadataColumns";
 import { NoSessionBanner } from "@/components/shared/NoSessionBanner";
+import { ParameterItem } from "@/components/shared/ParameterItem";
 import { DataSourceSelector } from "@/components/data/DataSourceSelector";
 import { StatusAlert } from "@/components/shared/StatusAlert";
 import { EngineNotice } from "@/components/shared/EngineNotice";
 import { useAnalysis, inAlertOnly } from "@/hooks/useAnalysis";
-import { downloadFigure, downloadCSV, downloadPDF } from "@/utils/api";
+import { downloadFigure, downloadFigurePdf, downloadCSV } from "@/utils/api";
 import type { PlotlyFigure, AnalysisJobResponse } from "@/types";
 import {
   Globe,
@@ -28,7 +29,6 @@ import {
   Image as ImageIcon,
   FileSpreadsheet,
   Loader2,
-  HelpCircle,
   FileText,
   Upload,
   Database,
@@ -42,24 +42,6 @@ const SITE_LIKE = /site|position|location|cohort|body|plaque|tissue|sample.?type
 const SUBJECT_LIKE = /subject|participant|patient|individual|host|person|donor/i;
 const TIME_LIKE = /visit|time|day|week|month|date|period/i;
 
-function ParameterItem({ label, children, tooltip }: { label: string; children: React.ReactNode; tooltip?: string }) {
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <Label className="text-sm font-medium">{label}</Label>
-        {tooltip && (
-          <div className="relative group">
-            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block w-48 p-2 bg-popover text-xs rounded shadow border z-50">
-              {tooltip}
-            </div>
-          </div>
-        )}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function ResultSection({
   title,
@@ -134,7 +116,7 @@ function ResultSection({
                       <FileSpreadsheet className="h-3.5 w-3.5" /> CSV
                     </Button>
                   )}
-                  <Button variant="outline" size="sm" className="gap-1" onClick={() => downloadPDF(plotData, tableData || [], 'analysis_result.pdf')}>
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => downloadFigurePdf(plotData, 'analysis_result.pdf')}>
                     <FileText className="h-3.5 w-3.5" /> PDF
                   </Button>
                 </div>

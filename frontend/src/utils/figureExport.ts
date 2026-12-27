@@ -17,9 +17,10 @@ async function renderFigureImage(
   format: "png" | "svg" | "jpeg",
   scale = 2,
 ): Promise<string> {
-  // dist UMD bundle: the package source entry needs node buffer polyfills
-  // that vite does not provide.
-  const Plotly = (await import("plotly.js/dist/plotly.min.js")).default;
+  // The dist bundle react-plotly.js loads too (not the minified copy: two
+  // entry files would ship plotly twice), and not the package source entry,
+  // which needs node buffer polyfills that vite does not provide.
+  const Plotly = (await import("plotly.js/dist/plotly")).default;
   const holder = document.createElement("div");
   holder.style.position = "fixed";
   holder.style.left = "-10000px";

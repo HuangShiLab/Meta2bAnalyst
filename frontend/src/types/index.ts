@@ -93,19 +93,6 @@ export interface PlotlyFigure {
   layout: Record<string, unknown>;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  message?: string;
-}
-
-export interface StepConfig {
-  id: AnalysisStep;
-  label: string;
-  description: string;
-  icon: string;
-}
-
 // Analysis-specific types
 export interface AlphaDiversityParams {
   indices: string[];
@@ -273,10 +260,4 @@ export interface MultiSiteTemporalParams {
 export interface MultiSiteNetworkParams {
   site_column?: string;
   threshold?: number;
-}
-
-export interface MultiOmicsUploadRequest {
-  microbiome_file_id: string;
-  metabolome_file_id: string;
-  metadata_file_id?: string;
 }
