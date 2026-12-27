@@ -22,17 +22,15 @@ import traceback
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Callable, AsyncGenerator, Tuple
 from dataclasses import dataclass, field
-from collections import defaultdict, deque
 
 import numpy as np
 import pandas as pd
 
-from app.agent.module_registry import get_module_spec, ModuleSpec
+from app.agent.module_registry import get_module_spec
 from app.agent.entity_resolver import (
     _norm_key, resolve_column, resolve_group_level,
 )
 from app.agent.planner import ExecutionPlan, PlanStep
-from app.services.normalization import run_normalization
 from app.services.outlier_detection import run_outlier_detection
 from app.services.batch_correction import run_batch_correction
 from app.services.imputation import run_imputation
@@ -441,7 +439,6 @@ def _get_module_function(module_name: str) -> Callable:
         from app.services.envfit import run_envfit
         from app.services.power_analysis import run_power_analysis
         from app.services.cross_omics import run_cross_omics_analysis
-        from app.services.correlation_analysis import run_correlation_analysis
         from app.services.network_analysis import run_network_analysis
         from app.services.functional_analysis import run_pathway_analysis
         from app.services.functional_prediction import run_functional_prediction
@@ -453,7 +450,6 @@ def _get_module_function(module_name: str) -> Callable:
             plotly_umap,
             plotly_maaslin_volcano,
         )
-        from app.services.hierarchical_clustering import run_hierarchical_clustering
         from app.services.phylogenetic_analysis import run_phylogenetic_analysis
         from app.services.source_tracking import run_source_tracking_analysis
         from app.services.sparse_cca import run_sparse_cca_analysis
@@ -464,7 +460,6 @@ def _get_module_function(module_name: str) -> Callable:
 
         from app.services.data_validator import DataValidator
 
-        from app.services.data_validator import DataValidator
 
         def validate_data(df=None, df2=None, metadata_df=None, **kw):
             """Run the real validator (app/services/data_validator.py) over every
@@ -2578,37 +2573,6 @@ class WorkflowExecutor:
 
         return corrections
 
-    def _topological_sort(self, steps: List[PlanStep]) -> List[PlanStep]:
-        """Sort steps by dependencies using Kahn's algorithm."""
-        # Build adjacency list
-        in_degree = {s.id: 0 for s in steps}
-        dependents = defaultdict(list)
-        step_map = {s.id: s for s in steps}
-
-        for s in steps:
-            for dep in s.depends_on:
-                if dep in step_map:
-                    dependents[dep].append(s.id)
-                    in_degree[s.id] += 1
-
-        # Kahn's algorithm
-        queue = deque([sid for sid, deg in in_degree.items() if deg == 0])
-        sorted_ids = []
-
-        while queue:
-            sid = queue.popleft()
-            sorted_ids.append(sid)
-            for dep_id in dependents[sid]:
-                in_degree[dep_id] -= 1
-                if in_degree[dep_id] == 0:
-                    queue.append(dep_id)
-
-        if len(sorted_ids) != len(steps):
-            # Cycle detected - return original order as fallback
-            logger.error("Dependency cycle detected in plan!")
-            return steps
-
-        return [step_map[sid] for sid in sorted_ids]
 
     def _get_parallel_batches(self, steps: List[PlanStep]) -> List[List[PlanStep]]:
         """Group steps into parallel batches based on dependencies."""

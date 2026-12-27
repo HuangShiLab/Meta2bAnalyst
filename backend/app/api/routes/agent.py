@@ -15,11 +15,9 @@ Provides endpoints for the Agent orchestration layer:
 """
 import json
 import logging
-from pathlib import Path
 from typing import Optional, Dict, Any, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, Form
-from app.database import get_db
 from sqlalchemy.orm import Session as DBSession
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
@@ -28,8 +26,6 @@ from app.agent import (
     get_planner,
     WorkflowExecutor,
     ResultIntegrator,
-    ExecutionEvent,
-    get_module_names,
     get_module_spec,
     MODULE_REGISTRY,
 )
@@ -44,7 +40,6 @@ from app.api.routes.analysis import (
 )
 from app.services.agent_engine import AgentEngine
 from app.services.auth import require_admin
-from app.services.data_parser import parse_data_file
 from app.models import Session as SessionModel
 
 

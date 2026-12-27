@@ -14,7 +14,7 @@ References:
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
@@ -139,7 +139,6 @@ def _run_spiec_easi_r(
     ensure_rpy2_thread_context()
 
     features = df.index.tolist()
-    samples = df.columns.tolist()
 
     with localconverter(ro.default_converter + pandas2ri.converter):
         r_counts = ro.conversion.py2rpy(df.values)
@@ -294,7 +293,6 @@ def _glasso_path(
     prec_path = np.zeros((n_lambda, n_features, n_features))
 
     X_std = StandardScaler().fit_transform(X)
-    emp_cov = np.cov(X_std, rowvar=False)
 
     for li, lam in enumerate(lambdas):
         alpha = lam  # sklearn GraphicalLasso alpha maps directly to penalty

@@ -990,7 +990,6 @@ def run_icluster(
     rec_sel = next(r for r in sel_rows if r["k"] == k_sel)
     labels = np.asarray(cluster_fn(np.arange(n), k_sel))
     n_found = int(len(np.unique(labels)))
-    cons = consensus_matrix(cluster_fn, n, k_sel, n_bootstrap=int(n_bootstrap), seed=random_state)
 
     clinical = _clinical_block(labels, meta, group_column)
 

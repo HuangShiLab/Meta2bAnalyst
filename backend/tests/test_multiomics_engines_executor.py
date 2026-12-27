@@ -8,7 +8,6 @@ sPLS has no approximation, so the plan below only completes where R mixOmics
 is installed; the CI runner has no R, and there the same plan exercises the
 other two outcomes instead.
 """
-import json
 
 import pytest
 

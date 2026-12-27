@@ -23,7 +23,7 @@ from app.database import get_db
 from app.models import AnalysisJob, Session as SessionModel
 from app.utils.tabular import read_indexed_table
 from app.schemas import AnalysisResponse, ErrorResponse
-from app.api.routes.analysis import get_all_dataframes_by_type, get_dataframe, get_metadata_df
+from app.api.routes.analysis import get_dataframe
 from app.services.multisite_analysis import (
     run_multisite_pcoa,
     run_multisite_permanova,

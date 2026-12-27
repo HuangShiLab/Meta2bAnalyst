@@ -44,7 +44,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -52,7 +52,7 @@ import plotly.graph_objects as go
 from scipy.stats import spearmanr
 
 from app.services.multiomics_common import (
-    FIDELITY_REIMPLEMENTATION, align_layers, engine_record, sanitize_json, top_table,
+    FIDELITY_REIMPLEMENTATION, align_layers, engine_record, top_table,
 )
 
 logger = logging.getLogger(__name__)

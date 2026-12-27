@@ -439,7 +439,7 @@ def run_adjusted_association(
     }
 
     # ── report text ──
-    transform_txt = (f"microbiome centred log-ratio (CLR) transformed, metabolome log-transformed")
+    transform_txt = ("microbiome centred log-ratio (CLR) transformed, metabolome log-transformed")
     if microbe_transform != "clr" or metabolome_transform != "log":
         transform_txt = f"microbiome '{microbe_transform}' transformed, metabolome '{metabolome_transform}' transformed"
     cap_txt = ""

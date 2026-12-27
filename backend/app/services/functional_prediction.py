@@ -11,44 +11,18 @@ References:
   - PICRUSt2: Douglas et al. 2020, Nat Biotechnol 38:685-688
   - Tax4Fun: Aßhauer et al. 2015, Bioinformatics 31:2882-2884
 """
-import json
 import logging
-import random
-import tempfile
-import urllib.request
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from scipy.spatial.distance import braycurtis, pdist, squareform
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
-
-def _sanitize_json(obj):
-    """Recursively convert numpy types to native Python types for JSON serialization."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient='records'))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
-
 
 # ─────────────────────────────── Reference Database (Mock / Pre-computed)
 
@@ -345,18 +319,6 @@ def predict_ko_abundance(
     mean_nsti = np.mean(nsti_values) if nsti_values else 0.25
     weighted_nsti = 0.0
     if nsti_values:
-        # Weight by sample total abundance
-        sample_totals = df.sum(axis=0)
-        weights = []
-        for feat in features:
-            match = taxon_matches[feat]
-            if match:
-                ref = _REF_PICRUSt2.get(match) if method == "picrust2" else _REF_TAX4FUN.get(match)
-                nsti = ref.get("nsti", 0.15) if ref else 0.25
-            else:
-                nsti = 0.25
-            # Average across samples for simplicity
-            weights.append(nsti)
         weighted_nsti = np.average(nsti_values, weights=[df.loc[f].sum() for f in features])
 
     # Build KO abundance matrix

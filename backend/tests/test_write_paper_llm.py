@@ -75,7 +75,6 @@ class TestSectionWriting:
                 seen["user_prompt"] = up
                 return None
 
-        import app.services.llm_client as lc
         w = PaperWriter()
         draft = w.write_section("methods", RS)
         assert "[" in draft.content  # rule draft emits [PLACEHOLDER]s

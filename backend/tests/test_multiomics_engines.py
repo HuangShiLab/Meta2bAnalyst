@@ -4,7 +4,6 @@ Each test plants a known structure in two omics layers and checks that the
 engine reports it back, and that the result says which engine ran.  The R and
 mofapy2 tests skip where those are not installed (the CI runner has neither).
 """
-import json
 
 import numpy as np
 import pandas as pd
@@ -361,7 +360,6 @@ class TestWgcna:
 
     def test_hclust_to_linkage_matches_scipy(self):
         from scipy.cluster.hierarchy import cophenet, linkage as scipy_linkage
-        from scipy.spatial.distance import pdist
 
         from app.services.r_wgcna import hclust_to_linkage
         import rpy2.robjects as ro

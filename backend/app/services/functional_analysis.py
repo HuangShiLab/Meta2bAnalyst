@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from scipy.stats import fisher_exact, rankdata
+from scipy.stats import fisher_exact
 
 logger = logging.getLogger(__name__)
 

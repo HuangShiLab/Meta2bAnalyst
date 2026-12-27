@@ -9,40 +9,19 @@ References:
 """
 import logging
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
-from scipy.stats import f_oneway, kruskal, mannwhitneyu, pearsonr, spearmanr
+from scipy.stats import pearsonr
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy types to native Python types for JSON serialization."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient='records'))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 # ─────────────────────────────── t-SNE
@@ -192,7 +171,6 @@ def maaslin3_associations(
         DataFrame with association results.
     """
     from sklearn.linear_model import LinearRegression
-    from sklearn.preprocessing import LabelEncoder
     
     # Filter features by abundance and prevalence
     mean_abund = df.mean(axis=1)

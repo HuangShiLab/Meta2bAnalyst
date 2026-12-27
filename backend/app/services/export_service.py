@@ -8,7 +8,7 @@ import logging
 import os
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import pandas as pd
 
@@ -33,7 +33,6 @@ def export_data(
         format: Export format (csv, tsv, xlsx, biom, json)
         parameters: Optional export parameters
     """
-    params = parameters or {}
     
     # Read source data
     if source_path.endswith(".csv"):
@@ -111,7 +110,6 @@ def export_result(
     if result_data is None:
         raise ValueError("No result data to export")
     
-    params = parameters or {}
     
     if format == "json":
         with open(export_path, "w") as f:
@@ -149,8 +147,8 @@ def export_result(
     
     elif format == "pdf":
         from reportlab.lib.pagesizes import A4
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+        from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import cm
         from reportlab.lib import colors
         
@@ -388,7 +386,7 @@ def _interpretation_text(result: dict) -> str:
                 )
         if stats_texts:
             interpretations.append(
-                f"<b>Interpretation:</b> Alpha diversity group comparison results: " + "; ".join(stats_texts) + "."
+                "<b>Interpretation:</b> Alpha diversity group comparison results: " + "; ".join(stats_texts) + "."
             )
     elif 'sample_diversity' in result:
         sd = result['sample_diversity']
@@ -474,18 +472,18 @@ def _interpretation_text(result: dict) -> str:
     # Heatmap
     if 'matrix' in result:
         interpretations.append(
-            f"<b>Interpretation:</b> The heatmap displays the abundance patterns of the top 50 high-variance features. "
-            f"Color intensity represents standardized relative abundance (z-score). "
-            f"Samples in the same clustering branch share similar community structures; "
-            f"features in the same branch share similar abundance distribution patterns."
+            "<b>Interpretation:</b> The heatmap displays the abundance patterns of the top 50 high-variance features. "
+            "Color intensity represents standardized relative abundance (z-score). "
+            "Samples in the same clustering branch share similar community structures; "
+            "features in the same branch share similar abundance distribution patterns."
         )
     
     # Stacked bar
     if 'plot_data' in result and result.get('test_method', '') == 'stacked_bar':
         interpretations.append(
-            f"<b>Interpretation:</b> The stacked bar chart shows the community composition proportions of each sample. "
-            f"Different colored blocks represent different microbial taxa. "
-            f"If samples from a group show similar color composition patterns, the group has a characteristic community structure."
+            "<b>Interpretation:</b> The stacked bar chart shows the community composition proportions of each sample. "
+            "Different colored blocks represent different microbial taxa. "
+            "If samples from a group show similar color composition patterns, the group has a characteristic community structure."
         )
     
     # LEfSe
@@ -525,7 +523,7 @@ def generate_comprehensive_report(
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import cm
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_JUSTIFY
+    from reportlab.lib.enums import TA_CENTER
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     
@@ -549,7 +547,6 @@ def generate_comprehensive_report(
     
     # Select font: prefer ArialUnicode, fallback to Helvetica
     unicode_font = 'ArialUnicode' if _registered_fonts.get('ArialUnicode') else 'Helvetica'
-    unicode_font_bold = 'ArialUnicode' if _registered_fonts.get('ArialUnicode') else 'Helvetica-Bold'
     
     doc = SimpleDocTemplate(
         export_path, pagesize=A4,

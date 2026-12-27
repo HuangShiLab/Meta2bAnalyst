@@ -12,7 +12,6 @@ from typing import Dict, Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)

@@ -11,7 +11,7 @@ Uses only numpy, pandas, scipy, sklearn, statsmodels. No R required.
 import numpy as np
 import pandas as pd
 from scipy import stats
-from typing import Dict, Any, Optional, Tuple
+from typing import Dict, Any, Tuple
 
 from app.services.sklearn_compat import logistic_regression
 
@@ -249,8 +249,6 @@ def _fit_statsmodels_multinomial(
         pvalues = result.pvalues
         conf_int = result.conf_int()
         
-        n_classes = len(le.classes_)
-        n_features = len(feature_names)
         
         # Build results - params excludes reference class
         results = []

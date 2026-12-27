@@ -4,13 +4,13 @@ Implements feature-to-feature and feature-to-metadata correlation analysis
 with multiple testing correction (BH-FDR) and interactive Plotly visualization.
 """
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from scipy.cluster.hierarchy import leaves_list, linkage
-from scipy.spatial.distance import pdist, squareform
+from scipy.spatial.distance import squareform
 from scipy.stats import pearsonr, spearmanr
 
 logger = logging.getLogger(__name__)

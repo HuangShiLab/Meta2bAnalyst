@@ -87,7 +87,6 @@ def db_permanova(
     Xv = np.nan_to_num(np.asarray(Xv, dtype=float))
 
     terms: List[Dict[str, Any]] = []
-    fitted = np.zeros((n, n))  # cumulative hat contribution
     prev_rank = 1  # intercept
 
     H_cum = np.ones((n, n)) / n  # intercept-only hat
@@ -450,8 +449,6 @@ def gbdt_interaction_analysis(
                     if len(pairs) >= max_interactions:
                         break
 
-                names_a = [f"{layer_a_name}:{a_cols[j]}" for j in a_idx]
-                names_b = [f"{layer_b_name}:{b_cols[j]}" for j in b_idx]
                 names_i = [f"{a_cols[ja]} x {b_cols[jb]}" for ja, jb in pairs]
 
                 # Product features are built on TRAINING-FOLD-centered
@@ -502,7 +499,6 @@ def gbdt_interaction_analysis(
                     if v > 0:
                         pair_imp.setdefault(name, []).append(float(v))
                     pair_seen[name] = pair_seen.get(name, 0) + 1
-                n_folds = len(group_imp["a_only"])
 
         if not r2_scores:
             continue

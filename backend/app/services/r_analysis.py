@@ -5,9 +5,7 @@ Provides wrappers for R-based statistical analyses with Python fallbacks.
 import functools
 import logging
 import os
-import subprocess
 import threading
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -238,17 +236,6 @@ def engine_for(method: str, allow_approximation: bool = False) -> Dict[str, Any]
             f'approximation, or install {pkg} and re-run.'
         ),
     }
-
-
-def run_r_script(script_path: Path, args: List[str]) -> subprocess.CompletedProcess:
-    """Run an R script via subprocess as fallback."""
-    cmd = ["Rscript", str(script_path)] + args
-    logger.info(f"Running R script: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        logger.error(f"R script failed: {result.stderr}")
-        raise RuntimeError(f"R script failed: {result.stderr}")
-    return result
 
 
 # ─────────────────────────────── Python fallbacks
@@ -869,46 +856,6 @@ def _python_pcoa(dist_matrix: pd.DataFrame, n_components: int = 3) -> Dict[str, 
         'eigenvalues': eigenvalues,
         'coordinates': coords_df.to_dict(orient='records'),
         'proportion_explained': prop,
-    }
-
-
-# ─────────────────────────────── Legacy wrappers (keep for compatibility)
-
-
-def run_deseq2_legacy(
-    count_df: pd.DataFrame,
-    metadata_df: pd.DataFrame,
-    group_column: str,
-    design_formula: Optional[str] = None,
-) -> Dict[str, Any]:
-    """Legacy wrapper returning dict for API compatibility."""
-    groups = metadata_df[group_column].dropna().unique()
-    if len(groups) != 2:
-        return {'method': 'DESeq2', 'status': 'failed', 'error': 'Requires exactly 2 groups'}
-    g1, g2 = groups[0], groups[1]
-    df = run_deseq2(count_df, metadata_df, group_column, g1, g2)
-    return {
-        'method': 'DESeq2',
-        'status': 'success',
-        'results': df.to_dict(orient='records'),
-    }
-
-
-def run_edger_legacy(
-    count_df: pd.DataFrame,
-    metadata_df: pd.DataFrame,
-    group_column: str,
-) -> Dict[str, Any]:
-    """Legacy wrapper returning dict for API compatibility."""
-    groups = metadata_df[group_column].dropna().unique()
-    if len(groups) != 2:
-        return {'method': 'edgeR', 'status': 'failed', 'error': 'Requires exactly 2 groups'}
-    g1, g2 = groups[0], groups[1]
-    df = run_edger(count_df, metadata_df, group_column, g1, g2)
-    return {
-        'method': 'edgeR',
-        'status': 'success',
-        'results': df.to_dict(orient='records'),
     }
 
 

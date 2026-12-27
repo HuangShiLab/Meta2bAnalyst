@@ -7,7 +7,6 @@ run ranks the linked pairs above the background (AUC / Mann-Whitney /
 permutation all agree), matches messy names leniently, reports unmatched
 names, and removes a planted confounder once the covariate is supplied.
 """
-import copy
 import json
 
 import numpy as np

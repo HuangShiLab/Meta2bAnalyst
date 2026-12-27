@@ -4,16 +4,11 @@ Provides comprehensive validation for feature tables, metadata, strain data, and
 """
 import logging
 from dataclasses import dataclass, field
-from typing import List, Optional, Set, Tuple
+from typing import List, Optional, Tuple
 
 import pandas as pd
 
 logger = logging.getLogger(__name__)
-
-
-class ValidationError(Exception):
-    """Custom exception for validation errors."""
-    pass
 
 
 @dataclass
@@ -353,115 +348,8 @@ class DataValidator:
         result.is_valid = len(result.errors) == 0
         return result
 
-    def validate_taxonomy_format(self, df: pd.DataFrame) -> ValidationResult:
-        """Validate taxonomy annotation format.
-
-        Checks:
-            - Taxonomy strings use semicolon-separated ranks.
-            - Standard prefixes exist: k__, p__, c__, o__, f__, g__, s__.
-            - Each entry has a consistent number of ranks.
-
-        Args:
-            df: DataFrame with a 'taxonomy' column or taxonomy strings as index.
-
-        Returns:
-            ValidationResult with validation status.
-        """
-        result = ValidationResult()
-
-        # Extract taxonomy strings
-        if 'taxonomy' in df.columns:
-            taxa = df['taxonomy'].dropna().astype(str).tolist()
-        elif 'Taxon' in df.columns:
-            taxa = df['Taxon'].dropna().astype(str).tolist()
-        else:
-            # Try index if it's a Series or single-column DataFrame
-            taxa = df.index.astype(str).tolist()
-
-        if not taxa:
-            result.errors.append("No taxonomy entries found.")
-            result.is_valid = False
-            return result
-
-        standard_prefixes = {'k__', 'p__', 'c__', 'o__', 'f__', 'g__', 's__'}
-        rank_counts = []
-        prefix_issues = []
-        empty_ranks = []
-
-        for taxon in taxa:
-            ranks = [r.strip() for r in taxon.split(';')]
-            rank_counts.append(len(ranks))
-
-            for rank in ranks:
-                if not rank:
-                    empty_ranks.append(taxon)
-                    continue
-                # Check if any standard prefix is present
-                has_prefix = any(rank.startswith(p) for p in standard_prefixes)
-                if not has_prefix and len(ranks) > 1:
-                    # Only warn if it looks like a multi-rank taxonomy
-                    prefix_issues.append(rank)
-
-        # Analyze rank consistency
-        from collections import Counter
-        rank_counter = Counter(rank_counts)
-        most_common_rank = rank_counter.most_common(1)[0]
-
-        inconsistent = [c for c, count in rank_counter.items() if count < len(taxa) * 0.1]
-        if len(rank_counter) > 1 and len(inconsistent) > 0:
-            result.warnings.append(
-                f"Inconsistent rank counts found: {dict(rank_counter)}. "
-                f"Most common: {most_common_rank[0]} ranks."
-            )
-
-        if empty_ranks:
-            result.warnings.append(
-                f"{len(empty_ranks)} taxonomy entries contain empty ranks."
-            )
-
-        if prefix_issues:
-            unique_issues = list(set(prefix_issues))[:10]
-            result.warnings.append(
-                f"{len(prefix_issues)} rank entries lack standard prefixes (k__, p__, etc.). "
-                f"Examples: {unique_issues}"
-            )
-
-        result.is_valid = len(result.errors) == 0
-        result.details['total_taxa'] = len(taxa)
-        result.details['rank_distribution'] = dict(rank_counter)
-        result.details['most_common_rank_count'] = most_common_rank[0]
-        result.details['standard_prefix_compliance'] = (
-            1.0 - len(prefix_issues) / max(len(taxa) * most_common_rank[0], 1)
-        )
-
-        return result
-
 
 # ─────────────────────────────── Module-level convenience functions
-
-
-def validate_sample_matching(
-    feature_df: pd.DataFrame,
-    metadata_df: pd.DataFrame,
-    feature_index_col: str = 'sample',
-    metadata_index_col: str = 'sample',
-) -> Tuple[bool, List[str], List[str]]:
-    """
-    Validate that sample names in feature table match metadata.
-
-    Returns:
-        Tuple of (is_valid, matched_samples, unmatched_samples).
-    """
-    validator = DataValidator()
-    result = validator.validate_feature_metadata_match(feature_df, metadata_df)
-    matched = result.details.get('matched_samples', 0)
-    feature_samples = result.details.get('feature_samples', 0)
-    is_valid = matched == feature_samples and matched > 0
-    return (
-        is_valid,
-        result.details.get('unmatched_in_metadata', []),
-        result.details.get('unmatched_in_feature', []),
-    )
 
 
 def validate_abundance_data(df: pd.DataFrame) -> Tuple[bool, List[str]]:
@@ -474,43 +362,6 @@ def validate_abundance_data(df: pd.DataFrame) -> Tuple[bool, List[str]]:
     validator = DataValidator()
     result = validator.validate_abundance_data(df)
     return result.is_valid, result.errors
-
-
-def validate_metadata_grouping(
-    metadata_df: pd.DataFrame,
-    group_column: str,
-    min_groups: int = 2,
-    min_samples_per_group: int = 2,
-) -> Tuple[bool, List[str]]:
-    """
-    Validate metadata has sufficient grouping for analysis.
-
-    Returns:
-        Tuple of (is_valid, list of error messages).
-    """
-    validator = DataValidator()
-    result = validator.validate_metadata(metadata_df)
-
-    # Additional specific checks for the requested group column
-    errors = result.errors.copy()
-    if group_column not in metadata_df.columns:
-        errors.append(f"Group column '{group_column}' not found in metadata")
-        return False, errors
-
-    groups = metadata_df[group_column].dropna().unique()
-    if len(groups) < min_groups:
-        errors.append(
-            f"Need at least {min_groups} groups, found {len(groups)}: {groups}"
-        )
-
-    for group in groups:
-        group_count = (metadata_df[group_column] == group).sum()
-        if group_count < min_samples_per_group:
-            errors.append(
-                f"Group '{group}' has only {group_count} samples (minimum {min_samples_per_group})"
-            )
-
-    return len(errors) == 0, errors
 
 
 def validate_strain_data(

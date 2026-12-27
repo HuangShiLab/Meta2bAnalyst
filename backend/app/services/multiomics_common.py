@@ -342,7 +342,7 @@ def align_layers(
 
         X, kx, amb1, nometa1 = _layer(X, X.shape[0])
         n1 = int(X.shape[0])
-        s1, s2, k2, amb2, nometa2, n2 = list(X.index), [], None, 0, 0, 0
+        s1, s2, amb2, nometa2, n2 = list(X.index), [], 0, 0, 0
         if Y is not None:
             Y, ky, amb2, nometa2 = _layer(Y, Y.shape[0])
             n2 = int(Y.shape[0])

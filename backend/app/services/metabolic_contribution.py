@@ -120,10 +120,6 @@ _PROVENANCE = (
 )
 
 
-def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(s).lower())
-
-
 def _community_profiles(microbiome_df: pd.DataFrame
                         ) -> tuple:
     """Per-sample KO abundance and per-genus abundance from the feature

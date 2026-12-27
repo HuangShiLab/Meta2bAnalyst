@@ -11,7 +11,6 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy.spatial.distance import pdist, squareform
 
 logger = logging.getLogger(__name__)
 
@@ -146,9 +145,6 @@ def run_rarefaction(
     # one metric used to fail with a 500.
     fig = make_subplots(rows=1, cols=n_metrics, subplot_titles=[m.title() for m in metrics])
 
-    colors = {
-        'default': '#1e40af',
-    }
 
     for i, metric in enumerate(metrics):
         col = i + 1 if n_metrics > 1 else 1

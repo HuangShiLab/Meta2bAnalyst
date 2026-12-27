@@ -33,7 +33,6 @@ def _pcoa_from_table(df_features_by_samples: pd.DataFrame,
         df_features_by_samples.sum(axis=0).replace(0, np.nan),
         axis=1).fillna(0)
     D = squareform(pdist(rel.T.values, metric="braycurtis"))
-    n = D.shape[0]
     G = -0.5 * (D ** 2)
     G = G - G.mean(axis=0, keepdims=True) - G.mean(axis=1, keepdims=True) \
         + G.mean()

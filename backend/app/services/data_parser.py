@@ -748,48 +748,6 @@ class DataParser:
             logger.error(f"Failed to parse Tag2bMap file {file_path}: {e}")
             raise ValueError(f"Failed to parse Tag2bMap file: {e}") from e
 
-    def to_wide_format(
-        self,
-        df: pd.DataFrame,
-        sample_col: str = 'sample_id',
-        feature_col: str = 'feature_id',
-        value_col: str = 'abundance',
-    ) -> pd.DataFrame:
-        """Convert long-format DataFrame to wide format (samples x features).
-
-        Args:
-            df: Long-format DataFrame.
-            sample_col: Column name for sample IDs.
-            feature_col: Column name for feature IDs.
-            value_col: Column name for abundance values.
-
-        Returns:
-            Wide-format DataFrame with samples as index and features as columns.
-
-        Raises:
-            ValueError: If required columns are missing.
-        """
-        if sample_col not in df.columns:
-            raise ValueError(f"Sample column '{sample_col}' not found in DataFrame")
-        if feature_col not in df.columns:
-            raise ValueError(f"Feature column '{feature_col}' not found in DataFrame")
-        if value_col not in df.columns:
-            raise ValueError(f"Value column '{value_col}' not found in DataFrame")
-
-        wide_df = df.pivot_table(
-            index=sample_col,
-            columns=feature_col,
-            values=value_col,
-            aggfunc='sum',
-            fill_value=0,
-        )
-
-        logger.info(
-            f"Converted long to wide format: shape={wide_df.shape}, "
-            f"samples={len(wide_df.index)}, features={len(wide_df.columns)}"
-        )
-        return wide_df
-
 
 # ─────────────────────────────── Module-level convenience functions
 
@@ -836,40 +794,12 @@ def detect_file_format(file_path: Path) -> str:
         return 'unknown'
 
 
-def parse_tsv_csv(
-    file_path: Path, sep: str = '\t', index_col: int = 0, comment: str = '#'
-) -> pd.DataFrame:
-    """Parse TSV or CSV file into a pandas DataFrame."""
-    parser = DataParser()
-    return parser.parse_csv_tsv(str(file_path), sep=sep)
-
-
-def parse_biom_file(file_path: Path) -> pd.DataFrame:
-    """Parse BIOM format file into a pandas DataFrame."""
-    parser = DataParser()
-    df, _ = parser.parse_biom(str(file_path))
-    return df
-
-
-def parse_mothur_shared(file_path: Path) -> pd.DataFrame:
-    """Parse Mothur .shared file into a pandas DataFrame."""
-    parser = DataParser()
-    df, _ = parser.parse_mothur(str(file_path))
-    return df
-
-
 def parse_mothur_taxonomy(file_path: Path) -> pd.DataFrame:
     """Parse Mothur .taxonomy file into a pandas DataFrame."""
     parser = DataParser()
     # This used to call parse_mothur with an empty shared-file path, so every
     # Mothur taxonomy upload failed to parse (a warning; the file was stored)
     return parser.parse_mothur_taxonomy(str(file_path))
-
-
-def parse_2brad_file(file_path: Path) -> pd.DataFrame:
-    """Parse 2bRAD-M species abundance table."""
-    parser = DataParser()
-    return parser.parse_csv_tsv(str(file_path), sep='\t')
 
 
 def parse_strain2bscan(file_path: Path) -> pd.DataFrame:
@@ -967,47 +897,3 @@ def parse_data_file(
     return df, detected_format
 
 
-def to_sparse_matrix(df: pd.DataFrame, threshold: float = 0.7) -> sparse.csr_matrix:
-    """Convert DataFrame to scipy sparse matrix if sparsity is high enough.
-
-    Args:
-        df: Feature table DataFrame.
-        threshold: Minimum sparsity ratio (zeros / total) to convert.
-
-    Returns:
-        scipy sparse matrix in CSR format.
-    """
-    sparsity = (df == 0).sum().sum() / df.size
-    if sparsity < threshold:
-        logger.info(f"Sparsity {sparsity:.2f} below threshold {threshold}, keeping dense")
-        return sparse.csr_matrix(df.values)
-    
-    logger.info(f"Converting to sparse matrix (sparsity={sparsity:.2f})")
-    return sparse.csr_matrix(df.values)
-
-
-def write_intermediate_result(df: pd.DataFrame, path: Path, format: str = 'parquet') -> Path:
-    """Write intermediate analysis result to disk to free memory.
-
-    Args:
-        df: DataFrame to save.
-        path: Output path.
-        format: Output format ('parquet', 'csv', 'feather').
-
-    Returns:
-        Path to saved file.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    
-    if format == 'parquet':
-        import pyarrow as pa
-        import pyarrow.parquet as pq
-        table = pa.Table.from_pandas(df)
-        pq.write_table(table, str(path))
-    elif format == 'feather':
-        df.to_feather(str(path))
-    else:
-        df.to_csv(str(path), sep='\t')
-    
-    logger.info(f"Saved intermediate result to {path} ({path.stat().st_size / 1024 / 1024:.1f}MB)")
-    return path

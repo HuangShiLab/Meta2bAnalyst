@@ -2,7 +2,7 @@
 Meta2bAnalyst - Session Management API Routes
 """
 import logging
-from typing import List, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session as DBSession

@@ -4,7 +4,6 @@ Provides direct endpoints for each analysis type with Plotly JSON output.
 Supports both synchronous (fast) and asynchronous (Celery) execution modes.
 """
 import logging
-import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +26,6 @@ from app.services.r_analysis import (
     run_deseq2,
     run_edger,
     run_maaslin3,
-    run_lefse,
 )
 from app.services.analysis_engine import (
     AnalysisEngine,
@@ -56,7 +54,6 @@ from app.services.data_parser import parse_data_file
 from app.utils.tabular import read_indexed_table
 from app.services.orientation import (
     OrientationError,
-    assert_sample_alignment,
     resolve_feature_table,
 )
 from app.services.rarefaction import run_rarefaction
@@ -79,13 +76,9 @@ from app.tasks.analysis_tasks import (
     permanova_task,
     anosim_task,
 )
-from app.utils.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-# Session manager instance for caching
-session_manager = SessionManager()
 
 # Thresholds for async vs sync execution
 ASYNC_FEATURE_THRESHOLD = 1000

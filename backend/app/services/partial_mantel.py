@@ -489,7 +489,6 @@ def run_partial_mantel(
 
     man = _mantel_permutation_test(Dx, Dy, Z, mantel_method, n_permutations, random_state)
     n = int(X.shape[0])
-    n_pairs = int(n * (n - 1) // 2)
     cov_names = [str(c) for c in cov_cols]
     plain_r, plain_p = float(man["plain_r"]), float(man["plain_p"])
     partial_r, partial_p = float(man["partial_r"]), float(man["partial_p"])

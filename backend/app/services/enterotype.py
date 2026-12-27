@@ -17,7 +17,6 @@ from scipy.spatial.distance import squareform, pdist
 from scipy.linalg import eigh
 from sklearn.metrics import silhouette_score
 from sklearn.cluster import KMeans
-from sklearn.decomposition import PCA
 from typing import Dict, Any, Optional, Tuple
 
 
@@ -29,7 +28,6 @@ def _compute_jaccard(X: np.ndarray) -> np.ndarray:
     """
     # Binarize (presence/absence)
     X_bin = (X > 0).astype(int)
-    n = X_bin.shape[0]
     
     # Compute intersection and union sizes
     intersection = X_bin @ X_bin.T
@@ -49,7 +47,6 @@ def _compute_bray_curtis(X: np.ndarray) -> np.ndarray:
     
     BC = Σ|x_i - x_j| / Σ(x_i + x_j)
     """
-    n = X.shape[0]
     # Normalize to proportions per sample (compositional)
     row_sums = X.sum(axis=1, keepdims=True)
     row_sums = np.where(row_sums == 0, 1, row_sums)
@@ -380,14 +377,7 @@ def _cluster_composition(
         'n_clusters': n_clusters,
         'n_samples': n_samples
     }
-    
-    # Bar chart data
-    bar_data = {
-        'labels': [f"Cluster {i+1}" for i in unique_labels],
-        'values': [sizes[f"cluster_{i}"] for i in unique_labels],
-        'proportions': [proportions[f"cluster_{i}"] for i in unique_labels]
-    }
-    
+
     # Group enrichment if metadata provided
     if metadata_df is not None and group_column is not None:
         if group_column in metadata_df.columns:

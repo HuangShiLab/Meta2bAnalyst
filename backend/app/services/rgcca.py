@@ -17,7 +17,6 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 from sklearn.preprocessing import StandardScaler
 
 from app.services.r_analysis import (ensure_rpy2_thread_context, with_r_lock,
@@ -465,7 +464,6 @@ def _build_circos(
 
         feat_names = ld.index[top_idx]
         feat_norms = norms[top_idx]
-        feat_loadings = ld.values[top_idx, :2] if ld.shape[1] >= 2 else np.column_stack([ld.values[top_idx, 0], np.zeros(len(top_idx))])
 
         # Angular positions: spread within this block's sector
         n_feat = len(feat_names)

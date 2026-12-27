@@ -22,29 +22,9 @@ import plotly.graph_objects as go
 from scipy.cluster.hierarchy import linkage, dendrogram, fcluster
 from scipy.spatial.distance import squareform
 from scipy.stats import spearmanr
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy types to native Python types for JSON serialization."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient="records"))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 def _soft_threshold(correlation: np.ndarray, power: int) -> np.ndarray:
@@ -59,7 +39,6 @@ def _tom_similarity(adjacency: np.ndarray) -> np.ndarray:
 
     TOM_ij = (sum_k(a_ik * a_kj) + a_ij) / (min(k_i, k_j) + 1 - a_ij)
     """
-    n = adjacency.shape[0]
     k = adjacency.sum(axis=1)
     a2 = adjacency @ adjacency
     numerator = a2 + adjacency
@@ -84,7 +63,6 @@ def _dynamic_tree_cut(
     deep_split: int = 2,
 ) -> np.ndarray:
     """Simplified dynamic tree cut for hierarchical clustering."""
-    n_obs = linkage_matrix.shape[0] + 1
 
     if cut_height is None:
         max_dist = linkage_matrix[:, 2].max()

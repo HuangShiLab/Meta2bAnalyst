@@ -13,36 +13,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
-from scipy.cluster.hierarchy import dendrogram, fcluster, linkage, to_tree
-from scipy.spatial.distance import braycurtis, pdist, squareform
-from sklearn.preprocessing import StandardScaler
+from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
+from scipy.spatial.distance import pdist
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy types to native Python types for JSON serialization."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient='records'))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 # ─────────────────────────────── Hierarchical Clustering Core
@@ -312,50 +290,6 @@ def plotly_dendrogram(
         xaxis=dict(showticklabels=False, zeroline=False),
         yaxis=dict(showticklabels=False, zeroline=False),
         margin=dict(l=20, r=20, t=40, b=20),
-    )
-    
-    return fig.to_dict()
-
-
-def plotly_cluster_heatmap(
-    df: pd.DataFrame,
-    cluster_result: pd.DataFrame,
-    top_n: int = 30,
-) -> dict:
-    """Generate heatmap colored by cluster assignment.
-    
-    Args:
-        df: Feature table.
-        cluster_result: DataFrame with label and cluster columns.
-        top_n: Number of top features.
-        
-    Returns:
-        Plotly figure JSON dict.
-    """
-    if len(df.index) > top_n:
-        top_feats = df.mean(axis=1).sort_values(ascending=False).head(top_n).index
-        df_plot = df.loc[top_feats]
-    else:
-        df_plot = df.copy()
-    
-    # Normalize per row
-    df_plot = df_plot.div(df_plot.sum(axis=1), axis=0)
-    
-    fig = px.imshow(
-        df_plot.values,
-        x=list(df_plot.columns),
-        y=list(df_plot.index),
-        color_continuous_scale="Viridis",
-        aspect="auto",
-        title="Clustered Feature Heatmap",
-    )
-    
-    fig.update_layout(
-        xaxis_title="Sample",
-        yaxis_title="Feature",
-        template="plotly_white",
-        height=max(400, len(df_plot.index) * 15),
-        margin=dict(l=150, r=40, t=60, b=100),
     )
     
     return fig.to_dict()

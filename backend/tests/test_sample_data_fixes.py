@@ -32,7 +32,7 @@ from scipy.spatial.distance import pdist
 
 from app.agent.executor import WorkflowExecutor, _cap_wide_tables, _feature_cap_note
 from app.agent.planner import ExecutionPlan, PlanStep
-from app.services.analysis_engine import AnalysisEngine, _clr_coordinates
+from app.services.analysis_engine import AnalysisEngine
 from app.services.batch_correction import _python_combat_fallback, run_batch_correction
 from app.services.cross_site_omics import cross_site_correlation_network
 from app.services.dysbiosis_index import run_dysbiosis_index
@@ -315,6 +315,8 @@ class TestMultisiteValidation:
         meta["subject"] = [f"p{i % 6}" for i in range(24)]   # 6 subjects x 2 timepoints x 2 sites
         out = run_multisite_temporal(df, meta, time_column="time", subject_column="subject")
         assert out["n_timepoints"] == 2 and out["n_samples"] == 24
+        # the PERMANOVA by time used to vanish into an unimported name and a silent except
+        assert set(out["permanova_time"]) == {"F", "p"}
 
     def test_aitchison_distance_is_available(self):
         df, _ = _two_site()

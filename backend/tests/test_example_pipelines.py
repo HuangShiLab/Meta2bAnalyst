@@ -20,7 +20,6 @@ import asyncio
 import os
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 import app.agent.executor as executor_module

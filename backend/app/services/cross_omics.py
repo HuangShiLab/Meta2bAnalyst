@@ -14,36 +14,15 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from scipy.spatial.distance import braycurtis, pdist, squareform
-from scipy.stats import pearsonr, spearmanr
+from scipy.spatial.distance import pdist, squareform
 
 from app.services.deterministic import one_openmp_thread
 from app.services.multiomics_common import shared_samples_error
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy types to native Python types for JSON serialization."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient='records'))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 # ─────────────────────────────── Procrustes Analysis

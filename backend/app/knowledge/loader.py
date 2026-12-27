@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -137,27 +136,6 @@ class KnowledgeBase:
                            (f"%{function_keyword}%",))
         return [self._row_to_taxon(r) for r in rows]
 
-    def find_taxa_by_disease(self, disease: str, association: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Find taxa associated with a disease (optionally filtered by association type)."""
-        if association:
-            cur = self._db.execute(
-                """
-                SELECT t.* FROM taxon t
-                JOIN taxon_disease td ON t.name = td.taxon_name
-                WHERE td.disease LIKE ? AND td.association = ?
-                """,
-                (f"%{disease}%", association),
-            )
-        else:
-            cur = self._db.execute(
-                """
-                SELECT t.* FROM taxon t
-                JOIN taxon_disease td ON t.name = td.taxon_name
-                WHERE td.disease LIKE ?
-                """,
-                (f"%{disease}%",),
-            )
-        return [self._row_to_taxon(r) for r in cur.fetchall()]
 
     # ── Taxon name matching ─────────────────────────────────────────
 

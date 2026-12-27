@@ -1,7 +1,5 @@
 """Tests for API sessions endpoints."""
-import pytest
 
-from app.schemas import SessionCreate
 
 
 class TestSessionAPI:

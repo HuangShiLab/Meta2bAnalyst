@@ -16,17 +16,15 @@ Input Requirements:
 """
 import logging
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import pdist, squareform
 from scipy import stats
 
-from app.services.analysis_engine import AnalysisEngine
 from app.services.deterministic import one_openmp_thread
 from app.services.network_analysis import run_network_analysis
-from app.services.metabolomics_analysis import run_metabolomics_marker_discovery
 
 logger = logging.getLogger(__name__)
 
@@ -174,7 +172,6 @@ def run_multisite_pcoa(
 
     # Build Plotly figure
     import plotly.graph_objects as go
-    from plotly.subplots import make_subplots
 
     # Color palette for sites
     site_colors = _get_site_colors(sites)
@@ -526,6 +523,7 @@ def run_multisite_temporal(
 
     # PCoA trajectory
     from skbio.stats.distance import DistanceMatrix
+    from skbio.stats.distance import permanova as skbio_permanova
     from skbio.stats.ordination import pcoa as skbio_pcoa
 
     rel_abund = df_aligned.div(df_aligned.sum(axis=1), axis=0)
@@ -540,7 +538,6 @@ def run_multisite_temporal(
     import plotly.graph_objects as go
 
     fig = go.Figure()
-    colors = _get_time_colors(time_numeric)
 
     # Scatter with time color
     fig.add_trace(go.Scatter(
@@ -603,8 +600,8 @@ def run_multisite_temporal(
                 'F': float(r['test statistic']),
                 'p': float(r['p-value']),
             }
-        except Exception:
-            pass
+        except Exception as e:                   # the plot still goes out; say why the test did not
+            logger.warning("PERMANOVA by %s failed: %s", time_column, e)
 
     return {
         'plot_data': fig.to_dict(),
@@ -709,7 +706,3 @@ def _get_site_colors(sites) -> Dict[str, str]:
     return {str(site): palette[i % len(palette)] for i, site in enumerate(sorted(sites))}
 
 
-def _get_time_colors(time_series) -> List[str]:
-    """Generate colors for time points."""
-    n = len(time_series)
-    return [f'rgba({int(50 + 200 * i / max(n-1, 1))}, {int(100 + 150 * (1 - i / max(n-1, 1)))}, 150, 0.7)' for i in range(n)]

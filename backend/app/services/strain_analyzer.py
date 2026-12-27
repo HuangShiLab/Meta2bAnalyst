@@ -3,13 +3,13 @@ Meta2bAnalyst - Strain-Level Analyzer
 Handles Strain2bScan and Tag2bMap output analysis with strain-specific metrics.
 """
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from scipy.spatial.distance import pdist, squareform
-from scipy.stats import entropy, mannwhitneyu
+from scipy.stats import mannwhitneyu
 
 logger = logging.getLogger(__name__)
 
@@ -363,42 +363,6 @@ class StrainAnalyzer:
                 yanchor='bottom',
                 y=-0.5,
             ),
-        )
-        return fig.to_dict()
-
-    def plotly_strain_heatmap(
-        self,
-        strain_df: pd.DataFrame,
-        species: Optional[str] = None,
-    ) -> dict:
-        """Generate Plotly JSON for strain abundance heatmap.
-
-        Args:
-            strain_df: Long-format strain DataFrame.
-            species: Optional species filter.
-
-        Returns:
-            Plotly figure JSON dict.
-        """
-        wide = self._to_strain_wide(strain_df, species=species)
-        if wide.empty:
-            return go.Figure().update_layout(title='No strain data available').to_dict()
-
-        # Log-transform for visualization
-        log_wide = np.log10(wide.replace(0, np.nan))
-
-        fig = go.Figure(data=go.Heatmap(
-            z=log_wide.values,
-            x=[str(c) for c in wide.columns],
-            y=[str(r) for r in wide.index],
-            colorscale='YlOrRd',
-            zmin=0,
-        ))
-        fig.update_layout(
-            title='Strain Abundance Heatmap' + (f' - {species}' if species else ''),
-            xaxis_title='Strains',
-            yaxis_title='Samples',
-            xaxis={'tickangle': -45},
         )
         return fig.to_dict()
 

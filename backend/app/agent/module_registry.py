@@ -6,7 +6,7 @@ parameters, constraints, and I/O specifications.
 This registry enables the Agent Planner to discover and compose
 analysis workflows dynamically.
 """
-from typing import Dict, Any, List, Callable, Optional
+from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
 
 

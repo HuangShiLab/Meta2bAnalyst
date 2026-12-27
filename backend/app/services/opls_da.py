@@ -19,7 +19,7 @@ publication-critical work, cross-check with ropls::opls() — discrepancies
 should be reported as platform issues.
 """
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd

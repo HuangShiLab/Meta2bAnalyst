@@ -539,7 +539,6 @@ def run_layer_association(
             f"{'ve' if len(tiny) > 1 else 's'} fewer")
     code_of = {s: classes.index(v) for s, v in zip(sample_ids, labels)}
     label_of = dict(zip(sample_ids, labels))
-    y_all = np.array([code_of[s] for s in sample_ids], dtype=int)
 
     # ── repeated subjects ──────────────────────────────────────────────────────
     # PERMANOVA keeps every sample but permutes by subject (below).  The classifier

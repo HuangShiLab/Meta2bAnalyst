@@ -380,7 +380,6 @@ def clip_prompt_text(text: str, max_chars: int = _PROMPT_MAX_CHARS) -> tuple:
     if not isinstance(text, str) or len(text) <= max_chars:
         return text, False
     keep = max_chars // 2
-    dropped = len(text) - 2 * keep
     clipped = (
         text[:keep]
         + "\n\n[... TRUNCATED %d characters to fit the model context; the "

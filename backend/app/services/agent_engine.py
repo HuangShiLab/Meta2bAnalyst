@@ -9,18 +9,13 @@ Dependencies: Python stdlib + numpy + pandas (no external LLM APIs).
 """
 from __future__ import annotations
 
-import json
 import logging
-import random
 import re
 import textwrap
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-import numpy as np
-import pandas as pd
 from app.services.interpretation_engine import EnhancedInterpreter
-import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -37,25 +32,6 @@ def _fmt_pvalue(p: Optional[float]) -> str:
     if p < 0.01:
         return f"p = {p:.4f}"
     return f"p = {p:.3f}"
-
-
-def _significance_badge(p: Optional[float]) -> str:
-    """Plain-language significance label at the conventional alpha = 0.05.
-
-    A missing p-value means "not reported", not "not significant" -- the earlier
-    version conflated the two. Below 0.05 is significant; the previous thresholds
-    called p = 0.04 "marginally significant", which understates a conventionally
-    significant result.
-    """
-    if p is None:
-        return "not reported"
-    if p < 0.001:
-        return "significant (p < 0.001)"
-    if p < 0.05:
-        return "significant"
-    if p < 0.1:
-        return "not significant (trend)"
-    return "not significant"
 
 
 def _cohen_d_effect(d: float) -> str:
@@ -650,7 +626,6 @@ class ResultInterpreter:
         reference_group = stats.get("reference_group", "control")
         higher_lower = stats.get("direction", "higher")
         cohen_d = stats.get("cohen_d")
-        mean_diff = stats.get("mean_difference")
 
         tpl = self._templates["alpha"]
         lines: List[str] = []
@@ -1123,7 +1098,6 @@ class PaperWriter:
     # ------------------------------------------------------------------
 
     def _write_abstract(self, rs: Dict[str, Any], ctx: Dict[str, Any]) -> PaperSection:
-        title = rs.get("title", ctx.get("study_name", "Untitled Microbiome Study"))
         background = rs.get("background", "The human microbiome plays a critical role in health and disease. However, the microbial signatures associated with specific conditions remain incompletely characterised.")
         objective = rs.get("objective", "To characterise the microbiome composition and identify differentially abundant taxa between study groups.")
         methods = rs.get("methods_summary", self._methods_summary_from_history())
@@ -1604,20 +1578,3 @@ class AgentEngine:
             },
         }
 
-    # ------------------------------------------------------------------
-    # Convenience – build paper from analysis history
-    # ------------------------------------------------------------------
-
-    def build_paper_from_history(
-        self,
-        history: List[Dict[str, Any]],
-        study_metadata: Dict[str, Any],
-        context: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        """
-        High-level helper: feed a list of completed analysis records into the
-        PaperWriter history, then generate a full manuscript draft.
-        """
-        for rec in history:
-            self.paper_writer.add_analysis_record(rec)
-        return self.write_full_paper(study_metadata, context)

@@ -150,7 +150,7 @@ def _base_checks(X: pd.DataFrame, layer: str, prevalence_threshold: float,
     n_zero_lib = int((lib <= 0).sum())
     rows.append(_row("library_size_min", layer, _num(lib.min(), 2),
                      "warn" if n_zero_lib else "pass",
-                     f"smallest sample total"
+                     "smallest sample total"
                      + (f" - {n_zero_lib} sample(s) with zero total (likely failed libraries)" if n_zero_lib else "")))
     rows.append(_row("library_size_median", layer, _num(float(np.median(lib)), 2), "info", "median sample total"))
     rows.append(_row("library_size_max", layer, _num(lib.max(), 2), "info", "largest sample total"))
@@ -277,8 +277,8 @@ def _batch_permanova(X: pd.DataFrame, layer: str, meta: Optional[pd.DataFrame],
     if not np.isfinite(pseudo_f):
         # skbio returns pseudo-F=nan (with a misleading p) when all distances are
         # zero, e.g. identical/duplicate samples - never report that p
-        return not_tested(f"degenerate distances: pseudo-F is not finite (e.g. identical or "
-                          f"duplicate samples give all-zero distances) - PERMANOVA is undefined")
+        return not_tested("degenerate distances: pseudo-F is not finite (e.g. identical or "
+                          "duplicate samples give all-zero distances) - PERMANOVA is undefined")
     if not np.isfinite(pv):
         return not_tested("PERMANOVA p-value is not finite (degenerate grouping or distances)")
     k, nn = int(groups.nunique()), int(len(groups))

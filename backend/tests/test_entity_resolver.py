@@ -7,7 +7,6 @@ deterministically to the real session entities, with the method disclosed;
 ambiguous names must stay unresolved rather than guess.
 """
 import pandas as pd
-import pytest
 
 from app.agent.entity_resolver import (
     Resolution, resolve_column, resolve_group_level,

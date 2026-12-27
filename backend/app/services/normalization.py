@@ -13,7 +13,6 @@ from typing import Dict, Any, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from sklearn.preprocessing import quantile_transform
 
 logger = logging.getLogger(__name__)
@@ -189,7 +188,6 @@ def _tmm_normalize(X: pd.DataFrame, sf: Dict) -> tuple:
     lib_sizes = X.sum(axis=1)
     ref_idx = (lib_sizes - lib_sizes.median()).abs().idxmin()
     ref_sample = X.loc[ref_idx]
-    ref_lib = lib_sizes.loc[ref_idx]
 
     scale_factors = {}
     for idx in X.index:

@@ -9,7 +9,6 @@ labelled as a data limitation rather than a naming problem.
 """
 import asyncio
 import json
-import os
 
 import pandas as pd
 import pytest

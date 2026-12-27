@@ -21,7 +21,6 @@ import re
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-import pandas as pd
 from scipy.stats import hypergeom
 
 # ───────────────────────────────────────────────────────────────

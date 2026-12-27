@@ -4,7 +4,6 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 
 from app.services.data_parser import DataParser, detect_file_format, parse_data_file
@@ -56,7 +55,6 @@ class TestDataParser:
         parse; the taxonomy joins to a semicolon string (regression for
         the live format audit, 2026-12-05)."""
         biom = pytest.importorskip("biom")
-        import numpy as np
         from biom.util import biom_open
         tbl = biom.Table(np.array([[5, 7, 2], [3, 0, 8]]),
                          ["otu1", "otu2"], ["S1", "S2", "S3"])
@@ -144,15 +142,6 @@ class TestDataParser:
         assert set(df.columns) >= {"sample_id", "species", "strain", "ani", "coverage", "abundance"}
         assert len(df) == 10
         Path(path).unlink()
-
-    def test_to_wide_format(self, sample_strain_data):
-        """Test long-to-wide format conversion."""
-        parser = DataParser()
-        wide = parser.to_wide_format(
-            sample_strain_data, sample_col="sample_id", feature_col="strain", value_col="abundance"
-        )
-        assert wide.shape[0] == sample_strain_data["sample_id"].nunique()
-        assert wide.shape[1] == sample_strain_data["strain"].nunique()
 
 
 class TestFileFormatDetection:

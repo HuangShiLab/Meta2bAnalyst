@@ -7,10 +7,8 @@ group) and renders an UpSet-style intersection-size bar chart with Plotly.
 Session feature tables are features x samples; group labels come from metadata.
 """
 import logging
-from itertools import combinations
 from typing import Any, Dict, List, Optional
 
-import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)

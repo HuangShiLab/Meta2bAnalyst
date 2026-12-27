@@ -70,7 +70,6 @@ from app.services.multiomics_common import (
     engine_record,
     fill_feature_mean,
     permutation_pvalue,
-    prepare_metabolome,
     sanitize_json,
     top_table,
 )

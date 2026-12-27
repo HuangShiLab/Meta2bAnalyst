@@ -14,38 +14,18 @@ References:
 """
 import logging
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy.spatial.distance import pdist, squareform
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy/pandas types to native Python types."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient="records"))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 def _bray_curtis_pairwise(df: pd.DataFrame) -> np.ndarray:
@@ -60,61 +40,6 @@ def _aitchison_pairwise(df: pd.DataFrame, pseudo_count: float = 1e-6) -> np.ndar
     log_df = np.log(df_pseudo)
     clr = log_df.subtract(log_df.mean(axis=1), axis=0)
     return squareform(pdist(clr.values, metric="euclidean"))
-
-
-def _compute_dmi_for_taxon(
-    taxon_abund: np.ndarray,
-    subjects: np.ndarray,
-    distance_metric: str = "braycurtis",
-) -> Tuple[float, int, int]:
-    """Compute DMI for a single taxon across subjects.
-
-    For a single taxon, we compute pairwise distances between all samples
-    based on the abundance vector, then compare within- vs between-subject
-    mean distances.
-
-    Args:
-        taxon_abund: 1D array of abundances per sample.
-        subjects: 1D array of subject IDs per sample.
-        distance_metric: 'braycurtis' or 'aitchison'.
-
-    Returns:
-        (dmi, n_within, n_between)
-    """
-    n = len(taxon_abund)
-    if n < 2:
-        return np.nan, 0, 0
-
-    # Build a 1-feature DataFrame for distance computation
-    df_tmp = pd.DataFrame({"taxon": taxon_abund})
-
-    if distance_metric == "braycurtis":
-        # For single-feature BC: |a-b|/(a+b)
-        dist_mat = squareform(pdist(df_tmp.values, metric="braycurtis"))
-    else:
-        dist_mat = squareform(pdist(df_tmp.values, metric="euclidean"))
-
-    within_dists = []
-    between_dists = []
-
-    for i in range(n):
-        for j in range(i + 1, n):
-            if subjects[i] == subjects[j]:
-                within_dists.append(dist_mat[i, j])
-            else:
-                between_dists.append(dist_mat[i, j])
-
-    if len(within_dists) == 0 or len(between_dists) == 0:
-        return np.nan, len(within_dists), len(between_dists)
-
-    within_mean = float(np.mean(within_dists))
-    between_mean = float(np.mean(between_dists))
-
-    if between_mean == 0:
-        return np.nan, len(within_dists), len(between_dists)
-
-    dmi = within_mean / between_mean
-    return dmi, len(within_dists), len(between_dists)
 
 
 def _compute_dmi_per_taxon_betadiv(

@@ -33,7 +33,6 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 _cache_lock = threading.Lock()
-_tools_cache: Dict[str, List[str]] = {}
 
 
 def get_external_servers() -> List[Dict[str, Any]]:
@@ -58,22 +57,6 @@ def provider_for(capability: str) -> Optional[Dict[str, Any]]:
         if capability in (server.get("provides") or []):
             return server
     return None
-
-
-async def list_remote_tools(url: str, use_cache: bool = True) -> List[str]:
-    """List tool names exposed by a remote MCP server (cached per URL)."""
-    if use_cache:
-        with _cache_lock:
-            if url in _tools_cache:
-                return _tools_cache[url]
-    from fastmcp import Client
-
-    async with Client(url) as client:
-        tools = await client.list_tools()
-        names = [t.name for t in tools]
-    with _cache_lock:
-        _tools_cache[url] = names
-    return names
 
 
 async def call_remote_tool(

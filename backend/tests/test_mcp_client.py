@@ -6,13 +6,6 @@ import pytest
 from app.services import mcp_client
 
 
-@pytest.fixture(autouse=True)
-def clear_cache():
-    mcp_client._tools_cache.clear()
-    yield
-    mcp_client._tools_cache.clear()
-
-
 def _set_servers(monkeypatch, value):
     from app.config import settings
 

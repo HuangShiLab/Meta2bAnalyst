@@ -31,7 +31,6 @@ import pytest
 
 from app.agent.module_registry import MODULE_REGISTRY
 from app.agent.planner import (
-    ANALYSIS_TEMPLATES,
     UNAVAILABLE_METHODS,
     _ALTERNATIVE_QUERIES,
     _named_unavailable_methods,

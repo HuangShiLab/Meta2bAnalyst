@@ -6,7 +6,7 @@ import logging
 import os
 import shutil
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 
 import aiofiles
 import pandas as pd
@@ -18,7 +18,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import DataFile, Session as SessionModel
 from app.schemas import ErrorResponse, UploadListResponse, UploadResponse
-from app.services.data_parser import detect_file_format, parse_data_file
+from app.services.data_parser import parse_data_file
 from app.services.orientation import OrientationError, resolve_feature_table
 from app.utils.file_storage import sanitize_filename
 

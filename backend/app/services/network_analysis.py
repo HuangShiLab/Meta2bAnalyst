@@ -8,7 +8,7 @@ Reference:
     Survey Data. PLoS Computational Biology 8(9): e1002687.
 """
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import networkx as nx
 import numpy as np

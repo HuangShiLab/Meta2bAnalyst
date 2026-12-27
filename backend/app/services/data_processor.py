@@ -3,7 +3,7 @@ Meta2bAnalyst - Data Processing Service (Filtering, Normalization, Transformatio
 Implements standard microbiome data preprocessing pipelines.
 """
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
@@ -15,195 +15,6 @@ logger = logging.getLogger(__name__)
 class DataProcessor:
     """Processor for microbiome data filtering, normalization, and transformation."""
 
-    def remove_constant_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Remove features that have the same value across all samples.
-
-        Args:
-            df: Feature table (features x samples).
-
-        Returns:
-            Filtered DataFrame with constant features removed.
-        """
-        # Check variance along rows (features)
-        variances = df.var(axis=1, skipna=True)
-        constant_mask = variances == 0
-        constant_count = constant_mask.sum()
-
-        if constant_count > 0:
-            logger.info(
-                f"Removing {constant_count} constant features (zero variance)"
-            )
-            return df.loc[~constant_mask].copy()
-        return df.copy()
-
-    def remove_singletons(
-        self,
-        df: pd.DataFrame,
-        mode: str = 'one_sample',
-    ) -> pd.DataFrame:
-        """Remove singleton features from the feature table.
-
-        Singletons are features with very low occurrence:
-            - 'one_sample': features present in only one sample.
-            - 'one_total': features with total read count of 1 across all samples.
-
-        Args:
-            df: Feature table (features x samples).
-            mode: Removal mode ('one_sample' or 'one_total').
-
-        Returns:
-            Filtered DataFrame with singletons removed.
-
-        Raises:
-            ValueError: If mode is not recognized.
-        """
-        if mode == 'one_sample':
-            # Features present in only one sample (non-zero in exactly 1 sample)
-            presence = (df > 0).sum(axis=1)
-            singleton_mask = presence == 1
-            removed = singleton_mask.sum()
-            logger.info(f"Removing {removed} singletons (present in only 1 sample)")
-            return df.loc[~singleton_mask].copy()
-
-        elif mode == 'one_total':
-            # Features with total count of 1
-            total_counts = df.sum(axis=1)
-            singleton_mask = total_counts == 1
-            removed = singleton_mask.sum()
-            logger.info(f"Removing {removed} singletons (total count = 1)")
-            return df.loc[~singleton_mask].copy()
-
-        else:
-            raise ValueError(f"Unknown singleton removal mode: {mode}. Use 'one_sample' or 'one_total'.")
-
-    def apply_low_count_filter(
-        self,
-        df: pd.DataFrame,
-        min_count: int = 4,
-        method: str = 'prevalence',
-        threshold: float = 0.2,
-    ) -> Tuple[pd.DataFrame, dict]:
-        """Apply low-count filtering to remove rare features.
-
-        Methods:
-            - 'prevalence': Keep features present in at least `threshold` fraction
-              of samples with count >= `min_count`.
-            - 'mean': Keep features with average count >= `min_count`.
-            - 'median': Keep features with median count >= `min_count`.
-
-        Args:
-            df: Feature table (features x samples).
-            min_count: Minimum count threshold.
-            method: Filtering method ('prevalence', 'mean', or 'median').
-            threshold: For prevalence method, minimum fraction of samples.
-
-        Returns:
-            Tuple of (filtered DataFrame, filtering statistics dict).
-        """
-        original_count = len(df)
-        stats_dict = {
-            'original_features': original_count,
-            'method': method,
-            'min_count': min_count,
-            'threshold': threshold,
-        }
-
-        if method == 'prevalence':
-            min_samples = max(1, int(np.ceil(threshold * len(df.columns))))
-            prevalence = (df >= min_count).sum(axis=1)
-            keep_mask = prevalence >= min_samples
-            stats_dict['min_samples_required'] = min_samples
-
-        elif method == 'mean':
-            means = df.mean(axis=1)
-            keep_mask = means >= min_count
-
-        elif method == 'median':
-            medians = df.median(axis=1)
-            keep_mask = medians >= min_count
-
-        else:
-            raise ValueError(f"Unknown low-count filter method: {method}")
-
-        filtered_df = df.loc[keep_mask].copy()
-        removed_count = original_count - len(filtered_df)
-
-        stats_dict['filtered_features'] = len(filtered_df)
-        stats_dict['removed_features'] = removed_count
-        stats_dict['removal_rate'] = removed_count / original_count if original_count > 0 else 0.0
-
-        logger.info(
-            f"Low-count filter ({method}): removed {removed_count}/{original_count} features "
-            f"({stats_dict['removal_rate']:.1%})"
-        )
-        return filtered_df, stats_dict
-
-    def apply_variance_filter(
-        self,
-        df: pd.DataFrame,
-        percentage: float = 0.1,
-        method: str = 'iqr',
-    ) -> Tuple[pd.DataFrame, dict]:
-        """Remove low-variance features.
-
-        Removes the bottom `percentage` of features by variance metric.
-
-        Methods:
-            - 'iqr': Interquartile range (Q3 - Q1).
-            - 'sd': Standard deviation.
-            - 'cv': Coefficient of variation (sd / mean).
-
-        Args:
-            df: Feature table (features x samples).
-            percentage: Fraction of lowest-variance features to remove (0.0-1.0).
-            method: Variance metric ('iqr', 'sd', or 'cv').
-
-        Returns:
-            Tuple of (filtered DataFrame, filtering statistics dict).
-        """
-        original_count = len(df)
-        stats_dict = {
-            'original_features': original_count,
-            'method': method,
-            'percentage': percentage,
-        }
-
-        if method == 'iqr':
-            q1 = df.quantile(0.25, axis=1)
-            q3 = df.quantile(0.75, axis=1)
-            variance_metric = q3 - q1
-        elif method == 'sd':
-            variance_metric = df.std(axis=1, skipna=True)
-        elif method == 'cv':
-            means = df.mean(axis=1).replace(0, np.nan)
-            stds = df.std(axis=1, skipna=True)
-            variance_metric = stds / means
-            variance_metric = variance_metric.fillna(0)
-        else:
-            raise ValueError(f"Unknown variance filter method: {method}")
-
-        # Determine threshold (remove bottom percentage)
-        threshold = variance_metric.quantile(percentage)
-        keep_mask = variance_metric >= threshold
-
-        # If threshold removes everything, keep at least one feature
-        if keep_mask.sum() == 0:
-            keep_mask = variance_metric >= variance_metric.min()
-            logger.warning("Variance filter threshold removed all features; keeping all.")
-
-        filtered_df = df.loc[keep_mask].copy()
-        removed_count = original_count - len(filtered_df)
-
-        stats_dict['filtered_features'] = len(filtered_df)
-        stats_dict['removed_features'] = removed_count
-        stats_dict['removal_rate'] = removed_count / original_count if original_count > 0 else 0.0
-        stats_dict['variance_threshold'] = float(threshold)
-
-        logger.info(
-            f"Variance filter ({method}): removed {removed_count}/{original_count} features "
-            f"({stats_dict['removal_rate']:.1%})"
-        )
-        return filtered_df, stats_dict
 
     def rarefy(
         self,
@@ -549,7 +360,6 @@ def filter_data(
     Returns:
         Filtered DataFrame.
     """
-    processor = DataProcessor()
     filtered = df.copy()
 
     # Filter by sample names
@@ -605,12 +415,6 @@ def filter_data(
     return filtered
 
 
-def normalize_relative_abundance(df: pd.DataFrame) -> pd.DataFrame:
-    """Normalize to relative abundance (sum to 1 per sample)."""
-    processor = DataProcessor()
-    return processor.normalize_tss(df)
-
-
 def normalize_tss(df: pd.DataFrame) -> pd.DataFrame:
     """Total Sum Scaling (TSS) - same as relative abundance."""
     processor = DataProcessor()
@@ -627,12 +431,6 @@ def normalize_uq(df: pd.DataFrame) -> pd.DataFrame:
     """Upper Quantile Scaling normalization."""
     processor = DataProcessor()
     return processor.normalize_uq(df)
-
-
-def normalize_rarefaction(df: pd.DataFrame, target_depth: Optional[int] = None) -> pd.DataFrame:
-    """Rarefaction normalization."""
-    processor = DataProcessor()
-    return processor.rarefy(df, depth=target_depth)
 
 
 def log_transform(df: pd.DataFrame, method: str = "log10") -> pd.DataFrame:

@@ -151,7 +151,6 @@ def _run_combat_seq_r(
     batch_vec = meta_sub[batch_column].astype(str)
 
     # Build covariate matrix if provided
-    covariate_str = "NULL"
     if biological_covariates:
         valid = [c for c in biological_covariates if c in meta_sub.columns]
         if valid:

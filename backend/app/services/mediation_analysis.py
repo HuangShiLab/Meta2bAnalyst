@@ -150,7 +150,6 @@ def run_bidirectional_mediation(
         return float(rho), float(p)
 
     triplets: List[Dict[str, Any]] = []
-    y_centered = y - y.mean()
     for xf in x_tab.index:
         xv = x_tab.loc[xf].values
         if np.std(xv) == 0:
@@ -252,7 +251,6 @@ def run_bidirectional_mediation(
         m_nodes = list(dict.fromkeys(plot_df["mediator"]))
         labels = x_nodes + m_nodes + [outcome_column]
         idx = {lab: i for i, lab in enumerate(labels)}
-        off_m = len(x_nodes)
         fig = go.Figure(go.Sankey(
             node=dict(label=labels, pad=12, thickness=16),
             link=dict(

@@ -1,5 +1,4 @@
 """Contract tests for workflow template CRUD (/api/v1/workflows)."""
-import pytest
 
 
 VALID_PLAN = {

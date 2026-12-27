@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from app.agent.module_registry import MODULE_REGISTRY
 from app.agent.planner import AnalysisPlanner, ExecutionPlan, _estimate_time

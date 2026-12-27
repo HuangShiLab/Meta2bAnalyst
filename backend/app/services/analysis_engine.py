@@ -6,18 +6,14 @@ random forest, PERMANOVA, ANOSIM, and Plotly figure generation.
 import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
-from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from scipy import sparse
-from scipy.spatial.distance import braycurtis, cityblock, euclidean, jaccard, pdist, squareform
-from scipy.stats import f_oneway, kruskal, levene, mannwhitneyu, pearsonr, shapiro, spearmanr, ttest_ind, wilcoxon
-from sklearn.decomposition import PCA
+from scipy.spatial.distance import pdist, squareform
+from scipy.stats import f_oneway, kruskal, levene, mannwhitneyu, shapiro, ttest_ind
 from sklearn.isotonic import IsotonicRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.preprocessing import StandardScaler
 
 from app.services.sklearn_compat import precomputed_mds
 
@@ -412,51 +408,6 @@ class AnalysisEngine:
             "data": page_df.to_dict(orient="records"),
         }
 
-    def get_paged_feature_table(
-        self,
-        df: pd.DataFrame,
-        page: int = 1,
-        page_size: int = 100,
-        sort_by: str = None,
-        sort_order: str = "asc",
-    ) -> dict:
-        """Paginate feature table with optional sorting by total abundance.
-
-        Returns:
-            Dictionary with pagination metadata and data slice.
-        """
-        if df.empty:
-            return {
-                "total": 0,
-                "page": page,
-                "page_size": page_size,
-                "total_pages": 0,
-                "data": [],
-            }
-
-        df_sorted = df.copy()
-        if sort_by and sort_by in df_sorted.columns:
-            ascending = sort_order.lower() == "asc"
-            df_sorted = df_sorted.sort_values(sort_by, ascending=ascending)
-        elif sort_by == "total_abundance":
-            ascending = sort_order.lower() == "asc"
-            df_sorted = df_sorted.loc[df_sorted.sum(axis=1).sort_values(ascending=ascending).index]
-
-        total = len(df_sorted)
-        total_pages = (total + page_size - 1) // page_size
-        page = max(1, min(page, total_pages))
-        start = (page - 1) * page_size
-        end = start + page_size
-
-        page_df = df_sorted.iloc[start:end]
-
-        return {
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "total_pages": total_pages,
-            "data": page_df.to_dict(orient="index"),
-        }
 
     # ─────────────────────────────── Beta Diversity
 
@@ -801,55 +752,6 @@ class AnalysisEngine:
 
         return result_df
 
-    def differential_anova(
-        self,
-        df: pd.DataFrame,
-        metadata: pd.DataFrame,
-        group_var: str,
-    ) -> pd.DataFrame:
-        """One-way ANOVA for differential abundance across multiple groups.
-
-        Returns:
-            DataFrame with columns: feature, fstat, pvalue, padj, group_means.
-        """
-        groups = metadata[group_var].dropna().unique()
-        group_samples = {}
-        for group in groups:
-            samples = metadata[metadata[group_var] == group].index.intersection(df.columns)
-            group_samples[group] = [str(s) for s in samples]
-
-        results = []
-        for feature in df.index:
-            group_values = []
-            group_means = {}
-            for group, samples in group_samples.items():
-                vals = df.loc[feature, samples].dropna().astype(float).values
-                if len(vals) > 0:
-                    group_values.append(vals)
-                    group_means[str(group)] = float(vals.mean())
-
-            if len(group_values) < 2:
-                continue
-
-            try:
-                fstat, pvalue = f_oneway(*group_values)
-            except Exception as e:
-                logger.warning(f"ANOVA failed for feature {feature}: {e}")
-                continue
-
-            results.append({
-                'feature': feature,
-                'fstat': float(fstat),
-                'pvalue': float(pvalue),
-                'group_means': group_means,
-            })
-
-        result_df = pd.DataFrame(results)
-        if len(result_df) > 0:
-            result_df['padj'] = adjust_pvalues(result_df['pvalue'].values, 'fdr_bh')
-            result_df = result_df.sort_values('pvalue')
-
-        return result_df
 
     # ─────────────────────────────── PERMANOVA
 
@@ -1592,7 +1494,6 @@ class AnalysisEngine:
             ),
         ))
 
-        max_y = diff_df['neg_log10_p'].max()
         fig.add_vline(x=-fc_threshold, line_dash='dash', line_color='gray')
         fig.add_vline(x=fc_threshold, line_dash='dash', line_color='gray')
         fig.add_hline(y=-np.log10(p_threshold), line_dash='dash', line_color='gray')
@@ -2755,6 +2656,3 @@ def run_rda_analysis(microbiome_df, metabolome_df=None, metadata_df=None, parame
 def run_o2pls_analysis(microbiome_df, metabolome_df=None, metadata_df=None, parameters=None):
     from app.services.o2pls_analysis import run_o2pls_analysis as _run
     return _run(microbiome_df, metabolome_df, metadata_df, parameters)
-
-    from app.services.source_tracking import run_source_tracking_analysis as _run
-    return _run(df, metadata_df, parameters)

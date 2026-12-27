@@ -13,7 +13,6 @@ import plotly.graph_objects as go
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DBSession
 
-from app.celery_app import celery_app
 from app.database import get_db
 from app.models import AnalysisJob, DataFile, Session as SessionModel
 from app.schemas import ErrorResponse, StrainAnalysisRequest, StrainAnalysisResponse
@@ -24,38 +23,16 @@ from app.services.strain_analyzer import (
     run_ani_matrix,
     run_strain_pcoa,
 )
+from app.api.routes.analysis import _get_celery_task_status
 from app.tasks.analysis_tasks import strain_composition_task, strain_differential_task
-from app.utils.session_manager import SessionManager
 from app.utils.tabular import read_delimited, read_indexed_table
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-session_manager = SessionManager()
-
 # Thresholds for async vs sync execution
 ASYNC_FEATURE_THRESHOLD = 1000
 ASYNC_SAMPLE_THRESHOLD = 100
-
-
-def _get_celery_task_status(job_id: str) -> Optional[Dict[str, Any]]:
-    """Query Celery task status by job ID."""
-    try:
-        result = celery_app.AsyncResult(job_id)
-        if result.state == 'PENDING':
-            return {'status': 'pending', 'progress': 0}
-        elif result.state == 'STARTED':
-            meta = result.info or {}
-            return {'status': 'running', 'progress': meta.get('progress', 0), 'message': meta.get('message', '')}
-        elif result.state == 'SUCCESS':
-            return {'status': 'success', 'result': result.result}
-        elif result.state in ('FAILURE', 'REVOKED'):
-            return {'status': 'failed', 'error': str(result.info) if result.info else 'Task failed'}
-        else:
-            return {'status': result.state.lower(), 'progress': 0}
-    except Exception as e:
-        logger.warning(f"Failed to get Celery task status: {e}")
-        return None
 
 
 # ─────────────────────────────── Data retrieval helpers

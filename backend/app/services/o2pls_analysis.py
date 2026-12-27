@@ -15,7 +15,7 @@ from the joint signal.
 Reference: Trygg & Wold, 2003; Bouhaddani et al., 2016 (O2PLS R package).
 """
 import logging
-from typing import Dict, Any, Optional, Tuple
+from typing import Dict, Any, Optional
 
 import numpy as np
 import pandas as pd

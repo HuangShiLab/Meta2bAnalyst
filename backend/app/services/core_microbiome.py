@@ -165,12 +165,6 @@ def _plot_core_microbiome(
         fig.add_trace(scatter)
 
     # Add threshold lines
-    hline = go.scatter.Shape(
-        type='line',
-        x0=0, x1=max(x_vals) * 1.1 if x_vals else 1,
-        y0=prevalence_threshold, y1=prevalence_threshold,
-        line=dict(color='red', width=1, dash='dash'),
-    )
     if n_groups > 1:
         fig.add_hline(y=prevalence_threshold, line_dash='dash', line_color='red', row=1, col=1)
         fig.add_vline(x=abundance_threshold, line_dash='dash', line_color='red', row=1, col=1)

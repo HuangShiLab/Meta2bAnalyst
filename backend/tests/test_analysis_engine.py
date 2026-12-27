@@ -1,6 +1,5 @@
 """Tests for analysis_engine.py."""
 import numpy as np
-import pandas as pd
 import pytest
 
 from app.services.analysis_engine import AnalysisEngine, run_alpha_diversity, run_beta_diversity
@@ -149,12 +148,6 @@ class TestDifferentialAnalysis:
         assert 'pvalue' in result.columns
         assert 'padj' in result.columns
 
-    def test_differential_anova(self, sample_feature_table, sample_metadata):
-        engine = AnalysisEngine()
-        result = engine.differential_anova(sample_feature_table, sample_metadata, 'Treatment')
-        assert 'feature' in result.columns
-        assert 'pvalue' in result.columns
-
 
 class TestPERMANOVA:
     """Test PERMANOVA."""
@@ -173,7 +166,6 @@ class TestPERMANOVA:
         This used to return ``{'error': ...}``, which every endpoint then saved
         and reported as ``status='completed'`` with HTTP 201.
         """
-        import pytest
 
         engine = AnalysisEngine()
         dist = engine.beta_diversity(sample_feature_table, distance='braycurtis')
@@ -196,7 +188,6 @@ class TestANOSIM:
 
     def test_anosim_single_group(self, sample_feature_table, sample_metadata):
         """See test_permanova_single_group: failures must raise."""
-        import pytest
 
         engine = AnalysisEngine()
         dist = engine.beta_diversity(sample_feature_table, distance='braycurtis')

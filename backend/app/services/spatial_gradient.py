@@ -14,7 +14,6 @@ References:
 """
 import logging
 import warnings
-from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -22,8 +21,9 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy.optimize import curve_fit
-from scipy.spatial.distance import braycurtis, pdist, squareform
+from scipy.spatial.distance import pdist, squareform
 from scipy.stats import pearsonr, spearmanr
+from app.services.multiomics_common import sanitize_json as _sanitize_json
 
 logger = logging.getLogger(__name__)
 
@@ -134,27 +134,6 @@ def _bray_curtis_pairwise(df: pd.DataFrame) -> np.ndarray:
     """Compute Bray-Curtis distance matrix for sample rows."""
     rel = df.div(df.sum(axis=1), axis=0).fillna(0)
     return squareform(pdist(rel.values, metric="braycurtis"))
-
-
-def _sanitize_json(obj: Any) -> Any:
-    """Recursively convert numpy/pandas types to native Python types."""
-    if isinstance(obj, (np.bool_, np.bool)):
-        return bool(obj)
-    if isinstance(obj, (np.integer, np.int64, np.int32)):
-        return int(obj)
-    if isinstance(obj, (np.floating, np.float64, np.float32)):
-        return float(obj)
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_sanitize_json(v) for v in obj]
-    if isinstance(obj, pd.DataFrame):
-        return _sanitize_json(obj.to_dict(orient="records"))
-    if isinstance(obj, pd.Series):
-        return _sanitize_json(obj.to_dict())
-    return obj
 
 
 # ─────────────────────────────── Distance Decay
@@ -392,7 +371,7 @@ def _mantel_correlogram_analysis(
     if spatial_distance_matrix is not None:
         spatial_mat = np.array(spatial_distance_matrix)
         if spatial_mat.shape != (n, n):
-            raise ValueError(f"spatial_distance_matrix shape mismatch")
+            raise ValueError("spatial_distance_matrix shape mismatch")
     else:
         site_labels = meta[site_column].values
         site_list = list(sites)
@@ -517,16 +496,11 @@ def _gradient_forest_analysis(
 ) -> Dict[str, Any]:
     """Simplified gradient forest: use RF to predict taxa from site labels."""
     from sklearn.ensemble import RandomForestRegressor
-    from sklearn.preprocessing import LabelEncoder
 
     common = df.index.intersection(metadata_df.index)
     df_aligned = df.loc[common]
     meta = metadata_df.loc[common]
 
-    # Features: taxa abundances; Target: site (encoded)
-    X = df_aligned.values
-    le = LabelEncoder()
-    y = le.fit_transform(meta[site_column].astype(str))
 
     # Train RF regressor (site -> taxa is reversed in the prompt's description,
     # but we follow: "RandomForestRegressor 用 site 预测 taxa 丰度")

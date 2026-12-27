@@ -15,7 +15,7 @@ NULL, ...)").  Binding WGCNA's ``cor`` in the wrapper's frame is what makes the
 internal calls resolve to the right function (verified against WGCNA 1.74).
 """
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd

@@ -1,14 +1,11 @@
 """Tests for data_validator.py."""
 import numpy as np
 import pandas as pd
-import pytest
 
 from app.services.data_validator import (
     DataValidator,
     validate_abundance_data,
     validate_data_for_analysis,
-    validate_metadata_grouping,
-    validate_sample_matching,
     validate_strain_data,
 )
 
@@ -44,12 +41,6 @@ class TestFeatureMetadataMatch:
         assert result.is_valid
         assert result.warnings
         assert result.details["matched_samples"] == 7
-
-    def test_validate_sample_matching_convenience(self, sample_feature_table, sample_metadata):
-        is_valid, matched, unmatched = validate_sample_matching(
-            sample_feature_table, sample_metadata
-        )
-        assert is_valid
 
 
 class TestAbundanceDataValidation:
@@ -130,9 +121,6 @@ class TestMetadataValidation:
         assert result.is_valid
         assert result.warnings
 
-    def test_validate_metadata_grouping_convenience(self, sample_metadata):
-        is_valid, errors = validate_metadata_grouping(sample_metadata, "Treatment")
-        assert is_valid
 
     def test_validate_metadata_duplicate_sample_ids_is_error(self):
         """HMP2/IBDMDB merges metagenomics + metabolomics rows under the same
@@ -148,11 +136,6 @@ class TestMetadataValidation:
         assert not result.is_valid
         assert any("must be unique" in e for e in result.errors)
         assert "CSM5MCVN" in result.errors[0]
-
-    def test_validate_metadata_grouping_missing_column(self, sample_metadata):
-        is_valid, errors = validate_metadata_grouping(sample_metadata, "NonExistent")
-        assert not is_valid
-        assert "not found" in errors[0]
 
 
 class TestStrainDataValidation:
@@ -191,27 +174,6 @@ class TestStrainDataValidation:
     def test_convenience_function(self, sample_strain_data):
         is_valid, errors = validate_strain_data(sample_strain_data)
         assert is_valid
-
-
-class TestTaxonomyFormatValidation:
-    """Test taxonomy format validation."""
-
-    def test_validate_taxonomy_format(self):
-        df = pd.DataFrame({
-            "taxonomy": [
-                "k__Bacteria;p__Firmicutes;c__Bacilli",
-                "k__Bacteria;p__Proteobacteria;c__Gammaproteobacteria",
-            ]
-        })
-        validator = DataValidator()
-        result = validator.validate_taxonomy_format(df)
-        assert result.is_valid
-
-    def test_validate_taxonomy_empty(self):
-        df = pd.DataFrame({"taxonomy": []})
-        validator = DataValidator()
-        result = validator.validate_taxonomy_format(df)
-        assert not result.is_valid
 
 
 class TestComprehensiveValidation:

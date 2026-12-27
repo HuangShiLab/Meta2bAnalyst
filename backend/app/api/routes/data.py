@@ -2,9 +2,8 @@
 Meta2bAnalyst - Data Operations API Routes (Inspect, Filter, Normalize)
 """
 import logging
-import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -25,7 +24,6 @@ from app.schemas import (
 from app.services.data_parser import parse_data_file
 from app.utils.tabular import read_indexed_table
 from app.services.data_processor import filter_data, normalize_data
-from app.services.data_validator import validate_data_for_analysis as validate_data_integrity
 # The analysis pages' table selection (microbiome family, else metabolome,
 # else functional) and orientation, so the inspection shows what is analysed
 from app.api.routes.analysis import (

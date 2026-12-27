@@ -9,7 +9,7 @@ import asyncio
 
 import pytest
 
-from app.agent.module_registry import MODULE_REGISTRY, get_module_spec
+from app.agent.module_registry import MODULE_REGISTRY
 from app.agent.planner import (
     _detect_modules_from_keywords, _infer_data_type, AnalysisPlanner,
 )

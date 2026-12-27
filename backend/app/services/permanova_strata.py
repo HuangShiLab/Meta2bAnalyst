@@ -291,7 +291,6 @@ def _build_pcoa_plot(
     fig = go.Figure()
     for g in unique_groups:
         mask = groups == g
-        symbol = "circle"
         if strata_column and strata_column in meta.columns:
             # Add traces per stratum to allow shape encoding
             strata = meta.loc[mask, strata_column].astype(str)

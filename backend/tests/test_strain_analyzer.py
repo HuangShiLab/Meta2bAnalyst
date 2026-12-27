@@ -1,5 +1,4 @@
 """Tests for strain_analyzer.py."""
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -162,17 +161,6 @@ class TestPlotlyGenerators:
         plot = analyzer.plotly_strain_composition(sample_strain_data, 'Escherichia_coli')
         assert 'data' in plot
         assert 'layout' in plot
-
-    def test_plotly_strain_heatmap(self, sample_strain_data):
-        analyzer = StrainAnalyzer()
-        plot = analyzer.plotly_strain_heatmap(sample_strain_data)
-        assert 'data' in plot
-        assert 'layout' in plot
-
-    def test_plotly_strain_heatmap_by_species(self, sample_strain_data):
-        analyzer = StrainAnalyzer()
-        plot = analyzer.plotly_strain_heatmap(sample_strain_data, species='Escherichia_coli')
-        assert 'data' in plot
 
 
 class TestConvenienceFunctions:

@@ -12,9 +12,7 @@ Supports:
 import logging
 from collections import defaultdict
 from typing import Dict, Any, List, Optional
-from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -359,4 +357,3 @@ class ResultIntegrator:
 
 
 
-from collections import defaultdict
