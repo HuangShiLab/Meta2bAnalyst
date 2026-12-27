@@ -4,23 +4,7 @@
 
 ## [Unreleased]
 
-### 发布流水线收尾与文档（2026-12-27）
-
-- `Release` 工作流：离线镜像包超过 GitHub 单个附件 2 GiB 的上限（后端镜像压缩后约 2.7 GiB），v0.9.0 的首次发布在最后一步失败——镜像已发布，
-  Release 草稿缺离线包。现在把离线包切成 1.5 GiB 的分卷上传，并附重组与导入说明
-- `.env.example` 作为附件上传时会被 GitHub 改名为 `default.env.example`，改以 `env.example` 附上（离线包里仍是带点的原名）
-- 新增 `workflow_dispatch` 的 `tag` 输入：在 main 上运行并指定 tag，即可用当前版本的工作流为已存在的 tag 发布或补完，
-  不必移动 tag（`gh workflow run release.yml --ref main -f tag=vX.Y.Z`）
-- 为已有 tag 重新发布时，创建 Release 的 action 会沿用已有的 Release、只替换附件，旧正文和旧附件都留着（v0.9.0 补完时正文里还是
-  没有分卷说明的旧措辞，并多出一个被改名的 `default.env.example`）。新增一步把正文更新为本次的发布说明、删除不在清单里的旧附件；
-  正文必须连同 `tag_name` 一起提交——不带它时 GitHub 会把草稿的标签重置成 `untagged-…` 占位符
-- `install.sh`：生成的 `.env`（含 `AUTH_SECRET` 与可选的 API 密钥）权限改为仅本用户可读写
-- 文档：README、QUICKSTART 与内网部署说明改为以预构建镜像的一键安装为首选方式（v0.9.0 镜像已发布，linux/amd64 与 linux/arm64），
-  FAQ 增补拉取失败的排查
-
-**验证**：按 README 的命令在本机以隔离的 Compose 项目实际安装 v0.9.0——含 2.7 GB 下载在内 5 分钟启动完成，重跑同一条命令即升级
-（保留 `.env`，20 秒）；预构建栈上端到端 68 例全部通过；在已发布的 arm64 后端镜像里（只挂入仓库的测试目录）跑后端全量 1810 例——
-1808 通过、2 跳过。Release 草稿 `v0.9.0` 含离线包两卷（1.46 GiB + 1.25 GiB）与部署文件。
+暂无。
 
 ## [v0.9.0] - 2026-12-27
 
@@ -51,6 +35,69 @@
 
 以下为 2026-11-28 打出 v0.9.0 标签之后、正式发布之前的修正与改进（新的在前）。当时 arm64 后端镜像在 CI 里构建失败，这个版本实际上到 2026-12-27 才发布出来。
 
+### 置换检验结果可复现：skbio 的统计量逐位一致（2026-12-27）
+
+同一份数据、同一个种子，QC 模块的批次 PERMANOVA 一次报 p = 0.010、一次报 p = 0.020。CI 的无 R runner 上 `test_omics_qc::test_deterministic`
+时过时不过，就是它。起初按“末位浮点噪声”处理——比较时加相对容差 10⁻⁹——之后屏蔽 R 重复 7 次仍失败 5 次：差异大到一次置换的计数。
+
+- **根因**：skbio（0.7.4）在 PERMANOVA / Mantel / PERMDISP 里用 numba 的 `prange` 跨 OpenMP 线程归约统计量，哪一段先加取决于线程调度。
+  同一个距离矩阵两次调用，pseudo-F 一个是 18.811494848435096、一个是 18.811494848435103。F 的末位一变，某个“与观测分组只差组顺序”的置换
+  是否仍算“不小于观测值”就随之翻转，99 次置换里的计数在 0 与 1 之间变。**发布镜像里同样如此**：加载了 R 也一样（12 次调用出现两种 F、两种 p）。
+  此前认为“有 R 时结果逐位一致”是错的，测试通过只是运气
+- **修复**：新增 `services/deterministic.py` 的 `one_openmp_thread()`——用 `threadpoolctl` 把当前线程的 OpenMP 线程数限为 1，退出即恢复
+  （进入与退出约 1 毫秒）。平台调用 skbio 置换检验的 5 处全部改在它里面运行：`omics_qc`、`layer_association`、`permanova_strata` 的 skbio 回退、
+  `multisite_analysis`（4 处）、`cross_omics.mantel_test`。修复后三种环境（屏蔽 R；屏蔽 R 且 `OMP_NUM_THREADS=1`；有 R）各 12 次调用全部一致。
+  单线程没有可测的代价：1000 个样本、999 次置换的 PERMANOVA 单线程 0.33 秒、12 线程 0.39 秒
+- `multiomics_common.permutation_pvalue`（平台自己的置换 p 值）：与观测值相差在归约噪声以内（相对 10⁻¹²）的零分布统计量按平局计入，
+  不再取决于求和顺序；超出这个范围的差异照常不计入
+- `permanova_strata`（R 的 `adonis2` 与 skbio 回退两条路径）和多部位 PERMANOVA（`run_multisite_permanova`、`run_multisite_temporal`）
+  此前根本没有设种子，每次运行的 p 值都不同。现在默认 `seed=42`，可传参覆盖
+- `threadpoolctl` 写入 `requirements.txt`（它本来就随 scikit-learn 安装，平台现在直接调用它）
+- 测试：新增 `test_deterministic.py` 12 例——统计量 10 次重复逐位相同、线程数在退出后恢复、5 处 skbio 调用都发生在单线程上下文里、
+  三处设种子后两次运行一致、平局计入而真实差异不计入。把修复关掉再跑，同样的 10 次调用出现 3 种 (R², p)：回归测试抓得住。
+  另新增 `test_same_result.py` 6 例；各模块“同一种子结果相同”的用例统一改用共享的 `tests/same_result.py::assert_same_result`
+  （结构、键序、标签、计数精确相等，浮点相对 10⁻⁹；`test_layer_association` 里原有的同名助手移到这里）
+
+**验证**：屏蔽 `rpy2`（复现 CI runner 的环境）把涉及这些模块的 38 个测试文件整文件重复跑 8 遍——每遍 885 通过、29 跳过、0 失败
+（修复前 `test_omics_qc::test_deterministic` 7 遍里失败 5 遍）；同一环境下全量 1828 例——1795 通过、33 跳过；有 R 的镜像里按 README 的命令
+全量——1826 通过、2 跳过。推送后 GitHub Actions 上 `CI`（无 R 的 runner：1795 通过、33 跳过）与 `E2E (live stack)` 均通过。
+
+### 离线安装修复：按包内说明装不起来（2026-12-27）
+
+照离线包 README 的 `./install.sh --offline` 安装，脚本在 `.env` 里留下 `M2B_VERSION=latest`，而包里的镜像只带 `v0.9.0` 标签：
+Compose 去找 `:latest`——离线机器上拉取失败，联网机器上则悄悄下载 `latest` 而不是用包里的版本。这条路径此前没有端到端测过。
+
+- `install.sh --offline`：版本取自包目录名（`meta2banalyst-offline-vX.Y.Z`），显式 `--version` 仍优先；启动前检查 Compose 解析出的每个镜像
+  都已在本地，缺哪个就列出缺的和已导入的；以 `--pull never` 启动
+- `Release` 工作流新增 `offline-install-check`：在一台全新的 amd64 runner 上（不是打包的那台）从 Release 下载本次的分卷、合并、`docker load`，
+  再让 `docker compose up` 无法拉取的前提下运行 `./install.sh --offline`，直到 `/health` 返回 healthy
+- README、QUICKSTART 与内网部署说明补上离线安装的具体步骤（下载全部分卷、`cat` 合并、`tar xzf`、`docker load`、`./install.sh --offline`）
+
+**验证**：本机模拟离线环境（把 `docker compose up` 一律改成 `--pull never`，本机只有带 `v0.9.0` 标签的镜像）——修复前
+`No such image: ghcr.io/huangshilab/meta2banalyst-backend:latest`；修复后照包内说明安装成功，`.env` 为 `M2B_VERSION=v0.9.0`，
+`/health` 返回 healthy；重跑保留已有的 `.env`；要求一个没有导入的版本时列出缺少的镜像与已导入的镜像后退出。
+
+### 发布流水线收尾与文档（2026-12-27）
+
+- `Release` 工作流：离线镜像包超过 GitHub 单个附件 2 GiB 的上限（后端镜像压缩后约 2.7 GiB），v0.9.0 的首次发布在最后一步失败——镜像已发布，
+  Release 草稿缺离线包。现在把离线包切成 1.5 GiB 的分卷上传，并附重组与导入说明
+- `.env.example` 作为附件上传时会被 GitHub 改名为 `default.env.example`，改以 `env.example` 附上（离线包里仍是带点的原名）
+- 新增 `workflow_dispatch` 的 `tag` 输入：在 main 上运行并指定 tag，即可用当前版本的工作流为已存在的 tag 发布或补完，
+  不必移动 tag（`gh workflow run release.yml --ref main -f tag=vX.Y.Z`）
+- 为已有 tag 重新发布时，创建 Release 的 action 会沿用已有的 Release、只替换附件，旧正文和旧附件都留着（v0.9.0 补完时正文里还是
+  没有分卷说明的旧措辞，并多出一个被改名的 `default.env.example`）。新增一步把正文更新为本次的发布说明、删除不在清单里的旧附件；
+  正文必须连同 `tag_name` 一起提交——不带它时 GitHub 会把草稿的标签重置成 `untagged-…` 占位符
+- `install.sh`：生成的 `.env`（含 `AUTH_SECRET` 与可选的 API 密钥）权限改为仅本用户可读写
+- 文档：README、QUICKSTART 与内网部署说明改为以预构建镜像的一键安装为首选方式（v0.9.0 镜像已发布，linux/amd64 与 linux/arm64），
+  FAQ 增补拉取失败的排查
+- 构建缓存命中时（同一提交再次发布）整个发布 14 分钟，其中 12 分钟是把 amd64 镜像打包上传；缓存没有命中时后端镜像 amd64 约 32 分钟、
+  arm64 约 36–40 分钟
+
+**验证**：按 README 的命令在本机以隔离的 Compose 项目实际安装 v0.9.0——含 2.7 GB 下载在内 5 分钟启动完成，重跑同一条命令即升级
+（保留 `.env`，20 秒）；预构建栈上端到端 68 例全部通过；在后端镜像里（只挂入仓库的测试目录）跑后端全量 1810 例——
+1808 通过、2 跳过。Release 草稿 `v0.9.0` 含离线包两卷（1.46 GiB + 1.25 GiB）与部署文件；为已有 Release 重新发布（第三次运行）全部步骤通过，
+包括把 Release 收敛到本次的正文与附件清单。
+
 ### CI 与端到端工作流恢复通过（2026-12-26）
 
 GitHub Actions 上 `CI` 自 12 月 14 日起、`E2E (live stack)` 自 12 月 19 日起每次推送都失败，而本地验证一直是绿的：本地在带 R 的镜像里
@@ -66,9 +113,9 @@ GitHub Actions 上 `CI` 自 12 月 14 日起、`E2E (live stack)` 自 12 月 19 
 - `CI / backend`：无 R 的 runner 上 2 个测试失败。经执行器跑 `spls` 的用例需要 R `mixOmics`（sPLS 没有近似实现），却没像同目录的引擎
   测试那样加 `needs_mixomics`——补上标记，并新增“没有 mixOmics 时”的用例（DIABLO / MOFA 以披露的近似完成，sPLS 一步失败并说明原因）；
   ALDEx2 “需要原始计数表”的用例在模块先检查 R 的顺序下走不到表检查——没有 R ALDEx2 时跳过
-- `layer_association` 的两个“同一种子结果相同”用例要求浮点逐位相等。BLAS 多线程时两次调用的求和顺序可以不同，R² 在第 16 位小数上
-  差异（本机屏蔽 R 后重复 3 次，每次都有 1–2 个失败；单线程 BLAS 下 3 次全过）——改为结构相同、浮点在相对容差 10⁻⁹ 内相等；p 值、
-  特征数、排序或标签变了仍然失败
+- `layer_association` 的两个“同一种子结果相同”用例要求浮点逐位相等，屏蔽 R 后重复 3 次每次都有失败——当时归因于“BLAS 多线程时求和顺序不同”
+  并把比较改为结构相同、浮点在相对容差 10⁻⁹ 内相等。这个归因是错的：噪声来自 skbio 的 OpenMP 归约，容差也盖不住它翻转置换计数的那一部分，
+  见上文“置换检验结果可复现”一节
 - 用屏蔽 `rpy2` 的方式在本机镜像里复现了 runner 的环境：全量 1777 通过、33 跳过、0 失败（修复前 2 失败）
 
 **验证**：有 R 的镜像里按 README 的命令 1810 例——1808 通过、2 跳过；工作流注释按现在的机制更正。
