@@ -194,8 +194,9 @@ curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/inst
 ```
 
 默认装到当前目录下的 `meta2banalyst/`，版本为 `latest`。常用选项：`--version v0.9.0`（装指定版本）、`--dir PATH`（安装目录）、
-`--lan`（局域网可访问）、`--offline`（用 Release 页的离线包，不联网）、`--help`。升级：再运行同一条命令，数据在 Docker volume 中不丢。
-首次要下载约 2.7 GB（后端镜像含 R 与 Bioconductor）。就绪后打开 <http://localhost:8080>：
+`--lan`（局域网可访问）、`--help`。升级：再运行同一条命令，数据在 Docker volume 中不丢。首次要下载约 2.7 GB（后端镜像含 R 与 Bioconductor）。
+不能联网的机器改用 [Releases](https://github.com/HuangShiLab/Meta2bAnalyst/releases) 页的离线包（仅 linux/amd64，步骤见
+[常见问题](#q-installsh-拉取镜像失败或很慢)），装好后与这里相同。就绪后打开 <http://localhost:8080>：
 
 ```bash
 cd meta2banalyst
@@ -612,7 +613,7 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1810 例——解析器、每个分析模块、接口契约与回归（2026-12-26，在按当日提交全新构建的镜像里：1808 通过、2 跳过——这两例只在 R 或 R 包 mixOmics 不可用时运行；约 8 分钟）
+- **后端测试**：`backend/tests/`（pytest），1828 例——解析器、每个分析模块、接口契约与回归（2026-12-27，在后端镜像里挂入当前代码按下面的命令运行：1826 通过、2 跳过——这两例只在 R 或 R 包 mixOmics 不可用时运行；约 9 分钟）
 - **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 68 例
 - **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
@@ -645,7 +646,18 @@ cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test 
 ### Q: `install.sh` 拉取镜像失败或很慢？
 A: 两个镜像共约 2.7 GB（后端镜像含 R 与 Bioconductor），从 `ghcr.io` 拉取，不需要登录。脚本在 *Pull failed* 处停下时，先确认这台机器能访问
 `ghcr.io`（`curl -s -o /dev/null -w '%{http_code}\n' https://ghcr.io/v2/`：能连上时返回 `401`）；访问不了时改用[快速开始](#快速开始)的方式二从源码构建，
-或从 [Releases](https://github.com/HuangShiLab/Meta2bAnalyst/releases) 下载离线包（linux/amd64，分卷上传，合并后 `docker load`）并运行 `./install.sh --offline`。
+或者用离线包（仅 linux/amd64）：在能上网的机器上从 [Releases](https://github.com/HuangShiLab/Meta2bAnalyst/releases) 下载
+`meta2banalyst-offline-vX.Y.Z.tar.gz.part*` 的**全部分卷**，拷到目标机器后合并、导入、安装：
+
+```bash
+cat meta2banalyst-offline-vX.Y.Z.tar.gz.part* > meta2banalyst-offline-vX.Y.Z.tar.gz
+tar xzf meta2banalyst-offline-vX.Y.Z.tar.gz
+docker load -i meta2banalyst-offline-vX.Y.Z/images.tar.gz
+cd meta2banalyst-offline-vX.Y.Z && ./install.sh --offline
+```
+
+安装脚本按目录名确定版本，启动前确认三个镜像都已导入，全程不联网；之后的管理命令与[快速开始](#快速开始)的方式一相同，只是要在包目录里执行。
+需要局域网访问时同样设置 `.env` 里的 `M2B_BIND_ADDR=0.0.0.0`，再 `docker compose -f docker-compose.pull.yml --env-file .env up -d`。
 
 ### Q: 首次构建中途失败（`no space left on device`，或拉取基础镜像超时）？
 A: 首次构建需要约 20 GB 可用磁盘，空间不够会在编译 R 包时失败：清出空间（`docker system df` 查看占用）后重新运行同一条命令，

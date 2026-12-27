@@ -54,6 +54,21 @@ linux/amd64 与 linux/arm64。这台机器到 `ghcr.io` 可达——2026-12-27 �
 ⚠ 预构建部署（`docker-compose.pull.yml`）与本页的源码构建用同一个 Compose 项目名 `meta2banalyst` 和同名的数据卷。在这台机器上直接运行安装脚本，
 按 Compose 的规则会用预构建镜像替换现有容器并沿用原来的数据卷。本页其余步骤仍是针对源码构建这套部署写的。
 
+#### 完全不能联网的机器
+
+用 Release 页的离线包（仅 linux/amd64）。在能上网的机器上从 <https://github.com/HuangShiLab/Meta2bAnalyst/releases> 下载
+`meta2banalyst-offline-vX.Y.Z.tar.gz.part*` 的**全部分卷**（v0.9.0 是两卷，共约 2.9 GB），用 U 盘或内网传到服务器：
+
+```bash
+cat meta2banalyst-offline-vX.Y.Z.tar.gz.part* > meta2banalyst-offline-vX.Y.Z.tar.gz
+tar xzf meta2banalyst-offline-vX.Y.Z.tar.gz
+docker load -i meta2banalyst-offline-vX.Y.Z/images.tar.gz      # 后端镜像 11 GB 左右，需要几分钟
+cd meta2banalyst-offline-vX.Y.Z && ./install.sh --offline      # 全程不联网；按目录名确定版本
+```
+
+需要局域网访问：把包目录里 `.env` 的 `M2B_BIND_ADDR` 改成 `0.0.0.0`，再执行 `docker compose -f docker-compose.pull.yml --env-file .env up -d`。
+课堂账号的开关与下文相同（`SEED_STUDENT_ACCOUNTS=true`，设好后同样重新 `up -d`）。
+
 ### ⚠ 本内网无法直连 Docker Hub
 
 这台机器所在内网访问不了 `registry-1.docker.io`（`docker pull hello-world` 都会卡死超时），构建时 `FROM` 解析基础镜像会报 `DeadlineExceeded`。解决办法：从国内镜像站拉取后重打标签（bioconductor 基础镜像已于 2026-09-23 用此方法拉好）：

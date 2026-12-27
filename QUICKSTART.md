@@ -21,6 +21,9 @@ curl -fsSL https://raw.githubusercontent.com/HuangShiLab/Meta2bAnalyst/main/inst
 cd meta2banalyst            # 装到当前目录下；--version v0.9.0 装指定版本，--help 看全部选项
 ```
 
+不能联网的机器（内网机房）用 Release 页的离线包（仅 linux/amd64）：下载 `meta2banalyst-offline-vX.Y.Z.tar.gz.part*` 的全部分卷，
+`cat` 合并、`tar xzf` 解开、`docker load -i …/images.tar.gz` 导入后，在包目录里运行 `./install.sh --offline`；详见 README 的常见问题。
+
 或从源码构建：
 
 ```bash

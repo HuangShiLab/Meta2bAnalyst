@@ -48,6 +48,16 @@ if [ "$OFFLINE" -eq 1 ] && [ "$INSTALL_DIR" = "./meta2banalyst" ]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   if [ -f "$SCRIPT_DIR/docker-compose.pull.yml" ]; then
     INSTALL_DIR="$SCRIPT_DIR"
+    # A bundle is one release - meta2banalyst-offline-vX.Y.Z - and carries its
+    # images under that tag only, so pin it unless another version was asked for.
+    case "$(basename "$SCRIPT_DIR")" in
+      meta2banalyst-offline-v*)
+        if [ "$VERSION" = "latest" ]; then
+          VERSION="$(basename "$SCRIPT_DIR" | sed 's/^meta2banalyst-offline-//')"
+          REF="$VERSION"
+        fi
+        ;;
+    esac
   fi
 fi
 mkdir -p "$INSTALL_DIR/sample_data"
@@ -117,12 +127,28 @@ if [ "$OFFLINE" -eq 0 ]; then
     warn "  echo \$GITHUB_PAT | docker login ghcr.io -u YOUR_USERNAME --password-stdin"
     die "Pull failed."
   fi
+  say "Starting services"
+  docker compose -f "$COMPOSE_FILE" --env-file .env up -d
 else
   say "Offline mode: expecting images already loaded via docker load"
+  # Every image the stack needs must already be on this machine: an offline
+  # host cannot fetch a missing one, and an online one would quietly download
+  # it instead of using the bundle's.
+  missing=""
+  for image in $(docker compose -f "$COMPOSE_FILE" --env-file .env config --images 2>/dev/null | sort -u); do
+    docker image inspect "$image" >/dev/null 2>&1 || missing="$missing
+    - $image"
+  done
+  if [ -n "$missing" ]; then
+    have="$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null \
+            | grep 'meta2banalyst-' | sort -u | tr '\n' ' ')"
+    die "Not loaded on this machine:$missing
+Load them first, in the unpacked bundle directory:  docker load -i images.tar.gz
+Meta2bAnalyst images loaded here: ${have:-none}"
+  fi
+  say "Starting services (version $VERSION, nothing is downloaded)"
+  docker compose -f "$COMPOSE_FILE" --env-file .env up -d --pull never
 fi
-
-say "Starting services"
-docker compose -f "$COMPOSE_FILE" --env-file .env up -d
 
 # ── 6. Wait for health ──────────────────────────────────────────────────────
 say "Waiting for the backend to become healthy"

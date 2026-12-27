@@ -204,8 +204,9 @@ jobs:
             docker load -i $BUNDLE/images.tar.gz
             cd $BUNDLE && ./install.sh --offline
 
-          install.sh generates .env from .env.example (with a fresh AUTH_SECRET)
-          and starts the stack; it does not download anything.
+          install.sh takes the version from the directory name, checks that the
+          images are loaded, generates .env from .env.example (with a fresh
+          AUTH_SECRET) and starts the stack; it does not download anything.
           EOF
           tar czf "$BUNDLE.tar.gz" -C . "$BUNDLE"
           split -b 1500m -d -a 1 "$BUNDLE.tar.gz" "$BUNDLE.tar.gz.part"
@@ -286,9 +287,72 @@ jobs:
           repo="${{ github.repository }}"
           release_id="$(gh api "repos/$repo/releases" --paginate --jq "[.[] | select(.tag_name == \"$TAG\")][0].id // empty")"
           test -n "$release_id" || { echo "no release for $TAG" >&2; exit 1; }
-          gh api --method PATCH "repos/$repo/releases/$release_id" -f tag_name="$TAG" -F body=@release-notes.md --silent
-          keep="^meta2banalyst-offline-${TAG}[.]tar[.]gz[.]part[0-9]+$|^sample-data-collections[.]tar[.]gz$|^install[.]sh$|^docker-compose[.]pull[.]yml$|^env[.]example$"
-          for asset_id in $(gh api "repos/$repo/releases/$release_id/assets" --paginate --jq ".[] | select(.name | test(\"$keep\") | not) | .id"); do
-            echo "removing stale asset $asset_id"
-            gh api --method DELETE "repos/$repo/releases/assets/$asset_id" --silent
+              gh api --method PATCH "repos/$repo/releases/$release_id" -f tag_name="$TAG" -F body=@release-notes.md --silent
+              keep="^meta2banalyst-offline-${TAG}[.]tar[.]gz[.]part[0-9]+$|^sample-data-collections[.]tar[.]gz$|^install[.]sh$|^docker-compose[.]pull[.]yml$|^env[.]example$"
+              for asset_id in $(gh api "repos/$repo/releases/$release_id/assets" --paginate --jq ".[] | select(.name | test(\"$keep\") | not) | .id"); do
+                echo "removing stale asset $asset_id"
+                gh api --method DELETE "repos/$repo/releases/$release_id/assets/$asset_id" --silent
+              done
+
+  offline-install-check:
+    # Install from the uploaded bundle the way an offline classroom server
+    # would: on a fresh amd64 machine (nothing here from the job above), from
+    # the release's own parts, with pulling made impossible. The first bundle
+    # shipped like this could not be installed offline: the installer left
+    # M2B_VERSION=latest in .env, and the bundle's images carry only their
+    # release tag.
+    runs-on: ubuntu-24.04
+    needs: offline-bundle
+    steps:
+      - name: Free disk space (backend image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h /
+
+      - name: Fetch the bundle from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ env.RELEASE_TAG }}"
+          mkdir -p /tmp/bundle-check
+          cd /tmp/bundle-check
+          gh release download "$TAG" --repo "${{ github.repository }}" \
+            --pattern "meta2banalyst-offline-$TAG.tar.gz.part*"
+          cat "meta2banalyst-offline-$TAG.tar.gz.part"* > "meta2banalyst-offline-$TAG.tar.gz"
+          tar xzf "meta2banalyst-offline-$TAG.tar.gz"
+          rm -f "meta2banalyst-offline-$TAG.tar.gz.part"* "meta2banalyst-offline-$TAG.tar.gz"
+          ls -l "meta2banalyst-offline-$TAG"
+
+      - name: Load the images
+        run: docker load -i "/tmp/bundle-check/meta2banalyst-offline-${{ env.RELEASE_TAG }}/images.tar.gz"
+
+      # The installer is told to be offline; the shim makes "offline" true
+      # whatever it does: no `compose up` may pull.
+      - name: Install offline, with pulling made impossible
+        run: |
+          set -eu
+          mkdir -p /tmp/shim
+          cat > /tmp/shim/docker <<'EOF'
+          #!/usr/bin/env bash
+          args=()
+          for arg in "$@"; do
+            args+=("$arg")
+            [ "$arg" = "up" ] && args+=(--pull never)
           done
+          exec /usr/bin/docker "${args[@]}"
+          EOF
+          chmod +x /tmp/shim/docker
+          cd "/tmp/bundle-check/meta2banalyst-offline-${{ env.RELEASE_TAG }}"
+          PATH="/tmp/shim:$PATH" ./install.sh --offline
+          grep '^M2B_VERSION=' .env
+
+      - name: The stack answers
+        run: |
+          set -eu
+          cd "/tmp/bundle-check/meta2banalyst-offline-${{ env.RELEASE_TAG }}"
+          docker compose -f docker-compose.pull.yml --env-file .env ps
+          curl -fsS http://127.0.0.1:8080/health
+          echo
+          curl -fsS -o /dev/null -w 'frontend: %{http_code}\n' http://127.0.0.1:8080/
+          docker images --format '{{.Repository}}:{{.Tag}}' | grep meta2banalyst
