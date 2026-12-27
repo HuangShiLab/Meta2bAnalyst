@@ -54,6 +54,7 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import pdist, squareform
 from scipy.stats import spearmanr
 
+from app.services.deterministic import one_openmp_thread
 from app.services.multiomics_common import (
     FIDELITY_STYLE, check_orientation, engine_record, fill_feature_mean,
     prepare_metabolome, sanitize_json, to_samples_x_features, top_table,
@@ -267,7 +268,8 @@ def _batch_permanova(X: pd.DataFrame, layer: str, meta: Optional[pd.DataFrame],
     else:                                                # older skbio: seed the global RNG
         np.random.seed(int(random_state))
     try:
-        res = skbio_permanova(D, groups, **kwargs)
+        with one_openmp_thread():                           # same bits on every run
+            res = skbio_permanova(D, groups, **kwargs)
     except Exception as e:                               # degenerate input skbio rejects outright
         return not_tested(f"skbio PERMANOVA failed: {e}")
     pseudo_f = float(res.get("test statistic", res.get("pseudo-F", float("nan"))))

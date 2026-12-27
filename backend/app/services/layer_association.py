@@ -66,6 +66,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
+from app.services.deterministic import one_openmp_thread
 from app.services.multiomics_common import (
     FIDELITY_PUBLISHED,
     align_layers,
@@ -227,10 +228,11 @@ def _permanova(dm: np.ndarray, labels: Sequence[str], n_permutations: int, seed:
     if not np.isfinite(dm).all():
         raise ValueError("the distance matrix holds NaN/inf; PERMANOVA cannot run")
     try:
-        res = skbio_permanova(
-            DistanceMatrix(np.ascontiguousarray(dm), ids=[str(i) for i in range(dm.shape[0])]),
-            list(labels), permutations=int(n_permutations), seed=seed,
-        )
+        with one_openmp_thread():                           # same bits on every run
+            res = skbio_permanova(
+                DistanceMatrix(np.ascontiguousarray(dm), ids=[str(i) for i in range(dm.shape[0])]),
+                list(labels), permutations=int(n_permutations), seed=seed,
+            )
     except Exception as e:
         raise ValueError(f"PERMANOVA failed: {e}") from e
     p = float(res["p-value"])

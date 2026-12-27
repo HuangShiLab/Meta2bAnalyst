@@ -24,6 +24,7 @@ from scipy.spatial.distance import pdist, squareform
 from scipy import stats
 
 from app.services.analysis_engine import AnalysisEngine
+from app.services.deterministic import one_openmp_thread
 from app.services.network_analysis import run_network_analysis
 from app.services.metabolomics_analysis import run_metabolomics_marker_discovery
 
@@ -256,6 +257,7 @@ def run_multisite_permanova(
     group_column: Optional[str] = None,
     distance_metric: str = 'braycurtis',
     permutations: int = 999,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     """
     PERMANOVA testing site effects, group effects, and site × group interaction.
@@ -281,7 +283,9 @@ def run_multisite_permanova(
 
     # Test 1: Site effect. A failure here is a refusal (a "completed" job
     # whose only content is statistics.site.error is what this used to be).
-    result_site = skbio_permanova(dm_obj, meta, column=site_column, permutations=permutations)
+    with one_openmp_thread():                           # same bits on every run
+        result_site = skbio_permanova(dm_obj, meta, column=site_column, permutations=permutations,
+                                      seed=seed)
     results['site'] = {
         'F': float(result_site['test statistic']),
         'p': float(result_site['p-value']),
@@ -291,7 +295,9 @@ def run_multisite_permanova(
 
     # Test 2: Group effect (if provided)
     if group_column and group_column in meta.columns:
-        result_group = skbio_permanova(dm_obj, meta, column=group_column, permutations=permutations)
+        with one_openmp_thread():
+            result_group = skbio_permanova(dm_obj, meta, column=group_column, permutations=permutations,
+                                           seed=seed)
         results['group'] = {
             'F': float(result_group['test statistic']),
             'p': float(result_group['p-value']),
@@ -310,7 +316,9 @@ def run_multisite_permanova(
             sub_dm = DistanceMatrix(dm[mask.values][:, mask.values], ids=common[mask].tolist())
             sub_meta = meta.loc[mask]
             try:
-                r = skbio_permanova(sub_dm, sub_meta, column=site_column, permutations=min(99, permutations))
+                with one_openmp_thread():
+                    r = skbio_permanova(sub_dm, sub_meta, column=site_column,
+                                       permutations=min(99, permutations), seed=seed)
                 pairwise.append({
                     'comparison': f'{s1} vs {s2}',
                     'F': float(r['test statistic']),
@@ -468,6 +476,7 @@ def run_multisite_temporal(
     group_column: Optional[str] = None,
     site_column: Optional[str] = None,
     distance_metric: str = 'braycurtis',
+    seed: int = 42,
 ) -> Dict[str, Any]:
     """
     Longitudinal trajectory analysis across timepoints.
@@ -588,7 +597,8 @@ def run_multisite_temporal(
     permanova_time = None
     if time_groups >= 2 and time_groups <= len(common) * 0.8:
         try:
-            r = skbio_permanova(dm_obj, meta, column=time_column, permutations=999)
+            with one_openmp_thread():
+                r = skbio_permanova(dm_obj, meta, column=time_column, permutations=999, seed=seed)
             permanova_time = {
                 'F': float(r['test statistic']),
                 'p': float(r['p-value']),

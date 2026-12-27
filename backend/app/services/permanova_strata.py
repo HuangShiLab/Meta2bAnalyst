@@ -11,6 +11,7 @@ Wraps vegan::adonis2 via rpy2 to support:
  is unavailable.
 """
 
+import inspect
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -20,6 +21,7 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import pdist, squareform
 
 from app.services.analysis_engine import AnalysisEngine
+from app.services.deterministic import one_openmp_thread
 from app.services.r_analysis import (ensure_rpy2_thread_context, r_list_get, with_r_lock,
                                      r_py)
 
@@ -90,6 +92,7 @@ def _run_permanova_r(
     strata_column: Optional[str] = None,
     covariates: Optional[List[str]] = None,
     n_permutations: int = 999,
+    seed: int = 42,
 ) -> Optional[Dict[str, Any]]:
     """Run vegan::adonis2 via rpy2."""
     if not R_AVAILABLE:
@@ -130,8 +133,9 @@ def _run_permanova_r(
         if strata_column and strata_column in meta_sub.columns:
             ro.r('''
             run_adonis2_strata <- function(dist_mat, meta, formula_str,
-                                           group_var, strata_var, n_perm) {
+                                           group_var, strata_var, n_perm, seed) {
                 library(vegan)
+                set.seed(seed)
                 # adonis2 requires a formula with data frame
                 meta[[group_var]] <- factor(meta[[group_var]])
                 meta[[strata_var]] <- factor(meta[[strata_var]])
@@ -147,13 +151,14 @@ def _run_permanova_r(
             ''')
             r_func = ro.r["run_adonis2_strata"]
             result_r = r_func(
-                r_dist, r_meta, formula_rhs, group_column, strata_column, n_permutations
+                r_dist, r_meta, formula_rhs, group_column, strata_column, n_permutations, int(seed)
             )
         else:
             ro.r('''
             run_adonis2 <- function(dist_mat, meta, formula_str,
-                                    group_var, n_perm) {
+                                    group_var, n_perm, seed) {
                 library(vegan)
+                set.seed(seed)
                 meta[[group_var]] <- factor(meta[[group_var]])
                 f <- as.formula(paste0("dist_mat ~ ", formula_str))
                 res <- adonis2(f, data = meta, permutations = n_perm, by = "margin")
@@ -164,7 +169,7 @@ def _run_permanova_r(
             }
             ''')
             r_func = ro.r["run_adonis2"]
-            result_r = r_func(r_dist, r_meta, formula_rhs, group_column, n_permutations)
+            result_r = r_func(r_dist, r_meta, formula_rhs, group_column, n_permutations, int(seed))
 
         aov_table = r_py(r_list_get(result_r, "aov_table"))
 
@@ -220,6 +225,7 @@ def _run_permanova_skbio(
     metadata_df: pd.DataFrame,
     group_column: str,
     n_permutations: int = 999,
+    seed: int = 42,
 ) -> Optional[Dict[str, Any]]:
     """Fallback using scikit-bio (no strata support)."""
     try:
@@ -237,7 +243,13 @@ def _run_permanova_skbio(
     dm = DistanceMatrix(dist_sub.values, ids=list(dist_sub.index))
     grouping = meta_sub[group_column].loc[list(dm.ids)]
 
-    result = permanova(dm, grouping, permutations=n_permutations)
+    kwargs = {"permutations": n_permutations}
+    if "seed" in inspect.signature(permanova).parameters:
+        kwargs["seed"] = int(seed)
+    else:                                                # older skbio: draws from the global RNG
+        np.random.seed(int(seed))
+    with one_openmp_thread():                               # same bits on every run
+        result = permanova(dm, grouping, **kwargs)
 
     return {
         "pseudo_f": float(result["test statistic"]),
@@ -350,6 +362,7 @@ def run_permanova_strata(
     covariates=None,
     distance_metric="braycurtis",
     n_permutations=999,
+    seed=42,
 ):
     """Stratified PERMANOVA with PCoA visualisation.
 
@@ -369,6 +382,8 @@ def run_permanova_strata(
         "braycurtis", "jaccard", "euclidean", "manhattan", "canberra", "aitchison".
     n_permutations : int
         Number of permutations for the test.
+    seed : int
+        Seed of the permutations: the same data give the same p-value every run.
 
     Returns
     -------
@@ -417,6 +432,7 @@ def run_permanova_strata(
         strata_column,
         covariates,
         n_permutations,
+        seed,
     )
 
     if result is None:
@@ -424,7 +440,7 @@ def run_permanova_strata(
         if strata_column:
             logger.warning("Python fallback does NOT support strata; running unstratified PERMANOVA")
         result = _run_permanova_skbio(
-            dist_matrix, metadata_df, group_column, n_permutations
+            dist_matrix, metadata_df, group_column, n_permutations, seed
         )
 
     if result is None:

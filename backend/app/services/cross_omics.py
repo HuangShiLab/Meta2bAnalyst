@@ -17,6 +17,7 @@ import plotly.graph_objects as go
 from scipy.spatial.distance import braycurtis, pdist, squareform
 from scipy.stats import pearsonr, spearmanr
 
+from app.services.deterministic import one_openmp_thread
 from app.services.multiomics_common import shared_samples_error
 
 logger = logging.getLogger(__name__)
@@ -266,11 +267,12 @@ def mantel_test(
             "flattened distance vectors cannot be permuted correctly."
         )
     ids = [str(i) for i in range(d1.shape[0])]
-    corr, p_value, _ = _skbio_mantel(
-        DistanceMatrix(np.ascontiguousarray(d1), ids=ids),
-        DistanceMatrix(np.ascontiguousarray(d2), ids=ids),
-        method=method, permutations=n_permutations, seed=random_seed,
-    )
+    with one_openmp_thread():                               # same bits on every run
+        corr, p_value, _ = _skbio_mantel(
+            DistanceMatrix(np.ascontiguousarray(d1), ids=ids),
+            DistanceMatrix(np.ascontiguousarray(d2), ids=ids),
+            method=method, permutations=n_permutations, seed=random_seed,
+        )
     return {
         "correlation": float(corr),
         "p_value": float(p_value),

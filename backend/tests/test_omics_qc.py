@@ -16,6 +16,7 @@ import pytest
 from pandas.testing import assert_frame_equal
 
 from app.services.omics_qc import run_omics_qc
+from tests.same_result import assert_same_result
 
 
 def _planted(n=12, shift=0.0, seed=21, n_micro=15, n_metab=12):
@@ -152,7 +153,7 @@ class TestOmicsQc:
         X, Y, meta = _planted(shift=1.0, seed=27)
         a = run_omics_qc(X, Y, meta, batch_column="batch", n_permutations=99)
         b = run_omics_qc(X, Y, meta, batch_column="batch", n_permutations=99)
-        assert a["statistics"] == b["statistics"]
+        assert_same_result(a["statistics"], b["statistics"])
 
     def test_inputs_not_mutated_and_empty_raises(self):
         X, Y, meta = _planted(shift=0.0, seed=28)

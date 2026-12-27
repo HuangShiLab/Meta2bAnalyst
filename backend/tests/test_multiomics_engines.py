@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from app.services.r_analysis import rpackage_available, rpy2_available
+from tests.same_result import assert_same_result
 
 HAS_R = rpy2_available()
 HAS_MIXOMICS = HAS_R and rpackage_available("mixOmics")
@@ -512,7 +513,8 @@ class TestMofa:
         mb, mt = self._one_sided_layers(seed=5)
         one = run_mofa(mb, mt, n_factors=3, convergence="fast", max_iterations=150, seed=7)
         two = run_mofa(mb, mt, n_factors=3, convergence="fast", max_iterations=150, seed=7)
-        assert one["statistics"]["variance_explained_microbiome"] == two["statistics"]["variance_explained_microbiome"]
+        assert_same_result(one["statistics"]["variance_explained_microbiome"],
+                           two["statistics"]["variance_explained_microbiome"])
         assert [r["Factor2"] for r in one["factor_scores"]] == pytest.approx(
             [r["Factor2"] for r in two["factor_scores"]], abs=1e-9)
 

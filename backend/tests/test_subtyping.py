@@ -17,6 +17,7 @@ from sklearn.metrics import adjusted_rand_score
 
 from app.services.multiomics_common import clr_transform, fill_feature_mean, prepare_metabolome
 from app.services.subtyping import run_icluster, run_snf
+from tests.same_result import assert_same_result
 
 
 # ─────────────────────────────── planted data
@@ -193,9 +194,9 @@ class TestSnf:
         assert all(isinstance(v, scalars) for v in out["statistics"].values())
         assert json.dumps(out)                                    # JSON-safe (already sanitised)
         again = run_snf(X, Y, meta, group_column="cohort", random_state=3, n_bootstrap=5)
-        assert out["statistics"] == again["statistics"]
-        assert out["assignments"] == again["assignments"]
-        assert out["plot_data"] == again["plot_data"]
+        assert_same_result(out["statistics"], again["statistics"])
+        assert_same_result(out["assignments"], again["assignments"])
+        assert_same_result(out["plot_data"], again["plot_data"])
 
     def test_honest_errors(self):
         X, Y, _types, meta = _planted_snf(n_per=10)
@@ -285,9 +286,9 @@ class TestICluster:
         assert json.dumps(out)
         again = run_icluster(X, Y, meta, group_column="cohort", random_state=3,
                              n_bootstrap=5, n_iter=30)
-        assert out["statistics"] == again["statistics"]
-        assert out["assignments"] == again["assignments"]
-        assert out["plot_data"] == again["plot_data"]
+        assert_same_result(out["statistics"], again["statistics"])
+        assert_same_result(out["assignments"], again["assignments"])
+        assert_same_result(out["plot_data"], again["plot_data"])
 
     def test_explicit_k_and_latent_dim_are_used_and_others_reported(self, icl_planted):
         X, Y, _types, _meta, _out = icl_planted

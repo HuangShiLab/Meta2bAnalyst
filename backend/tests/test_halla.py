@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 from app.services.halla import run_halla
+from tests.same_result import assert_same_result
 
 N = 100
 
@@ -115,7 +116,7 @@ class TestHalla:
         a = run_halla(X, Y)
         b = run_halla(X, Y)
         pd.testing.assert_frame_equal(a["pairs"], b["pairs"])
-        np.testing.assert_array_equal(a["correlations"].to_numpy(), b["correlations"].to_numpy())
+        assert_same_result(a["correlations"], b["correlations"])
         # a different seed permutes the null but the observed correlations stay
         c = run_halla(X, Y, random_state=43)
         np.testing.assert_allclose(c["correlations"].to_numpy(), a["correlations"].to_numpy())

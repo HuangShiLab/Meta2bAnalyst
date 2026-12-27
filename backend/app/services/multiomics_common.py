@@ -693,17 +693,25 @@ def mantel_r(dx: np.ndarray, dy: np.ndarray, method: str = "spearman") -> float:
 
 
 def permutation_pvalue(observed: float, null: np.ndarray, alternative: str = "two-sided") -> float:
-    """Permutation p-value with the +1 correction (the observed is one permutation)."""
+    """Permutation p-value with the +1 correction (the observed is one permutation).
+
+    A null statistic within reduction-order noise of the observed one is a tie
+    - a permuted labelling that is the observed one up to group order, for
+    instance - and counts as at least as extreme. Compared exactly, which side
+    of ``>=`` such a value falls on depends on how a library happened to sum
+    it, and the p-value moves by one permutation between two runs.
+    """
     null = np.asarray(null, float)
     null = null[np.isfinite(null)]
     if null.size == 0:
         return float("nan")
+    tol = 1e-12 * max(1.0, abs(observed))
     if alternative == "greater":
-        hits = (null >= observed).sum()
+        hits = (null >= observed - tol).sum()
     elif alternative == "less":
-        hits = (null <= observed).sum()
+        hits = (null <= observed + tol).sum()
     else:
-        hits = (np.abs(null) >= abs(observed)).sum()
+        hits = (np.abs(null) >= abs(observed) - tol).sum()
     return float((hits + 1) / (null.size + 1))
 
 

@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 from app.services.partial_mantel import run_partial_mantel
+from tests.same_result import assert_same_result
 
 
 # ─────────────────────────────── planted-data generators
@@ -215,8 +216,8 @@ class TestContract:
         X, Y, meta = _batch_confounded()
         a = run_partial_mantel(X, Y, meta, covariates=["batch"], method="mrm", n_permutations=199)
         b = run_partial_mantel(X, Y, meta, covariates=["batch"], method="mrm", n_permutations=199)
-        assert a["statistics"] == b["statistics"]
-        assert a["mrm_table"] == b["mrm_table"]
+        assert_same_result(a["statistics"], b["statistics"])
+        assert_same_result(a["mrm_table"], b["mrm_table"])
 
     def test_inputs_not_mutated(self):
         X, Y, meta = _batch_confounded()
@@ -248,7 +249,7 @@ class TestRobustness:
         X, Y, meta = _direct()
         a = run_partial_mantel(X, Y, meta, covariates="site", n_permutations=99)
         b = run_partial_mantel(X, Y, meta, covariates=["site"], n_permutations=99)
-        assert a["statistics"] == b["statistics"]
+        assert_same_result(a["statistics"], b["statistics"])
 
     def test_swapped_table_raises_clear_error(self):
         X, Y, meta = _direct()

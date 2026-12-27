@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 from app.services.knowledge_links import run_knowledge_links
+from tests.same_result import assert_same_result
 
 N = 60
 
@@ -172,7 +173,7 @@ class TestKnowledgeLinks:
         X, Y, links = _planted()
         a = run_knowledge_links(X, Y, links=links, random_state=11)
         b = run_knowledge_links(X, Y, links=links, random_state=11)
-        assert a["statistics"] == b["statistics"]
+        assert_same_result(a["statistics"], b["statistics"])
         pd.testing.assert_frame_equal(a["linked_pairs"], b["linked_pairs"])
         # a different seed changes the sampled statistics (background is seeded, not fixed)
         c = run_knowledge_links(X, Y, links=links, random_state=12)
