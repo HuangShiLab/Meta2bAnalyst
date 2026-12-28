@@ -140,6 +140,28 @@ class DataValidator:
                 "Abundance must be non-negative."
             )
 
+        # Scale of the values (warning). Counts are integers and proportions have sample totals near
+        # one; a table that is neither (transformed intensities, log values shifted to be non-negative)
+        # is read as abundances by the abundance-based distances, and what they measure then depends
+        # on how each feature was scaled. Percent tables sum to a constant and are scale-invariant
+        # for Bray-Curtis, so they are not flagged.
+        import numpy as np
+        values = numeric_df.to_numpy(dtype=float)
+        nonzero = values[values != 0]
+        totals = values.sum(axis=0)
+        totals = totals[totals > 0]
+        if nonzero.size and len(totals):
+            share_non_integer = float(np.mean(np.abs(nonzero - np.round(nonzero)) > 1e-9))
+            spread = float(np.std(totals) / np.mean(totals)) if np.mean(totals) > 0 else 0.0
+            if share_non_integer > 0.01 and not (totals < 10).all() and spread > 0.01:
+                result.warnings.append(
+                    f"Values are neither counts nor proportions: sample totals range from {totals.min():.3g} "
+                    f"to {totals.max():.3g}. Abundance-based distances (Bray-Curtis, weighted UniFrac) read "
+                    "these values as abundances, and the distances depend on how each feature was scaled; "
+                    "for transformed intensities prefer Euclidean or Aitchison distances."
+                )
+                result.details['value_scale'] = 'neither counts nor proportions'
+
         # Check for all-zero samples (warning)
         zero_samples = df.columns[df.sum(axis=0) == 0].tolist()
         if zero_samples:

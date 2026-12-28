@@ -174,6 +174,34 @@ def test_db_permanova_matches_vegan_adonis2():
         assert np.asarray(one.rx2("Pr(>F)"))[0] == pytest.approx(row["pvalue"], abs=1e-12)
 
 
+# ─────────────────────────────── data validator: the scale of the values
+
+def _scale_warnings(table: pd.DataFrame):
+    from app.services.data_validator import DataValidator
+    return [w for w in DataValidator().validate_abundance_data(table).warnings if "neither counts nor proportions" in w]
+
+
+def test_the_validator_names_a_table_that_is_neither_counts_nor_proportions():
+    """The MetaCardis serum metabolites are log values shifted per metabolite to be non-negative.
+    Bray-Curtis and weighted UniFrac read such values as abundances and the distances then depend on
+    the per-feature scaling; the validator said nothing and the distance modules ran on them."""
+    rng = np.random.default_rng(4)
+    intensities = pd.DataFrame(rng.lognormal(3.0, 1.0, size=(40, 30)) + 10.0,     # features x samples
+                               index=[f"met{j}" for j in range(40)], columns=[f"S{i}" for i in range(30)])
+    shifted = np.log(intensities) - np.log(intensities).min(axis=0)            # log values, shifted per metabolite
+    assert _scale_warnings(shifted), "a shifted log table must carry the scale warning"
+    assert "Euclidean or Aitchison" in _scale_warnings(shifted)[0]
+
+
+def test_counts_proportions_and_percent_tables_carry_no_scale_warning():
+    rng = np.random.default_rng(4)
+    samples, features = [f"S{i}" for i in range(30)], [f"sp{j}" for j in range(40)]
+    counts = pd.DataFrame(rng.poisson(50, size=(40, 30)), index=features, columns=samples)
+    props = pd.DataFrame(rng.dirichlet(np.ones(40), size=30).T, index=features, columns=samples)
+    percent = props * 100
+    assert _scale_warnings(counts) == _scale_warnings(props) == _scale_warnings(percent) == []
+
+
 # ─────────────────────────────── RDA permutation test
 
 def test_rda_permutation_test_is_unchanged_by_the_gather_form_and_survives_zero_permutations():

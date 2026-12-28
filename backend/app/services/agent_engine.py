@@ -973,6 +973,11 @@ class PaperSection:
         return sorted(set(re.findall(r"\[[A-Z][A-Z0-9 §/&'’,.\-—]*\]", self.content)))
 
 
+def _numerals(text: str) -> set:
+    """Every number in a text, as the tokens a reader would compare (2bRAD-M gives 2; 1.3e-08 gives 1.3 and 08)."""
+    return set(re.findall(r"(?<![\w.])\d+(?:[.,]\d+)*", text))
+
+
 class PaperWriter:
     """
     Rule-based manuscript section generator for microbiome / multi-omics
@@ -1074,10 +1079,16 @@ class PaperWriter:
             return section
         if not content or len(content) < len(section.content) * 0.5:
             return section
+        content = content.strip()
+        # A polished section may reword the draft, never renumber it: every number of the rule
+        # draft must survive the rewrite, or the rule draft is kept
+        if not _numerals(section.content) <= _numerals(content):
+            logger.warning("LLM section polish dropped or changed a number of the draft; keeping the rule draft")
+            return section
         return PaperSection(
             section_type=section.section_type,
             title=section.title,
-            content=content.strip(),
+            content=content,
             word_count=len(content.split()),
             keywords=section.keywords,
         )

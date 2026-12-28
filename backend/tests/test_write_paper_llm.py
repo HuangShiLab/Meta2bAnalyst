@@ -60,6 +60,15 @@ class TestSectionWriting:
         s = w.write_section("abstract", RS, use_llm=True)
         assert "60" in s.content
 
+    def test_llm_polish_that_changes_a_number_keeps_the_rule_draft(self, fake_llm):
+        """The model is told to preserve every number; the rule is enforced, not trusted."""
+        renumbered = ("We profiled the oral microbiome of 60 participants using 2bRAD-M sequencing and "
+                      "found Shannon diversity decreased in periodontitis (p = 0.05). " * 3)
+        fake_llm(renumbered)
+        w = PaperWriter()
+        s = w.write_section("abstract", RS, use_llm=True)
+        assert "0.01" in s.content and "0.05" not in s.content
+
     def test_llm_suspiciously_short_output_rejected(self, fake_llm):
         fake_llm("too short")
         w = PaperWriter()
