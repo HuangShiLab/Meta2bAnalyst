@@ -52,8 +52,7 @@ from typing import Any, Dict, List, Optional
 #: the cores and two cells of the 843-sample dataset exceeded the limit on
 #: decompositions that take under a second with four threads).
 CELL_THREADS = {name: os.environ.get("M2B_BLAS_THREADS", "4")
-                for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
-
+                for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}
 # The browser demo selector entries, file order included
 # (frontend/src/lib/demoDatasets.ts). In the multi-omics set the 19-column
 # metadata is uploaded last and therefore is the session's metadata; in the
