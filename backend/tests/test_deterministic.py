@@ -232,3 +232,67 @@ def test_every_pca_in_the_services_is_seeded():
                 for n, line in enumerate(path.read_text().splitlines(), 1)
                 if "PCA(" in line and "random_state" not in line and not line.lstrip().startswith("#")]
     assert unseeded == []
+
+
+# ─────────────────────────────── every other random draw is seeded too
+
+def _two_layers(n=24, seed=5):
+    """Samples x features microbiome and metabolite tables with shared sample IDs."""
+    rng = np.random.default_rng(seed)
+    samples = [f"S{i}" for i in range(n)]
+    mb = pd.DataFrame(rng.poisson(20, size=(n, 12)).astype(float), index=samples, columns=[f"bug{j}" for j in range(12)])
+    latent = rng.normal(size=(n, 2))
+    mt = pd.DataFrame(latent @ rng.normal(size=(2, 30)) + 0.3 * rng.normal(size=(n, 30)), index=samples,
+                      columns=[f"met{j}" for j in range(30)])
+    return mb, mt
+
+
+def test_sparse_cca_repeats_bit_for_bit():
+    """The permutation test drew its row orders from the unseeded global generator, so the
+    P values moved between two runs of one plan."""
+    from app.services.sparse_cca import run_sparse_cca_analysis
+
+    mb, mt = _two_layers()
+    params = {"n_permutations": 7, "max_iter": 200}
+    first = run_sparse_cca_analysis(mb, mt, None, dict(params))
+    second = run_sparse_cca_analysis(mb, mt, None, dict(params))
+    assert first["pvalues"] == second["pvalues"]
+    assert first["canonical_correlations"] == second["canonical_correlations"]
+
+
+def test_rda_permutation_test_repeats_bit_for_bit():
+    from app.services.rda_analysis import run_rda_analysis
+
+    mb, mt = _two_layers()
+    params = {"n_permutations": 7}
+    first = run_rda_analysis(mb, mt, None, dict(params))
+    second = run_rda_analysis(mb, mt, None, dict(params))
+    assert first["permutation_pvalue"] == second["permutation_pvalue"]
+    assert first["proportion_constrained"] == second["proportion_constrained"]
+
+
+def test_the_rgcca_start_vectors_are_seeded():
+    """The Python implementation starts each component from random vectors; unseeded, two
+    runs of one plan gave different loadings."""
+    from app.services.rgcca import _run_rgcca_python
+
+    mb, mt = _two_layers()
+    blocks = {"microbiome": mb, "metabolome": mt}
+    first = _run_rgcca_python(blocks, None, True, 2)
+    second = _run_rgcca_python(blocks, None, True, 2)
+    assert_same_result(first, second)
+
+
+def test_no_unseeded_draw_from_the_global_generator():
+    """A draw through NumPy's global generator (np.random.permutation and the like) repeats
+    only until some other code happens to draw first; the services use seeded Generators."""
+    from pathlib import Path
+
+    forbidden = ("np.random.permutation(", "np.random.randn(", "np.random.rand(", "np.random.choice(", "np.random.normal(",
+                 "np.random.randint(", "np.random.shuffle(", "np.random.uniform(", "np.random.standard_normal(")
+    unseeded = [f"{path.name}:{n}"
+                for folder in ("services", "agent")
+                for path in sorted((Path(__file__).resolve().parents[1] / "app" / folder).glob("*.py"))
+                for n, line in enumerate(path.read_text().splitlines(), 1)
+                if any(call in line for call in forbidden) and not line.lstrip().startswith("#")]
+    assert unseeded == []

@@ -28,7 +28,8 @@ def sparse_cca(X: np.ndarray, Y: np.ndarray,
                sparsity_y: float = 0.3,
                max_iter: int = 500,
                tol: float = 1e-6,
-               learning_rate: float = 0.01) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+               learning_rate: float = 0.01,
+               random_state: int = 42) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Sparse CCA via iterative soft-thresholding (ISTA).
 
@@ -41,6 +42,7 @@ def sparse_cca(X: np.ndarray, Y: np.ndarray,
     sparsity_y : fraction of non-zero weights to retain in Y
     max_iter : maximum iterations per component
     tol : convergence tolerance
+    random_state : seed of the fallback start vectors (used only when the SVD fails)
 
     Returns
     -------
@@ -61,6 +63,7 @@ def sparse_cca(X: np.ndarray, Y: np.ndarray,
     u = np.zeros((p1, n_components))
     v = np.zeros((p2, n_components))
     correlations = np.zeros(n_components)
+    rng = np.random.default_rng(random_state)      # only read if the SVD fails; two runs must not differ
 
     for k in range(n_components):
         # Initialize with standard CCA (SVD of residual covariance)
@@ -78,8 +81,8 @@ def sparse_cca(X: np.ndarray, Y: np.ndarray,
             uk = U_svd[:, 0]
             vk = Vt_svd[0, :]
         except np.linalg.LinAlgError:
-            uk = np.random.randn(p1)
-            vk = np.random.randn(p2)
+            uk = rng.standard_normal(p1)
+            vk = rng.standard_normal(p2)
             uk = uk / np.linalg.norm(uk)
             vk = vk / np.linalg.norm(vk)
 
@@ -142,6 +145,7 @@ def run_sparse_cca_analysis(microbiome_df: pd.DataFrame,
     sparsity_x = params.get('sparsity_x', 0.3)
     sparsity_y = params.get('sparsity_y', 0.3)
     max_iter = params.get('max_iter', 500)
+    random_state = int(params.get('random_state', 42))   # the permutation test must repeat bit for bit
 
     # Ensure common samples
     common = microbiome_df.index.intersection(metabolome_df.index)
@@ -190,11 +194,12 @@ def run_sparse_cca_analysis(microbiome_df: pd.DataFrame,
     # Permutation test for significance
     n_perm = params.get('n_permutations', 999)
     perm_corr = np.zeros((n_perm, n_components))
+    rng = np.random.default_rng(random_state)
     for i in range(n_perm):
-        idx = np.random.permutation(X.shape[0])
+        idx = rng.permutation(X.shape[0])
         _, _, c = sparse_cca(X[idx], Y, n_components=n_components,
                               sparsity_x=sparsity_x, sparsity_y=sparsity_y,
-                              max_iter=100, learning_rate=0.01)
+                              max_iter=100, learning_rate=0.01, random_state=random_state)
         perm_corr[i] = c
 
     pvalues = [(perm_corr[:, k] >= correlations[k]).mean() for k in range(n_components)]

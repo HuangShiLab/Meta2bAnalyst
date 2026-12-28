@@ -121,6 +121,7 @@ def run_rda_analysis(microbiome_df: pd.DataFrame,
     n_components = params.get('n_components', 2)
     test_permutation = params.get('test_permutation', True)
     n_perm = params.get('n_permutations', 999)
+    random_state = int(params.get('random_state', 42))   # the permutation test must repeat bit for bit
 
     common = microbiome_df.index.intersection(metabolome_df.index)
     if len(common) == 0:
@@ -152,8 +153,9 @@ def run_rda_analysis(microbiome_df: pd.DataFrame,
         M = Ys @ Ys.T                      # (n, n), invariant under X permutation
         denom = float(np.trace(Ys.T @ Ys))  # = trace(M); (n-1) factors cancel
         perm_stats = np.empty(n_perm)
+        rng = np.random.default_rng(random_state)
         for i in range(n_perm):
-            idx = np.random.permutation(X.shape[0])
+            idx = rng.permutation(X.shape[0])
             Q, _ = np.linalg.qr(Xs[idx])
             H = Q @ Q.T
             perm_stats[i] = float(np.sum(H * M)) / denom if denom > 0 else 0.0

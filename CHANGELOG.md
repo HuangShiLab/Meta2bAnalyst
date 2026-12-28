@@ -25,6 +25,19 @@ Upload 页与 Agent 页的示范数据此前只有 Huang mBio 2021 一项研究�
   避免用户把唾液代谢组当尿液代谢组解释；示范数据说明、验收脚本、模块矩阵、MCP、镜像与端到端测试同步更新
 - Thomas 2019 集合的 README 把 DOI 写成了同期 Wirbel et al. 的论文（10.1038/s41591-019-0406-6），更正为 10.1038/s41591-019-0405-7
 
+### 修复：三个模块的随机性未播种（2026-12-28）
+
+为论文核对“引擎可复现”这一表述时，审计了 services 与 agent 里每一处随机数调用：其余调用都带种子（sklearn 估计器、t-SNE、UMAP、
+置换检验的 Generator），只有三处走 NumPy 的全局发生器——
+
+- `sparse_cca` 的置换检验（`np.random.permutation`）与 SVD 失败时的随机起点：两次运行 P 值不同
+- `rda_analysis` 的置换检验：同上
+- `rgcca` 的 Python 实现每个成分的随机起点向量：两次运行载荷不同
+
+现在三处都用带种子的 `Generator`（`random_state` 参数，默认 42）。`test_deterministic.py` 新增 4 例：三个模块各跑两次逐位相同，
+以及一条源码级检查——services/agent 里不得再出现 `np.random.permutation` / `randn` / `rand` 等全局发生器调用（在修复前的代码上 4 例全部失败）。
+配对检验的拒绝说明此前出现两个连续句点（“…first.. This table merges…”），已更正。
+
 ### 修复：执行流里含 NaN 的事件被页面丢弃；PCA 未播种使结果不可复现（2026-12-28）
 
 为论文补“保存的工作流与原计划等价”的证据时发现（`scripts/workflow_builder_equivalence.py`，同一计划跑两次 + 保存读回再跑）：

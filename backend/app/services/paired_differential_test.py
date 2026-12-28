@@ -167,7 +167,7 @@ def _prepare_pairs(
         raise ValueError(
             f"Some subjects have more than one sample at the same level (e.g. {dup}); "
             "pairing is ambiguous. Aggregate or remove replicates first."
-            + (". " + note if (note := merged_table_note(df)) else "")
+            + (" " + note if (note := merged_table_note(df)) else "")
         )
     per_subject = meta.groupby(subject_column)[group_column].nunique()
     complete = per_subject[per_subject == 2].index

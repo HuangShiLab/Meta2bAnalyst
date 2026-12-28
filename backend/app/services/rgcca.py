@@ -237,9 +237,11 @@ def _run_rgcca_python(
     design_matrix: Optional[List[List[float]]],
     sparsity: bool,
     n_components: int,
+    random_state: int = 42,
 ) -> Dict[str, Any]:
     """Python fallback: iterative multi-block CCA with optional sparsity."""
     block_names = list(blocks.keys())
+    rng = np.random.default_rng(random_state)     # start vectors; two runs must not differ
     n_blocks = len(block_names)
 
     # Align samples
@@ -283,8 +285,8 @@ def _run_rgcca_python(
     X_work = [X.copy() for X in Xs_std]
 
     for comp in range(n_components):
-        # Initialize weights randomly
-        a = [np.random.randn(pj) for pj in pjs]
+        # Initialize weights randomly (seeded above)
+        a = [rng.standard_normal(pj) for pj in pjs]
         for j in range(n_blocks):
             norm = np.linalg.norm(a[j])
             if norm > 0:
