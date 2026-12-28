@@ -631,12 +631,12 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1847 例——解析器、每个分析模块、接口契约与回归（2026-12-29，在后端镜像里挂入提交 `2d91b4e` 的代码按下面的命令运行：1845 通过、2 跳过、0 失败——跳过的两例覆盖的是“没有 R / mixOmics 时的路径”，镜像里有 R 所以不执行；GitHub Actions 的 runner 没有 R，R 相关测试在那里按跳过报告。其中 MCP 鉴权 11 例、会话访问守卫 5 例、SSE 帧 5 例、工作流归属 7 例、引擎可复现性 14 例、公开示范数据复检 13 例、SPIEC-EASI 的 StARS 规则 11 例、零假设校准说明 4 例、论文计划的 `built_with` 4 例、执行前修正预览 5 例）
-- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果（含图片导出 PNG / SVG / PDF）。提交 `2d91b4e` 上：开发栈 72 例全部通过
+- **后端测试**：`backend/tests/`（pytest），1849 例——解析器、每个分析模块、接口契约与回归（2026-12-29，在后端镜像里挂入提交 `1bb3a27` 的代码按下面的命令运行：1847 通过、2 跳过、0 失败——跳过的两例覆盖的是“没有 R / mixOmics 时的路径”，镜像里有 R 所以不执行；GitHub Actions 的 runner 没有 R，R 相关测试在那里按跳过报告。其中 MCP 鉴权 11 例、会话访问守卫 5 例、SSE 帧 5 例、工作流归属 7 例、引擎可复现性 14 例、公开示范数据复检 13 例、SPIEC-EASI 的 StARS 规则 11 例、零假设校准说明 4 例、论文计划的 `built_with` 4 例、执行前修正预览 5 例、重试只改参考水平或协变量列表 2 例）
+- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果（含图片导出 PNG / SVG / PDF）。提交 `1bb3a27` 上：开发栈 72 例全部通过
   （上传页 9、分析页 56、剧本 2、论文计划 3、Workflow Builder 归属 1、MCP 访问 1）；无密钥栈上 Paper2Agent 链 2 例（1 通过，1 因无语言模型密钥跳过）；
-  GitHub Actions 的 E2E（live stack）工作流 60 例——59 通过、1 跳过（同一例）
+  GitHub Actions 的 E2E（live stack）工作流 60 例——59 通过、1 跳过（同一例；run 52370171545）。同一工作流的 `round-trip-x86` 作业在 x86 runner 上重建两个镜像、启动栈并跑 `scripts/workflow_builder_equivalence.py`：9 个剧本保存再加载后计划与布局一致、三次运行统计量一致（93 步，最大相对差 0.0）
 - **样例数据全量复检**：80 个 Agent 模块 × 9 个示范数据集共 720 格——460 格完整产出，260 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时
-  （2026-12-29，提交 `2d91b4e`；2026-12-28 逐条读拒绝说明与完成结果时发现并修复了六处“看似完成”的缺陷，见 CHANGELOG；这次复检与那次记录逐格一致）；
+  （2026-12-29，提交 `1bb3a27`；2026-12-28 逐条读拒绝说明与完成结果时发现并修复了六处“看似完成”的缺陷，见 CHANGELOG；与 `2d91b4e` 的记录逐格一致——状态、说明原文、参数与每项统计量，只有运行秒数不同）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
 - **依赖版本**：镜像装的是构建当天的最新版（`requirements.txt` 不设上界）。2026-12-26 的全新构建：Python 3.12.3、R 4.4.2、scikit-learn 1.10.0、

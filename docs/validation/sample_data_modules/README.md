@@ -1,8 +1,8 @@
 # 样例数据上的模块矩阵与接口检查（2026-12-29）
 
-一次性容器里用**提交快照**运行（`git archive` 出的代码树，只读挂载；工作树边改边跑时子进程会读到写了一半的文件）；会话通过真实的上传接口建立（上传页的两个示例管线按页面实际发送的文件类型：`microbiome` / `metadata` / `function`）；每格按生产执行器运行（先 `data_validator`，再目标模块），子进程各自独立，单格 15 分钟上限。这是 2026-12-25 记录（6 个数据集 480 格）之后、新增三套公开示范数据（HMP2/IBDMDB、MetaCardis、Thomas 2019 CRC）并停发两个尿样代谢组文件之后的复检：9 个数据集 × 80 个模块 = 720 格，各格合计 3600 秒。提交 `2d91b4e`。
+一次性容器里用**提交快照**运行（`git archive` 出的代码树，只读挂载；工作树边改边跑时子进程会读到写了一半的文件）；会话通过真实的上传接口建立（上传页的两个示例管线按页面实际发送的文件类型：`microbiome` / `metadata` / `function`）；每格按生产执行器运行（先 `data_validator`，再目标模块），子进程各自独立，单格 15 分钟上限。这是 2026-12-25 记录（6 个数据集 480 格）之后、新增三套公开示范数据（HMP2/IBDMDB、MetaCardis、Thomas 2019 CRC）并停发两个尿样代谢组文件之后的复检：9 个数据集 × 80 个模块 = 720 格，各格合计 3600 秒。提交 `1bb3a27`。
 
-与 2026-12-28 的记录（提交 `2c27487`）相比，各格状态见 `git log -p` 的差异；`a4de855`、`2936e75` 与 `2d91b4e` 没有改动任何分析模块的计算（三者依次是：给两个模块加了零假设校准说明；给论文计划加了读它的模型与注册表的记录并修正了浏览器套件；加了执行前对计划的修正预览），所以预期的差异只在耗时，以及两个模块的结果里新增的校准说明（`calibration_note`）。
+与 2026-12-28 的记录（提交 `2c27487`）相比，各格状态见 `git log -p` 的差异；`a4de855`、`2936e75`、`2d91b4e` 与 `1bb3a27` 没有改动任何分析模块的计算（四者依次是：给两个模块加了零假设校准说明；给论文计划加了读它的模型与注册表的记录并修正了浏览器套件；加了执行前对计划的修正预览；把失败后那一次重试限定为只改参考水平或协变量列表），所以预期的差异只在耗时，以及两个模块的结果里新增的校准说明（`calibration_note`）。与 `2d91b4e` 的记录逐格相比：720 格的状态、拒绝说明原文、参数与每项统计量全部相同，只有 5 格（`melonnpan` 四格、`mimenet` 一格）结果里记录的运行秒数不同；分析页 74 个接口的返回状态与判定也全部相同。
 
 三套公开数据上拒绝的原因主要是：单层会话上的两层模块（CRC 切片只有宏基因组），以及需要受试者 / 时间 / 身体部位列的模块在横断面或单部位切片上拒绝。MetaCardis 的代谢表是平移到非负的 log 值，距离类模块在其上能完成，但 Bray-Curtis、加权 UniFrac 会把这些值当丰度算——校验器现在对这类既非计数也非比例的表给出警告并建议 Euclidean 或 Aitchison 距离。
 
@@ -295,17 +295,17 @@
 
 | 数据集 | 模块 | 秒 |
 |---|---|---|
-| metacardis-cardiometabolic | `melonnpan` | 608 |
-| metacardis-cardiometabolic | `mmvec` | 435 |
-| multi-site-multi-omics | `mmvec` | 241 |
-| multi-omics | `cross_omics_gbdt` | 213 |
-| multi-site-multi-omics | `bidirectional_mediation` | 165 |
-| metacardis-cardiometabolic | `cross_omics_gbdt` | 125 |
-| multi-site-multi-omics | `cross_omics_gbdt` | 112 |
-| metacardis-cardiometabolic | `bidirectional_mediation` | 105 |
-| multi-site-multi-omics | `melonnpan` | 88 |
-| metacardis-cardiometabolic | `spiec_easi` | 82 |
-| hmp2-ibd-multi-omics | `cross_omics_gbdt` | 79 |
+| metacardis-cardiometabolic | `melonnpan` | 627 |
+| metacardis-cardiometabolic | `mmvec` | 445 |
+| multi-site-multi-omics | `mmvec` | 248 |
+| multi-omics | `cross_omics_gbdt` | 218 |
+| multi-site-multi-omics | `bidirectional_mediation` | 168 |
+| metacardis-cardiometabolic | `cross_omics_gbdt` | 126 |
+| multi-site-multi-omics | `cross_omics_gbdt` | 113 |
+| metacardis-cardiometabolic | `bidirectional_mediation` | 109 |
+| metacardis-cardiometabolic | `spiec_easi` | 83 |
+| hmp2-ibd-multi-omics | `cross_omics_gbdt` | 81 |
+| multi-site-multi-omics | `melonnpan` | 81 |
 | hmp2-ibd-multi-omics | `melonnpan` | 79 |
 | multi-site-multi-omics | `ancom_bc` | 68 |
 | metacardis-cardiometabolic | `ancom_bc` | 61 |
@@ -316,22 +316,22 @@
 
 | 数据集 | 模块 | 秒 | warning（前 120 字符） |
 |---|---|---|---|
-| 2brad-m-example | `spiec_easi` | 4 | Feature cap: spiec_easi ran on the 60 of 100 microbiome features with the highest variance; its running time grows faste… |
-| crc-shotgun | `spiec_easi` | 45 | Feature cap: spiec_easi ran on the 60 of 241 microbiome features with the highest variance; its running time grows faste… |
-| hmp2-ibd-multi-omics | `cross_omics_gbdt` | 79 | Feature cap: cross_omics_gbdt ran on the 164 of 578 microbiome features with the highest variance among features present… |
+| 2brad-m-example | `spiec_easi` | 5 | Feature cap: spiec_easi ran on the 60 of 100 microbiome features with the highest variance; its running time grows faste… |
+| crc-shotgun | `spiec_easi` | 48 | Feature cap: spiec_easi ran on the 60 of 241 microbiome features with the highest variance; its running time grows faste… |
+| hmp2-ibd-multi-omics | `cross_omics_gbdt` | 81 | Feature cap: cross_omics_gbdt ran on the 164 of 578 microbiome features with the highest variance among features present… |
 | hmp2-ibd-multi-omics | `cross_site_network` | 25 | Feature cap: cross_site_network ran on the 164 of 578 microbiome features with the highest variance among features prese… |
-| hmp2-ibd-multi-omics | `songbird` | 2 | Feature cap: songbird ran on the 164 of 578 microbiome features with the highest variance among features present in at l… |
-| hmp2-ibd-multi-omics | `sparse_cca` | 39 | Feature cap: sparse_cca ran on the 164 of 578 microbiome features with the highest variance among features present in at… |
-| hmp2-ibd-multi-omics | `spiec_easi` | 48 | Feature cap: spiec_easi ran on the 60 of 578 microbiome features with the highest variance among features present in at … |
+| hmp2-ibd-multi-omics | `songbird` | 1 | Feature cap: songbird ran on the 164 of 578 microbiome features with the highest variance among features present in at l… |
+| hmp2-ibd-multi-omics | `sparse_cca` | 36 | Feature cap: sparse_cca ran on the 164 of 578 microbiome features with the highest variance among features present in at… |
+| hmp2-ibd-multi-omics | `spiec_easi` | 52 | Feature cap: spiec_easi ran on the 60 of 578 microbiome features with the highest variance among features present in at … |
 | hmp2-ibd-multi-omics | `spls` | 6 | Feature cap: spls ran on the 164 of 578 microbiome features with the highest variance among features present in at least… |
-| metacardis-cardiometabolic | `cross_omics_gbdt` | 125 | Feature cap: cross_omics_gbdt ran on the 244 of 729 microbiome features with the highest variance among features present… |
+| metacardis-cardiometabolic | `cross_omics_gbdt` | 126 | Feature cap: cross_omics_gbdt ran on the 244 of 729 microbiome features with the highest variance among features present… |
 | metacardis-cardiometabolic | `songbird` | 1 | Feature cap: songbird ran on the 300 of 729 microbiome features with the highest variance among features present in at l… |
 | metacardis-cardiometabolic | `sparse_cca` | 26 | Feature cap: sparse_cca ran on the 244 of 729 microbiome features with the highest variance among features present in at… |
-| metacardis-cardiometabolic | `spiec_easi` | 82 | Feature cap: spiec_easi ran on the 60 of 729 microbiome features with the highest variance among features present in at … |
+| metacardis-cardiometabolic | `spiec_easi` | 83 | Feature cap: spiec_easi ran on the 60 of 729 microbiome features with the highest variance among features present in at … |
 | metacardis-cardiometabolic | `spls` | 17 | Feature cap: spls ran on the 244 of 729 microbiome features with the highest variance among features present in at least… |
-| multi-site-multi-omics | `cross_omics_gbdt` | 112 | Feature cap: cross_omics_gbdt ran on the 244 of 5186 microbiome features with the highest variance among features presen… |
+| multi-site-multi-omics | `cross_omics_gbdt` | 113 | Feature cap: cross_omics_gbdt ran on the 244 of 5186 microbiome features with the highest variance among features presen… |
 | multi-site-multi-omics | `songbird` | 2 | Feature cap: songbird ran on the 300 of 5186 microbiome features with the highest variance among features present in at … |
-| multi-site-multi-omics | `sparse_cca` | 23 | Feature cap: sparse_cca ran on the 244 of 5186 microbiome features with the highest variance among features present in a… |
+| multi-site-multi-omics | `sparse_cca` | 24 | Feature cap: sparse_cca ran on the 244 of 5186 microbiome features with the highest variance among features present in a… |
 | multi-site-multi-omics | `spiec_easi` | 35 | Feature cap: spiec_easi ran on the 60 of 5186 microbiome features with the highest variance among features present in at… |
 | multi-site-multi-omics | `spls` | 5 | Feature cap: spls ran on the 244 of 5186 microbiome features with the highest variance among features present in at leas… |
 
@@ -359,5 +359,5 @@
 
 ## 界面层
 
-Playwright 端到端套件（提交 2d91b4e）：开发栈与无密钥栈 73/74 通过（2026-12-29，开发栈 72 + 无密钥栈 1；跳过的一例需要语言模型密钥）；GitHub Actions 的 E2E（live stack）工作流 59/60 通过、1 跳过（同一例；run 52345703802）。
+Playwright 端到端套件（提交 `1bb3a27`）：开发栈与无密钥栈 73/74 通过（2026-12-29，开发栈 72 + 无密钥栈 1；跳过的一例需要语言模型密钥）；GitHub Actions 的 E2E（live stack）工作流 59/60 通过、1 跳过（同一例；run 52370171545）。同一 run 的 `round-trip-x86` 作业在 x86 runner 上从该提交重建镜像、启动栈并运行同一往返脚本（`scripts/workflow_builder_equivalence.py`）：9 个剧本保存再加载后计划与布局一致、三次运行的统计量一致（93 步执行，92 步比较，最大相对差 0.0）；与 arm64 主机上同一提交的记录相比，87 步中 68 步的统计量逐位相同，其余 19 步只差浮点噪声（最大相对差 2.5 × 10⁻³，`integration_strategy` 交叉验证的 AUC）。两份记录在论文仓库：`results/v9/workflow_builder_equivalence.json` 与 `results/v9/workflow_builder_equivalence_x86.json`。
 
