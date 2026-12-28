@@ -631,9 +631,12 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1806 例——解析器、每个分析模块、接口契约与回归（2026-12-28，在后端镜像里挂入当前代码按下面的命令运行：1804 通过、2 跳过——这两例只在 R 或 R 包 mixOmics 不可用时运行；屏蔽 R 再跑一遍：1766 通过、33 跳过、0 失败。其中账户隔离与 MCP 鉴权 23 例、执行流与可复现性 15 例）
-- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果；CI 运行 73 例（上传页 9、分析页 56、剧本 2、论文计划 2、Paper2Agent 链 2、Workflow Builder 归属 1、MCP 访问 1；含图片导出 PNG / SVG / PDF）
-- **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
+- **后端测试**：`backend/tests/`（pytest），1834 例——解析器、每个分析模块、接口契约与回归（2026-12-28，在后端镜像里挂入提交 `2c27487` 的代码按下面的命令运行：1832 通过、2 跳过、0 失败——跳过的两例覆盖的是“没有 R / mixOmics 时的路径”，镜像里有 R 所以不执行；GitHub Actions 的 runner 没有 R，R 相关测试在那里按跳过报告。其中 MCP 鉴权 11 例、会话访问守卫 5 例、SSE 帧 5 例、工作流归属 7 例、引擎可复现性 14 例、公开示范数据复检 13 例、SPIEC-EASI 的 StARS 规则 11 例）
+- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果（含图片导出 PNG / SVG / PDF）。提交 `2c27487` 上：开发栈 71 例全部通过
+  （上传页 9、分析页 56、剧本 2、论文计划 2、Workflow Builder 归属 1、MCP 访问 1）；无密钥栈上 Paper2Agent 链 2 例（1 通过，1 因无语言模型密钥跳过）；
+  GitHub Actions 的 E2E（live stack）工作流 60 例——59 通过、1 跳过（同一例）
+- **样例数据全量复检**：80 个 Agent 模块 × 9 个示范数据集共 720 格——460 格完整产出，260 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时
+  （2026-12-28，提交 `2c27487`；逐条读拒绝说明与完成结果时发现并修复了六处“看似完成”的缺陷，见 CHANGELOG）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
 - **依赖版本**：镜像装的是构建当天的最新版（`requirements.txt` 不设上界）。2026-12-26 的全新构建：Python 3.12.3、R 4.4.2、scikit-learn 1.10.0、
