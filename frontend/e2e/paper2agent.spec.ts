@@ -54,6 +54,11 @@ test.describe('Paper2Agent (live stack)', () => {
     const planCard = page.getByText('Review the steps below, then confirm to run:');
     const errorBubble = page.getByText(/❌ Error:/);
     await expect(planCard.or(errorBubble)).toBeVisible({ timeout: 240_000 });
+    // Where the backend serves a saved plan (no key), the executor's preview of it on this
+    // session is read from the real endpoint and shown before confirmation.
+    if (await planCard.isVisible()) {
+      await expect(page.getByTestId('correction-preview')).toBeVisible({ timeout: 60_000 });
+    }
     await expect(
       page.getByPlaceholder(/Describe your analysis goal/i)
     ).toBeEnabled();

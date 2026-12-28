@@ -821,6 +821,38 @@ async def execute_plan_stream(
     )
 
 
+class PreviewRequest(BaseModel):
+    """Request to see what the executor will change in a plan before anything runs."""
+    session_id: str = Field(..., description="Session ID with uploaded data")
+    plan: Dict[str, Any] = Field(..., description="The proposed plan, as the plan endpoints return it")
+
+
+@router.post("/preview", response_model=Dict[str, Any])
+async def preview_plan(request: PreviewRequest, http_request: Request, db: DBSession = Depends(get_db)):
+    """What the executor will do to a plan before any module runs.
+
+    Every step goes through the data wiring and the parameter normalisation of
+    /agent/execute and no further: no module runs and nothing is written. Per
+    step the response holds the corrections the executor will make (parameter,
+    from, to, kind) and, where the step cannot run as written on this session,
+    the refusal it will raise: a table the session lacks, or a metadata column
+    that names no column of the session after normalisation. The repair of a
+    step that fails inside its module cannot be foreseen; it is recorded in the
+    run's events when it happens. The interface shows this beside the plan
+    before the user confirms it.
+    """
+    guard_session_access(http_request, db, request.session_id)
+    from app.agent.planner import ExecutionPlan, PlanStep
+
+    steps = [PlanStep(**s) for s in (request.plan or {}).get("steps", [])]
+    plan = ExecutionPlan(query=request.plan.get("query", "proposed plan"), steps=steps,
+                         estimated_time=request.plan.get("estimated_time", ""))
+    microbiome_df, metabolome_df, metadata_df = _load_session_data(request.session_id, db)
+    executor = WorkflowExecutor(session_id=request.session_id)
+    executor.set_session_data(microbiome_df, metabolome_df, metadata_df)
+    return _jsonify(await executor.preview_corrections(plan))
+
+
 # ───────────────────────────────────────────────────────────────
 # ONE-SHOT ANALYZE
 # ───────────────────────────────────────────────────────────────

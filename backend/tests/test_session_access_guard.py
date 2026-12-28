@@ -96,6 +96,9 @@ class TestGuardThroughTheAgentRoutes:
                                        "plan": {"steps": [{"id": "s1", "module": "microbiome_alpha",
                                                            "params": {}, "depends_on": []}]}}),
             ("/api/v1/agent/recommend", {"session_id": sid, "research_question": "which taxa differ?"}),
+            ("/api/v1/agent/preview", {"session_id": sid,
+                                       "plan": {"steps": [{"id": "s1", "module": "microbiome_alpha",
+                                                           "params": {}, "depends_on": []}]}}),
         ]:
             assert client.post(path, json=body, headers=bob).status_code == 403, path
             assert client.post(path, json=body).status_code == 401, path

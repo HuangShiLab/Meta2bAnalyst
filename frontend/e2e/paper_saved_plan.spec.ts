@@ -113,6 +113,20 @@ test.describe('plan-from-paper saved-plan card', () => {
     await page.route('**/api/v1/agent/plan-from-paper', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SAVED_PAYLOAD) })
     );
+    // the executor's preview of the plan on this session: one correction, one refusal (mocked like the plan)
+    await page.route('**/api/v1/agent/preview', (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          n_steps: 2, n_with_corrections: 1, n_refused: 1, not_previewed: 'the repair of a step that fails inside its module',
+          steps: [
+            { step: 'step1_validate', module: 'data_validator', corrections: [], refusal: null },
+            { step: 'step2_nmds', module: 'microbiome_nmds', corrections: [{ parameter: 'distance_metric', from: 'bray', to: 'braycurtis', kind: 'metric_spelling' }],
+              refusal: 'metadata column \'visit\' not found; the session\'s metadata holds: Host_ID, Visit' },
+          ],
+        }),
+      })
+    );
     await loadDemoMultiOmics(page);
 
     await expect(page.getByRole('button', { name: /Plan from paper/i })).toBeEnabled();
@@ -124,6 +138,11 @@ test.describe('plan-from-paper saved-plan card', () => {
     await expect(page.getByText(/platform's stored plan for Zhang et al\. 2026, Microbiome \(saved 2026-11-30, matched by title\), not a fresh reading of the uploaded file/)).toBeVisible();
     // the card names when the plan was built and that the registry has grown since
     await expect(page.getByText(/Built without a recorded model on 2026-11-30 from the registry of that date; this deployment's registry holds 80 modules, and modules added since are not in the plan\. 2 steps \(1 min\)/)).toBeVisible();
+    // the executor's corrections and the step it will refuse, shown before confirmation
+    const preview = page.getByTestId('correction-preview');
+    await expect(preview).toBeVisible({ timeout: 30_000 });
+    await expect(preview).toContainText('Before anything runs, the executor will change 1 step and refuse 1 step on this session\'s data');
+    await expect(preview).toContainText("step2_nmds (microbiome_nmds); `distance_metric`: `bray` → `braycurtis` (metric spelling); will be refused: metadata column 'visit' not found");
     // still the ordinary proposal: steps listed, confirm button present, nothing executed
     await expect(page.getByText('Review the steps below, then confirm to run:')).toBeVisible();
     await expect(page.locator('span', { hasText: 'data_validator' }).first()).toBeVisible();

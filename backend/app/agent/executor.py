@@ -2623,14 +2623,53 @@ class WorkflowExecutor:
 
         return batches
 
+    async def preview_corrections(self, plan: ExecutionPlan) -> Dict[str, Any]:
+        """What the executor will do to a plan before any module runs.
+
+        Every step goes through the same data wiring, parameter normalisation and
+        missing-table check that execution applies, and no further: no module runs,
+        no state changes. A column-naming parameter that names no column of the
+        session's metadata after normalisation is reported as a refusal the module
+        will raise. The repair of a step that fails in the module cannot be foreseen
+        and is not previewed; it is disclosed in the run's events when it happens.
+        """
+        metadata = self.session_data.get("metadata")
+        columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
+        steps: List[Dict[str, Any]] = []
+        for step in plan.steps:
+            entry: Dict[str, Any] = {"step": step.id, "module": step.module, "corrections": [], "refusal": None}
+            try:
+                res = await self._execute_step(step, dry_run=True)
+                entry["corrections"] = res.get("param_corrections", [])
+                if columns:
+                    unresolved = sorted({str(v) for k, v in res.get("params", {}).items()
+                                         if k in _COLUMN_PARAMS and isinstance(v, str) and v and v not in columns})
+                    if unresolved:
+                        entry["refusal"] = ("metadata column " + ", ".join(repr(v) for v in unresolved)
+                                            + " not found; the session's metadata holds: " + ", ".join(columns[:12]))
+            except DataValidationFailed as e:
+                entry["refusal"] = str(e)
+            except Exception as e:  # an unknown module, a spec that cannot be read: the step cannot run as written
+                entry["refusal"] = f"{type(e).__name__}: {e}"
+            steps.append(entry)
+        return {"steps": steps, "n_steps": len(steps),
+                "n_with_corrections": sum(1 for x in steps if x["corrections"]),
+                "n_refused": sum(1 for x in steps if x["refusal"]),
+                "not_previewed": "the repair of a step that fails inside its module; it is recorded in the run's events"}
+
     async def _execute_step(self, step: PlanStep,
-                            kwargs_override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                            kwargs_override: Optional[Dict[str, Any]] = None,
+                            dry_run: bool = False) -> Dict[str, Any]:
         """Execute a single analysis step.
 
         ``kwargs_override`` re-runs the step with an already-built, repaired
         argument set (see the one-shot repair loop in
         ``_execute_step_with_events``): data wiring is skipped and the params
         go straight to the module.
+
+        ``dry_run`` stops after the data wiring, the parameter normalisation and
+        the missing-table check, and returns the corrections without running the
+        module or touching any state (``preview_corrections``).
         """
         module_fn = _get_module_function(step.module)
         if not module_fn:
@@ -2753,6 +2792,11 @@ class WorkflowExecutor:
         # A module asked for on a session that lacks the table it needs is
         # refused here, in one sentence, before any service sees None.
         _refuse_missing_table(step.module, kwargs, spec, self.session_data)
+
+        if dry_run:
+            return {"dry_run": True, "module": step.module, "step_id": step.id,
+                    "param_corrections": param_corrections,
+                    "params": {k: v for k, v in kwargs.items() if not hasattr(v, "columns")}}
 
         # Repeated measures: cross-sectional modules get one row per subject
         # (or, when that is not possible, the result says the samples are not

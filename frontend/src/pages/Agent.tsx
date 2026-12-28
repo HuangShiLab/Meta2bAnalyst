@@ -74,6 +74,8 @@ interface ChatMessage {
   unmatchedAnalyses?: string[];
   /** Clickable candidate intents when the planner needs clarification. */
   suggestions?: { label: string; query: string }[];
+  /** What the executor will change in the plan and which steps it will refuse, read before confirmation. */
+  preview?: CorrectionPreview;
   /** Measured-average cost of the optional LLM stages after confirmation. */
   llmCostEstimate?: {
     execute: number;
@@ -233,6 +235,58 @@ function extractBestPlot(events: ExecutionEvent[]): PlotlyFigure | undefined {
     if (payload.plot_data) return payload.plot_data as PlotlyFigure;
   }
   return undefined;
+}
+
+interface ParamCorrection {
+  parameter: string;
+  from: string | null;
+  to: string | null;
+  kind: string;
+}
+
+interface CorrectionPreview {
+  steps: { step: string; module: string; corrections: ParamCorrection[]; refusal: string | null }[];
+  n_steps: number;
+  n_with_corrections: number;
+  n_refused: number;
+  not_previewed?: string;
+}
+
+/** Ask the executor what it will change in a plan on this session before anything runs. */
+async function fetchCorrectionPreview(
+  sessionId: string,
+  plan: ExecutionPlan
+): Promise<CorrectionPreview | undefined> {
+  try {
+    const res = await fetch("/api/v1/agent/preview", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, plan }),
+    });
+    if (!res.ok) return undefined;
+    return (await res.json()) as CorrectionPreview;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Corrections and repairs the executor made while a plan ran, read from the step events. */
+function correctionsMadeDuringRun(events: ExecutionEvent[] | undefined): { step: string; module: string; corrections: ParamCorrection[]; repairs: ParamCorrection[] }[] {
+  const out: { step: string; module: string; corrections: ParamCorrection[]; repairs: ParamCorrection[] }[] = [];
+  for (const e of events || []) {
+    if (e.event_type !== "step_complete") continue;
+    const corrections = (e.payload?.param_corrections || []) as ParamCorrection[];
+    const repairs = (e.payload?.param_repairs || []) as ParamCorrection[];
+    if (corrections.length || repairs.length) {
+      out.push({ step: e.step_id || "", module: (e.payload?.module as string) || "", corrections, repairs });
+    }
+  }
+  return out;
+}
+
+function correctionLine(c: ParamCorrection): string {
+  const kind = c.kind.replace(/_/g, " ");
+  return `\`${c.parameter}\`: ${c.from === null || c.from === undefined || c.from === "" ? "(unset)" : `\`${c.from}\``} → ${c.to ? `\`${c.to}\`` : "nothing"}${kind ? ` (${kind})` : ""}`;
 }
 
 /** Every step that emitted a plot, in execution order (newest payload field). */
@@ -590,7 +644,10 @@ export function Agent() {
     [sessionId]
   );
 
-  /** Attach a proposed plan to the chat and wait for explicit confirmation. */
+  /** Attach a proposed plan to the chat and wait for explicit confirmation.
+   *  Every plan from the natural-language planner or from a paper is shown with what the executor will
+   *  change in it and which steps it will refuse on this session, read from the executor before the
+   *  user confirms (playbooks already show their column resolution). */
   const proposePlan = useCallback((planData: ExecutionPlan, extra?: Partial<ChatMessage>) => {
     const agentMsg: ChatMessage = {
       id: `agent-${Date.now()}`,
@@ -609,7 +666,13 @@ export function Agent() {
     };
     setMessages((prev) => [...prev, agentMsg]);
     setIsRunning(false);
-  }, []);
+    if (planData.clarification_needed || !sessionId || !planData.n_steps) return;
+    const msgId = agentMsg.id;
+    void fetchCorrectionPreview(sessionId, planData).then((preview) => {
+      if (!preview) return;
+      setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, preview } : m)));
+    });
+  }, [sessionId]);
 
   const confirmPlan = useCallback(
     (msgId: string) => {
@@ -1158,6 +1221,36 @@ export function Agent() {
                             );
                           })}
                         </div>
+                        {msg.preview && (
+                          <div className="rounded-md border border-sky-200 bg-sky-50 p-2" data-testid="correction-preview">
+                            {msg.preview.n_with_corrections === 0 && msg.preview.n_refused === 0 ? (
+                              <p className="text-[11px] text-sky-800">
+                                Checked against this session's data: the executor will change nothing and refuse no step.
+                              </p>
+                            ) : (
+                              <>
+                                <p className="text-[11px] font-semibold text-sky-800">
+                                  Before anything runs, the executor will change {msg.preview.n_with_corrections} step{msg.preview.n_with_corrections === 1 ? "" : "s"}
+                                  {msg.preview.n_refused ? ` and refuse ${msg.preview.n_refused} step${msg.preview.n_refused === 1 ? "" : "s"} on this session's data` : ""}:
+                                </p>
+                                <ul className="mt-0.5 list-disc pl-4 text-[11px] text-sky-800">
+                                  {msg.preview.steps.filter((ps) => ps.corrections.length || ps.refusal).map((ps) => (
+                                    <li key={ps.step}>
+                                      <span className="font-mono">{ps.step}</span> ({ps.module})
+                                      {ps.corrections.map((c, i) => (
+                                        <span key={i}>; {correctionLine(c)}</span>
+                                      ))}
+                                      {ps.refusal && <span className="text-red-700">; will be refused: {ps.refusal}</span>}
+                                    </li>
+                                  ))}
+                                </ul>
+                                <p className="mt-1 text-[10px] text-sky-700">
+                                  A repair, if a step fails inside its module, is made at most once per step and is recorded here when it happens.
+                                </p>
+                              </>
+                            )}
+                          </div>
+                        )}
                         {msg.unmatchedAnalyses && msg.unmatchedAnalyses.length > 0 && (
                           <div className="rounded-md border border-amber-200 bg-amber-50 p-2">
                             <p className="text-[11px] font-semibold text-amber-800">
@@ -1229,6 +1322,26 @@ export function Agent() {
                         </div>
                       </>
                     )}
+                  </div>
+                )}
+
+                {/* Corrections and repairs the executor made while the plan ran */}
+                {correctionsMadeDuringRun(msg.events).length > 0 && (
+                  <div className="mt-3 rounded-md border border-border bg-slate-50 p-2" data-testid="run-corrections">
+                    <p className="text-[11px] font-semibold">Corrections and repairs made while running:</p>
+                    <ul className="mt-0.5 list-disc pl-4 text-[11px] text-slate-700">
+                      {correctionsMadeDuringRun(msg.events).map((r) => (
+                        <li key={r.step}>
+                          <span className="font-mono">{r.step}</span> ({r.module})
+                          {r.corrections.map((c, i) => (
+                            <span key={`c${i}`}>; corrected {correctionLine(c)}</span>
+                          ))}
+                          {r.repairs.map((c, i) => (
+                            <span key={`r${i}`} className="text-amber-800">; repaired after a failure {correctionLine(c)}</span>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
 
