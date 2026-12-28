@@ -38,7 +38,7 @@ Meta2bAnalyst 由黄世实验室（Huang Shi Lab, The University of Hong Kong）
 | 页面 | 路径 | 内容 |
 |---|---|---|
 | Home | `/` | 入口：四个分析方向的卡片与支持的数据格式 |
-| Upload | `/upload` | 上传自己的数据，或一键载入 4 个 demo 数据集 |
+| Upload | `/upload` | 上传自己的数据，或一键载入 7 个 demo 数据集（4 个来自 Huang mBio 2021，3 个来自公开标志性研究） |
 | Microbiome | `/microbiome` | 物种水平：多样性、组成、差异、网络与功能、进阶分析 |
 | Multi-omics | `/multi-omics` | 代谢组 PCA / 标志物与多组学整合 |
 | Multi-site | `/multi-site` | 多部位比较、部位特异标志物、时间分析、跨部位网络 |
@@ -153,7 +153,7 @@ Data Configuration 里选 Site Column、Subject Column、Time/Visit Column 与 R
 | 整合 | 31 | 见上表，另有多部位一致性、跨部位网络、空间梯度、中介分析、因果效应 |
 | 可视化与报告 | 8 | 热图、火山图、物种柱状图、稀有曲线、UpSet、envfit、报告生成、验证计划 |
 
-- **怎么用**：Agent 页需要先有数据——右上角 *Load demo dataset (4 categories)…* 一键载入 demo，或先在 Upload 页上传。
+- **怎么用**：Agent 页需要先有数据——右上角 *Load demo dataset (7 datasets)…* 一键载入 demo（含 IBD、心脏代谢、CRC 三套公开数据），或先在 Upload 页上传。
   在输入框里用一句话描述目标（例：*Does community structure change across visits?*）→ **Send** 生成计划（可编辑）→ **Execute** 执行 → **Interpret** 解读
 - **现成提示词**：输入框上方的 5 个按钮（Full pipeline demo、Community shifts across visits、Differential marker screen、Microbe–metabolite links、Clinical variable effects），点一下即填入
 - **剧本（playbooks）**：点 **Playbooks** 打开 9 个剧本，不用写提示词——16S 病例对照、宏基因组病例对照、代谢组病例对照、配对干预、
@@ -264,6 +264,7 @@ curl -s http://localhost:8080/health                  # {"status":"healthy",...}
 | `SEED_STUDENT_ACCOUNTS` / `STUDENT_ACCOUNT_PASSWORD` | 课堂账号 `student01`–`student10` | 模板里是 `false`（Compose 文件本身的缺省值是 `true`）/ 内置默认值 `Meta2b-2026` |
 | `M2B_BIND_ADDR` | 绑定地址：`127.0.0.1` 仅本机，`0.0.0.0` 整个局域网 | `127.0.0.1` |
 | `M2B_ACCESS_PASSWORD` / `M2B_ACCESS_USER` | 在逐用户登录之外再加一层站点口令（Nginx basic auth） | 空（关闭）/ `student` |
+| `MCP_ACCESS_TOKEN` | MCP 接口的共享令牌（可选）。设了之后，除各用户自己的登录令牌外也接受它——它是**管理员**身份，只适合教师自己的客户端 | 空 |
 | `KIMI_API_KEY` / `KIMI_BASE_URL` / `KIMI_MODEL` | 大语言模型（任意 OpenAI 兼容接口）；留空则不启用 | 空 |
 | `LLM_PROVIDER` | 接口预设：`kimi`、`bigmodel`、`deepseek`、`openai`；`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` 可覆盖 | `kimi` |
 | `M2B_LLM_DAILY_QUOTA` | 每个用户每天的大语言模型调用次数；`0` 为不限 | 20 |
@@ -318,7 +319,7 @@ Multi-omics、Multi-site、Strain 三个页面也是“选参数 → 点对应�
 
 想在同一个页面换一份数据：*Data Source* → *My Data* → 点另一个数据集的名字，再重新运行即可（重新确认数据后不会沿用上一份数据的结果）。
 
-**第 5 步：自然语言（Agent 页）。** 右上角 *Load demo dataset (4 categories)…* 载入 demo，或使用已上传的会话；
+**第 5 步：自然语言（Agent 页）。** 右上角 *Load demo dataset (7 datasets)…* 载入 demo，或使用已上传的会话；
 在输入框写一句话 → **Send** → 核对生成的计划 → **Execute** → **Interpret**。
 
 **第 6 步：查看与导出。** 侧边栏 **Results** 列出本会话跑过的每个分析，每个结果可单独下载图表与表格，或点 *Download Report* /
@@ -486,13 +487,14 @@ Meta2bAnalyst/
 │   │   ├── pages/            # 页面（上传、各分析页、Agent、结果……）
 │   │   ├── components/       # UI 组件（shadcn/ui）与数据源选择器
 │   │   ├── hooks/ stores/ services/ utils/
-│   │   └── lib/demoDatasets.ts   # 4 个 demo 数据集的定义
+│   │   └── lib/demoDatasets.ts   # 7 个 demo 数据集的定义（文件在 public/examples/demo/）
 │   ├── public/examples/      # 页面上一键载入的 demo 与各管线示例文件
 │   └── e2e/                  # Playwright 端到端测试
 ├── docker/                   # Dockerfile、docker-compose.yml、.env.example、build.sh、Nginx 配置
-├── sample_data/              # demo 数据集（4 个）与标志性研究样例库
-│   ├── microbiome/ metabolome/ multi-omics/ multi-site-multi-omics/
-│   └── collections/          # HMP2、American Gut、EMP 等公开数据的获取说明
+├── sample_data/              # demo 数据集（7 个）与标志性研究样例库
+│   ├── microbiome/ metabolome/ multi-omics/ multi-site-multi-omics/   # Huang mBio 2021
+│   ├── hmp2-ibd-multi-omics/ crc-shotgun/ metacardis-cardiometabolic/   # 公开标志性研究的切片
+│   └── collections/          # HMP2、MetaCardis、Thomas 2019、American Gut、EMP 等完整集合与获取说明
 ├── scripts/                  # 模块执行矩阵、接口检查、知识库挖掘等脚本
 ├── docs/                     # 用户手册、学生指南、API 指南、协议、方法综述、部署与交付设计、验证记录
 │   └── validation/           # 样例数据上的模块矩阵与接口检查、多组学协议证据运行
@@ -548,7 +550,7 @@ Meta2bAnalyst/
 | `/api/v1/sessions/{id}/strain-analysis*`、`/strain-jobs/*` | 4 | 株水平的异步提交、运行、状态、结果 |
 | `/api/v1/sessions/{id}/export*` | 3 | 导出数据 / 结果 / 报告与下载 |
 | `/api/v1/agent/*` | 23 | 模块、计划、执行、剧本、协议、方法速查表、知识库、论文到计划、写作 |
-| `/api/v1/workflows` | 4 | 工作流的保存、读取与删除 |
+| `/api/v1/workflows` | 4 | 工作流模板的保存、列表、读取与删除（每个模板属于保存它的账户） |
 
 分析接口都是同一个模式——提交、轮询、取结果。下面的片段在部署好的栈上运行通过（在仓库根目录执行，用示例数据）：
 
@@ -582,23 +584,38 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 逐个接口的参数、Python / cURL 示例与错误处理见 [docs/api_guide.md](docs/api_guide.md)。
 
+### MCP 接口（给 AI 客户端）
+
+平台的全部功能也以 MCP（Model Context Protocol）工具的形式提供给 AI 客户端（Claude Code、Kimi、Codex 等），端点在 `/mcp/`。它和网页一样需要身份：请求头带 `Authorization: Bearer <token>`，令牌是用户自己的登录令牌（My Data 页的 **Access token** 一栏可以复制；`POST /api/v1/auth/login` 的返回里也有），客户端因此只能看到该用户自己的会话；没有令牌的请求返回 401。配置方法见 [docs/mcp-student-guide.md](docs/mcp-student-guide.md)。
+
 ---
 
 ## 示例数据
 
 ### demo 数据集（Upload 页一键载入，文件在 `sample_data/`）
 
-来自 Huang et al., *mBio* 2021;12(2):e03281-20（[doi:10.1128/mbio.03281-20](https://doi.org/10.1128/mbio.03281-20)，CC BY 4.0）的纵向牙龈多组学研究：
+**来自 Huang et al., *mBio* 2021;12(2):e03281-20**（[doi:10.1128/mbio.03281-20](https://doi.org/10.1128/mbio.03281-20)，CC BY 4.0）的纵向牙龈多组学研究：
 
 | 数据集 | 内容 | 形状 |
 |---|---|---|
 | Microbiome | 属水平丰度表 + 元数据（19 个临床 / 随访变量） | 45 × 261 |
 | Metabolome | 代谢物丰度表 + 元数据（15 个变量） | 1125 × 261 |
 | Multi-omics | 以上两张表 + 合并的元数据 | |
-| Multi-site Multi-omics | 唾液 + 尿液：GTDB 物种表各一张、正 / 负离子代谢组表各两张、各部位元数据 | 101 名受试者 |
+| Multi-site Multi-omics | 唾液 + 尿液：GTDB 物种表各一张、唾液正 / 负离子代谢组表各一张、各部位元数据（本仓库没有尿液代谢组，见该目录 README） | 101 名受试者 |
 
 样本 ID 形如 `H3003_0`（受试者 + 就诊次）；可用的分组变量有 `Group`、`Visit`、`Plaque`、`Host_ID` 等。
 多部位数据集的说明见 [sample_data/multi-site-multi-omics/README.md](sample_data/multi-site-multi-omics/README.md)。
+
+**三个公开标志性研究的切片**（每套都由可复现的脚本从完整集合切出，README 写明切法、字段与已知限制）：
+
+| 数据集 | 来源 | 内容 | 形状 |
+|---|---|---|---|
+| IBD Multi-omics (HMP2) | HMP2 / IBDMDB，Lloyd-Price et al. *Nature* 2019（CC BY 4.0） | 每名受试者首个两层都有的访视：MetaPhlAn 物种表 + 代谢组特征表 + 元数据（`diagnosis` CD / UC / nonIBD、`site`、`age`、`sex`） | 578 物种、2000 代谢特征 × 106 人 |
+| Cardiometabolic Multi-omics (MetaCardis) | MetaCardis，Fromentin et al. *Nat Med* 2022（CC BY 4.0） | 物种表 + **有化合物名的**血清代谢物（1,212 个）+ 元数据（`status` HC / MMC / UMCC / IHD、`country`、`bmi`、`diabetes`、`crp` 等） | 729 物种、1212 代谢物 × 843 人 |
+| CRC Shotgun (Thomas 2019) | Thomas et al. *Nat Med* 2019；表取自 Zenodo 11397775（CC-zero） | 物种相对丰度表 + 分组元数据（`Group` CRC / control） | 241 物种 × 193 样本 |
+
+菌群里还有哪些公开多组学数据可用、各自的获取方式与限制，见综述 [docs/public_multiomics_datasets.md](docs/public_multiomics_datasets.md)
+（82 个 DOI 逐条核实；含常见误引更正）。
 
 ### 各管线的示例文件
 
@@ -613,8 +630,8 @@ curl -s -X DELETE http://localhost:8080/api/v1/sessions/$SID -H "$AUTH"         
 
 ## 验证
 
-- **后端测试**：`backend/tests/`（pytest），1776 例——解析器、每个分析模块、接口契约与回归（2026-12-27，在后端镜像里挂入当前代码按下面的命令运行：1774 通过、2 跳过——这两例只在 R 或 R 包 mixOmics 不可用时运行；约 9 分钟。精简代码时删掉的函数对应的 52 例测试一并删除，此前为 1826 通过）
-- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果，共 69 例（含图片导出 PNG / SVG / PDF）
+- **后端测试**：`backend/tests/`（pytest），1806 例——解析器、每个分析模块、接口契约与回归（2026-12-28，在后端镜像里挂入当前代码按下面的命令运行：1804 通过、2 跳过——这两例只在 R 或 R 包 mixOmics 不可用时运行；屏蔽 R 再跑一遍：1766 通过、33 跳过、0 失败。其中账户隔离与 MCP 鉴权 23 例、执行流与可复现性 15 例）
+- **端到端测试**：`frontend/e2e/`（Playwright），在部署好的栈上逐页上传、运行、核对结果；CI 运行 73 例（上传页 9、分析页 56、剧本 2、论文计划 2、Paper2Agent 链 2、Workflow Builder 归属 1、MCP 访问 1；含图片导出 PNG / SVG / PDF）
 - **样例数据全量复检**：80 个 Agent 模块 × 6 个数据集共 480 格——298 格完整产出，182 格如实拒绝（每格附可据以行动的说明），0 格崩溃或超时（2026-12-25 复检：此前“完整”的 4 格其实把性别当成了身体部位，现为如实拒绝）；
   分析页 74 个接口——59 个正常，15 个预期拒绝，0 个错误。记录见 [docs/validation/sample_data_modules/](docs/validation/sample_data_modules/)
 - **多组学协议证据运行**：见 [docs/validation/multiomics_protocol/](docs/validation/multiomics_protocol/)
@@ -636,7 +653,8 @@ docker run --rm -v "$PWD/backend/app:/app/app:ro" -v "$PWD/backend/tests:/app/te
 
 # 端到端测试（需要开发栈在运行）
 cd frontend && npm ci && E2E_BASE_URL=http://localhost:8080 npx playwright test \
-  e2e/upload.spec.ts e2e/modules.spec.ts e2e/playbooks.spec.ts e2e/paper_saved_plan.spec.ts --workers=1
+  e2e/upload.spec.ts e2e/modules.spec.ts e2e/playbooks.spec.ts e2e/paper_saved_plan.spec.ts \
+  e2e/paper2agent.spec.ts e2e/workflow_builder.spec.ts e2e/mcp_access.spec.ts --workers=1
 ```
 
 ---
@@ -698,6 +716,7 @@ A: 分析计算都在您自己的服务器或 Docker 容器里完成，不上传
 - **大语言模型**（可选）：只有在配置了密钥时，Agent 页的规划、解读和“从论文到计划”才会把提示词（可能包含列名、统计摘要）发送给所配置的接口；
   不配置密钥则不联网
 
+会话、保存的工作流以及 Agent 与 MCP 接口都按用户隔离：一个登录用户看不到、也改不了别人的私有会话和工作流；访客只能使用共享的示例会话。
 会话与文件由用户在 My Data 页删除；管理员删除用户时，该用户的会话保留为共享会话。
 
 ### Q: 为什么样本名匹配失败？

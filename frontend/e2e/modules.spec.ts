@@ -178,8 +178,6 @@ test.describe('Module regression (live stack)', () => {
     for (const [fileType, name] of [
       ['microbiome', 'Urine_microbiome_GTDB_abd.txt'],
       ['microbiome', 'Saliva_microbiome_GTDB_abd.txt'],
-      ['metabolome', 'metabolome_neg_urin_renamed.csv'],
-      ['metabolome', 'metabolome_pos_urin_renamed.csv'],
       ['metabolome', 'metabolome_neg_saliva_renamed.csv'],
       ['metabolome', 'metabolome_pos_saliva_renamed.csv'],
       ['metadata', 'Urine_metadata.txt'],

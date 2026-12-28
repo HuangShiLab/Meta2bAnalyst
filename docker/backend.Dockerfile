@@ -58,12 +58,16 @@ COPY backend/app/ ./app/
 COPY backend/scripts/ ./scripts/
 COPY backend/examples/ ./examples/
 
-# Worked-example datasets (Huang mBio 2021, reorganized 2026-08-26 into four
-# categories: microbiome / metabolome / multi-omics / multi-site-multi-omics).
-# The browser-facing demo copies ship with the frontend as static files
+# Worked-example datasets: Huang mBio 2021 (reorganized 2026-08-26 into four
+# categories: microbiome / metabolome / multi-omics / multi-site-multi-omics)
+# and three public landmark cuts (hmp2-ibd-multi-omics, crc-shotgun,
+# metacardis-cardiometabolic). The
+# browser-facing demo copies ship with the frontend as static files
 # (frontend/public/examples/demo/); this copy is for exercising the pipeline
-# inside the container.
-COPY sample_data/microbiome/ sample_data/metabolome/ sample_data/multi-omics/ sample_data/multi-site-multi-omics/ ./sample_data/
+# and the MCP demo loader inside the container.
+COPY sample_data/microbiome/ sample_data/metabolome/ sample_data/multi-omics/ sample_data/multi-site-multi-omics/ \
+     sample_data/hmp2-ibd-multi-omics/ sample_data/crc-shotgun/ \
+     sample_data/metacardis-cardiometabolic/ ./sample_data/
 
 # ── Plotly static export (kaleido) ───────────────────────────────────────────
 # kaleido v1 renders through a real Chrome. On linux/arm64 (Apple Silicon) there

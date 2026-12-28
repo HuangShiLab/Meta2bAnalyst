@@ -1,10 +1,11 @@
 """Agent endpoints coverage check (Part 2): the 9 endpoints not covered by
 agent_functional_check.py. Dev/QA tool."""
 import json
+import os
 import time
 import urllib.request
 
-BASE = "http://localhost:8080/api/v1"
+BASE = os.environ.get("M2B_BASE_URL", "http://localhost:8080").rstrip("/") + "/api/v1"
 TOKEN = None
 RESULTS = []
 

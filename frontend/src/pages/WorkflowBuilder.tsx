@@ -302,6 +302,7 @@ function DAGCanvas() {
   return (
     <div
       ref={canvasRef}
+      data-testid="wf-canvas"
       className="flex-1 relative bg-[#f8f9fa] overflow-hidden"
       onDrop={onDrop}
       onDragOver={(e) => e.preventDefault()}
@@ -530,7 +531,7 @@ export default function WorkflowBuilder() {
   } = useWorkflowStore();
   const [sessionId, setSessionId] = useState("");
   const [sessions, setSessions] = useState<{ id: string; name: string; file_count: number }[]>([]);
-  const [templates, setTemplates] = useState<{ id: string; name: string; n_steps: number }[]>([]);
+  const [templates, setTemplates] = useState<{ id: string; name: string; n_steps: number; shared?: boolean }[]>([]);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveDesc, setSaveDesc] = useState("");
@@ -687,7 +688,7 @@ export default function WorkflowBuilder() {
             onChange={(e) => setSessionId(e.target.value)}
           />
           <Select onValueChange={handleLoad}>
-            <SelectTrigger className="h-8 w-36 text-xs">
+            <SelectTrigger className="h-8 w-36 text-xs" data-testid="wf-load">
               <FolderOpen className="w-3.5 h-3.5 mr-1" />
               <SelectValue placeholder="Load…" />
             </SelectTrigger>
@@ -699,7 +700,8 @@ export default function WorkflowBuilder() {
               ) : (
                 templates.map((t) => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name} ({t.n_steps})
+                    {t.name}
+                    {t.shared ? " (shared)" : ""} ({t.n_steps})
                   </SelectItem>
                 ))
               )}
@@ -759,11 +761,12 @@ export default function WorkflowBuilder() {
           <DialogHeader>
             <DialogTitle>Save Workflow</DialogTitle>
             <DialogDescription>
-              Save the current canvas as a named template. Saving under an existing name overwrites it.
+              Save the current canvas as a named template of yours. Saving under the name of one of your own templates overwrites it.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Input
+              data-testid="wf-save-name"
               placeholder="Workflow name"
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}

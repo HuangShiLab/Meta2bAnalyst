@@ -329,7 +329,7 @@ def _compute_pca(df: pd.DataFrame, n_components: int = 2) -> pd.DataFrame:
     X = df.T.fillna(0).astype(float).values
     scaler = StandardScaler()
     Xs = scaler.fit_transform(X)
-    pca = PCA(n_components=n_components)
+    pca = PCA(n_components=n_components, random_state=42)
     pcs = pca.fit_transform(Xs)
     pcs_df = pd.DataFrame(
         pcs,

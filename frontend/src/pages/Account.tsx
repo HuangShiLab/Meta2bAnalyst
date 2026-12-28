@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Database, Trash2, Loader2, RefreshCw } from "lucide-react";
+import { Copy, Database, Eye, EyeOff, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import api from "@/utils/api";
 import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,9 @@ function formatMB(bytes: number): string {
 
 export function Account() {
   const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  const [showToken, setShowToken] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -210,6 +213,47 @@ export function Account() {
           )}
         </CardContent>
       </Card>
+
+      {token && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Access token</CardTitle>
+          </CardHeader>
+          <CardContent className="max-w-xl space-y-2">
+            <p className="text-sm text-muted-foreground">
+              For scripts and agent clients (the MCP endpoint at <code>/mcp/</code>): send it as{" "}
+              <code>Authorization: Bearer &lt;token&gt;</code>. It works like your password — anyone
+              holding it can open your sessions — and stops working by itself after three days.
+            </p>
+            <div className="flex items-center gap-2">
+              <code data-testid="access-token" className="flex-1 truncate rounded border bg-muted px-2 py-1.5 font-mono text-xs">
+                {showToken ? token : `${token.slice(0, 12)}…${token.slice(-6)}`}
+              </code>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={showToken ? "Hide token" : "Show token"}
+                onClick={() => setShowToken((v) => !v)}
+              >
+                {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(token);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+              >
+                <Copy className="mr-2 h-4 w-4" /> {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

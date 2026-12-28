@@ -116,8 +116,8 @@ test_payload.json
 report_images/
 report_output/
 # sample_data/: ignore its *contents* by default (never the directory
-# itself, or negations cannot take effect), then re-include the four
-# demo-dataset subdirectories — they are bundled into the backend image
+# itself, or negations cannot take effect), then re-include the demo
+# subdirectories (four Huang 2021 cuts and three public landmark cuts) — they are bundled into the backend image
 # (docker/backend.Dockerfile COPY), used by scripts/pipeline_smoke.py and
 # the MCP load_demo_dataset tool. Without these tracked, a fresh clone
 # cannot build the image. The same files back the frontend demo bar.
@@ -127,6 +127,9 @@ sample_data/*
 !/sample_data/metabolome/
 !/sample_data/multi-omics/
 !/sample_data/multi-site-multi-omics/
+!/sample_data/hmp2-ibd-multi-omics/
+!/sample_data/crc-shotgun/
+!/sample_data/metacardis-cardiometabolic/
 # Landmark-study collection for agent/playbook testing; its own
 # .gitignore excludes the bulky _raw/ downloads.
 !/sample_data/collections/

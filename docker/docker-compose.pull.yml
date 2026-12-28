@@ -59,6 +59,9 @@ services:
       # override the built-in default (the backend refuses to seed classroom
       # accounts with a blank password).
       STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-Meta2b-2026}
+      # Shared credential for MCP clients (/mcp); empty = users send their own
+      # sign-in token instead. Only ever set on the backend: the worker serves no MCP.
+      MCP_ACCESS_TOKEN: ${MCP_ACCESS_TOKEN:-}
       # LLM assist (optional). Leave KIMI_API_KEY empty to run without LLM:
       # analyses are unaffected; the planner falls back to rules and
       # interpretation to templates. Any OpenAI-compatible endpoint works.

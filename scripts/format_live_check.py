@@ -103,6 +103,5 @@ for name, path in cases.items():
     except Exception as e:  # noqa: BLE001
         results[name] = {"ok": False, "error": str(e)[:150]}
 
-print(json.dumps if False else None)
 for k, v in results.items():
     print(k, "->", v)

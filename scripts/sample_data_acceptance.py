@@ -1,14 +1,19 @@
 """Sample-data acceptance: every dataset in sample_data/ must survive the
-real API path (chunked upload -> validator -> one-shot analysis)."""
+real API path (chunked upload -> validator -> one-shot analysis).
+
+    M2B_BASE_URL=http://localhost:8080 python3 scripts/sample_data_acceptance.py
+"""
 import io
 import json
+import os
 import sys
 import urllib.request
 import uuid
+from pathlib import Path
 
-BASE = "http://localhost:8080/api/v1"
+BASE = os.environ.get("M2B_BASE_URL", "http://localhost:8080").rstrip("/") + "/api/v1"
 TOKEN = None
-ROOT = "/Users/macstudio/Downloads/meta2banalyst/sample_data"
+ROOT = str(Path(__file__).resolve().parents[1] / "sample_data")
 RESULTS = []
 
 
@@ -146,17 +151,32 @@ def main():
         (f"{ROOT}/multi-site-multi-omics/Saliva_metadata.txt", "metadata"),
     ], "分析唾液菌群与代谢物的跨组学关联")
 
-    # D2. multi-site (Urine): the two *_urin metabolome CSVs actually carry
-    # SALIVA sample IDs (u52_S_N... vs metadata u*_U_*) -- an upstream data
-    # packaging error. The platform must run the usable part AND disclose the
-    # unloaded metabolome via data_warnings.
+    # D2. multi-site (Urine): microbiome + metadata. The repo holds no urine
+    # metabolome (the two *_urin CSVs of the upstream download carry saliva
+    # sample IDs and are no longer distributed).
     run_dataset("multi-site/urine", [
         (f"{ROOT}/multi-site-multi-omics/Urine_microbiome_GTDB_abd.txt", "microbiome"),
-        (f"{ROOT}/multi-site-multi-omics/metabolome_neg_urin_renamed.csv", "metabolome"),
         (f"{ROOT}/multi-site-multi-omics/Urine_metadata.txt", "metadata"),
     ], "比较两组之间的菌群差异")
 
-    # E. collections upload pairs
+    # E. the two public landmark cuts the browser ships as demo datasets
+    run_dataset("public/hmp2-ibd-multi-omics", [
+        (f"{ROOT}/hmp2-ibd-multi-omics/HMP2_species.tsv", "microbiome"),
+        (f"{ROOT}/hmp2-ibd-multi-omics/HMP2_metabolites.tsv", "metabolome"),
+        (f"{ROOT}/hmp2-ibd-multi-omics/HMP2_metadata.tsv", "metadata"),
+    ], "比较CD、UC与非IBD对照的菌群差异，并分析菌群与代谢物的关联")
+    run_dataset("public/metacardis-cardiometabolic", [
+        (f"{ROOT}/metacardis-cardiometabolic/MetaCardis_species.tsv", "microbiome"),
+        (f"{ROOT}/metacardis-cardiometabolic/MetaCardis_serum_metabolites.tsv", "metabolome"),
+        (f"{ROOT}/metacardis-cardiometabolic/MetaCardis_metadata.tsv", "metadata"),
+    ], "比较IHD组与HC对照的菌群和血清代谢物差异，并分析两者的关联")
+    run_dataset("public/crc-shotgun", [
+        (f"{ROOT}/crc-shotgun/thomas_species_abundance.tsv", "microbiome"),
+        (f"{ROOT}/crc-shotgun/thomas_metadata.tsv", "metadata"),
+    ], "比较CRC与对照的菌群差异并筛选标志物")
+
+    # F. collections upload pairs
+
     run_dataset("collections/hmp2-mbx", [
         (f"{ROOT}/collections/hmp2_ibdmdb_2019/hmp2_mbx_upload.tsv", "metabolome"),
     ], "对代谢组做PCA降维")

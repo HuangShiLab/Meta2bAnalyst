@@ -3,17 +3,25 @@
 Exposes the analysis platform as MCP tools, in the spirit of Paper2Agent
 (Miao et al., Nature 2026, doi:10.1038/s41586-026-11044-y): instead of a
 passive web UI, any MCP-compatible client (Claude Code, Kimi, Codex, ...) can
-drive the full 56-module analysis pipeline through natural language.
+drive the full analysis pipeline through natural language.
 
 Design: the tools are a thin loopback layer over our own REST API
 (127.0.0.1:8000), so behaviour is byte-identical to what the frontend gets —
-same validation, same engines, same error messages. A short-lived service
-token is minted internally so uploads and session creation work even though
-guests are read-only.
+same validation, same engines, same error messages.
+
+Access: the endpoint sits outside /api/, so the platform's auth gate never
+sees it; ``MCPAuthMiddleware`` is its gate. With accounts on, a client must
+send ``Authorization: Bearer <token>``, either its own sign-in token — the
+tools then run as that account and the REST gate scopes every session — or
+the deployment's ``MCP_ACCESS_TOKEN``, which runs them as administrator.
+Without it the request is refused. With accounts off the endpoint is open and
+the tools run as a minted service identity, as before.
 
 Mount: see app.main (mounted at /mcp).
 """
 import base64
+import contextvars
+import hmac
 import logging
 import os
 import time
@@ -23,6 +31,9 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 from fastmcp import FastMCP
+from fastapi.responses import JSONResponse
+
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -105,12 +116,24 @@ _DEMO_FILES: Dict[str, List[Dict[str, str]]] = {
     "multi-site-multi-omics": [
         {"name": "Urine_microbiome_GTDB_abd.txt", "file_type": "microbiome", "dir": "multi-site-multi-omics"},
         {"name": "Saliva_microbiome_GTDB_abd.txt", "file_type": "microbiome", "dir": "multi-site-multi-omics"},
-        {"name": "metabolome_neg_urin_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
-        {"name": "metabolome_pos_urin_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "metabolome_neg_saliva_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "metabolome_pos_saliva_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "Urine_metadata.txt", "file_type": "metadata", "dir": "multi-site-multi-omics"},
         {"name": "Saliva_metadata.txt", "file_type": "metadata", "dir": "multi-site-multi-omics"},
+    ],
+    "hmp2-ibd-multi-omics": [
+        {"name": "HMP2_species.tsv", "file_type": "microbiome", "dir": "hmp2-ibd-multi-omics"},
+        {"name": "HMP2_metabolites.tsv", "file_type": "metabolome", "dir": "hmp2-ibd-multi-omics"},
+        {"name": "HMP2_metadata.tsv", "file_type": "metadata", "dir": "hmp2-ibd-multi-omics"},
+    ],
+    "crc-shotgun": [
+        {"name": "thomas_species_abundance.tsv", "file_type": "microbiome", "dir": "crc-shotgun"},
+        {"name": "thomas_metadata.tsv", "file_type": "metadata", "dir": "crc-shotgun"},
+    ],
+    "metacardis-cardiometabolic": [
+        {"name": "MetaCardis_species.tsv", "file_type": "microbiome", "dir": "metacardis-cardiometabolic"},
+        {"name": "MetaCardis_serum_metabolites.tsv", "file_type": "metabolome", "dir": "metacardis-cardiometabolic"},
+        {"name": "MetaCardis_metadata.tsv", "file_type": "metadata", "dir": "metacardis-cardiometabolic"},
     ],
 }
 
@@ -132,10 +155,85 @@ def _service_token() -> str:
         db.close()
 
 
+# The caller's own sign-in token for the request being served; None means the
+# request carries no user identity (accounts off, or the deployment token).
+_caller_token: "contextvars.ContextVar[Optional[str]]" = contextvars.ContextVar(
+    "mcp_caller_token", default=None
+)
+
+_DENIED = {
+    "detail": "MCP access needs an Authorization header: 'Authorization: Bearer <token>', "
+              "where <token> is your Meta2bAnalyst sign-in token (POST /api/v1/auth/login, "
+              "or the token shown on the Account page) or the deployment's MCP_ACCESS_TOKEN.",
+}
+
+
+def _admit(token: Optional[str]) -> Optional[str]:
+    """Decide whether an MCP request may enter. Returns the token its tools
+    should run with (the caller's own), or None to run as the deployment's
+    service identity. Raises HTTPException(401) when it may not."""
+    from fastapi import HTTPException
+
+    if not token:
+        raise HTTPException(status_code=401, detail=_DENIED["detail"])
+    if settings.MCP_ACCESS_TOKEN and hmac.compare_digest(token, settings.MCP_ACCESS_TOKEN):
+        return None
+    from app.database import SessionLocal
+    from app.models import User
+    from app.services.auth import verify_token
+
+    payload = verify_token(token)
+    if payload:
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(User.id == payload["sub"]).first()
+            if user is not None and user.is_active:
+                return token
+        finally:
+            db.close()
+    raise HTTPException(status_code=401, detail=_DENIED["detail"])
+
+
+class MCPAuthMiddleware:
+    """The auth gate for /mcp, which the platform's gate skips (it only covers
+    /api/). Before this existed the endpoint was open to anyone who could
+    reach the site and ran every tool as administrator."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not settings.AUTH_REQUIRED:
+            await self.app(scope, receive, send)
+            return
+        header = ""
+        for name, value in scope.get("headers", []):
+            if name == b"authorization":
+                header = value.decode("latin-1")
+                break
+        token = header[7:].strip() if header.lower().startswith("bearer ") else None
+        try:
+            caller = _admit(token)
+        except Exception as exc:  # HTTPException carries status 401
+            status = getattr(exc, "status_code", 401)
+            detail = getattr(exc, "detail", _DENIED["detail"])
+            await JSONResponse(status_code=status, content={"detail": detail})(scope, receive, send)
+            return
+        reset = _caller_token.set(caller)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            _caller_token.reset(reset)
+
+
 def _client() -> httpx.AsyncClient:
+    """Loopback client for the tools: as the calling account when the request
+    brought its own token, otherwise as the service identity."""
+    caller = _caller_token.get()
+    token = caller if caller else _service_token()
     return httpx.AsyncClient(
         base_url=_API_BASE,
-        headers={"Authorization": f"Bearer {_service_token()}"},
+        headers={"Authorization": f"Bearer {token}"},
         timeout=httpx.Timeout(600.0, connect=10.0),
     )
 
@@ -239,7 +337,9 @@ async def load_demo_dataset(category: str) -> Dict[str, Any]:
     """Create a session pre-loaded with a bundled demo dataset.
 
     category: microbiome | metabolome | multi-omics | multi-site-multi-omics
-    (Huang mBio 2021 gingivitis cohort; multi-site is a saliva+urine cohort).
+    (Huang mBio 2021 gingivitis cohort; multi-site is a saliva+urine cohort)
+    or hmp2-ibd-multi-omics | crc-shotgun | metacardis-cardiometabolic (public
+    landmark datasets: HMP2/IBDMDB, Thomas 2019, MetaCardis; see sample_data/).
     Returns the new session id.
     """
     if category not in _DEMO_FILES:

@@ -1,8 +1,11 @@
 /**
  * Demo datasets served as static files from /examples/demo/<id>/.
  *
- * Four categories matching sample_data/: single-omics (microbiome,
- * metabolome), multi-omics, and multi-site-multi-omics. Loading a dataset
+ * The first four match the folders of sample_data/ (Huang mBio 2021 and the
+ * multi-site study): single-omics (microbiome, metabolome), multi-omics, and
+ * multi-site-multi-omics. The last two are public landmark datasets, cut to
+ * one table per layer so that they load in one click (sample_data/collections/
+ * has the full collections and how each cut was made). Loading a dataset
  * creates a fresh session and uploads every file with its declared file_type,
  * so the Agent / analysis pages can run immediately.
  */
@@ -17,7 +20,14 @@ export interface DemoFile {
 }
 
 export interface DemoDataset {
-  id: "microbiome" | "metabolome" | "multi-omics" | "multi-site-multi-omics";
+  id:
+    | "microbiome"
+    | "metabolome"
+    | "multi-omics"
+    | "multi-site-multi-omics"
+    | "hmp2-ibd-multi-omics"
+    | "crc-shotgun"
+    | "metacardis-cardiometabolic";
   label: string;
   description: string;
   sessionName: string;
@@ -60,17 +70,53 @@ export const DEMO_DATASETS: DemoDataset[] = [
   {
     id: "multi-site-multi-omics",
     label: "Multi-site Multi-omics",
-    description: "Saliva + urine: GTDB microbiome tables, neg/pos metabolome tables and per-site metadata (8 files)",
+    description: "Saliva + urine: GTDB microbiome tables, saliva neg/pos metabolome tables and per-site metadata (6 files)",
     sessionName: "Demo - Multi-site Multi-omics",
     files: [
       { name: "Urine_microbiome_GTDB_abd.txt", fileType: "microbiome" },
       { name: "Saliva_microbiome_GTDB_abd.txt", fileType: "microbiome" },
-      { name: "metabolome_neg_urin_renamed.csv", fileType: "metabolome" },
-      { name: "metabolome_pos_urin_renamed.csv", fileType: "metabolome" },
       { name: "metabolome_neg_saliva_renamed.csv", fileType: "metabolome" },
       { name: "metabolome_pos_saliva_renamed.csv", fileType: "metabolome" },
       { name: "Urine_metadata.txt", fileType: "metadata" },
       { name: "Saliva_metadata.txt", fileType: "metadata" },
+    ],
+  },
+  {
+    id: "hmp2-ibd-multi-omics",
+    label: "IBD Multi-omics (HMP2)",
+    description:
+      "Public · IBDMDB/HMP2, Lloyd-Price 2019: 106 participants (CD / UC / nonIBD), one sample each · " +
+      "578 MetaPhlAn species + 2,000 metabolite features, paired by participant · diagnosis, site, age, sex",
+    sessionName: "Demo - IBD multi-omics (HMP2)",
+    files: [
+      { name: "HMP2_species.tsv", fileType: "microbiome" },
+      { name: "HMP2_metabolites.tsv", fileType: "metabolome" },
+      { name: "HMP2_metadata.tsv", fileType: "metadata" },
+    ],
+  },
+  {
+    id: "metacardis-cardiometabolic",
+    label: "Cardiometabolic Multi-omics (MetaCardis)",
+    description:
+      "Public · Fromentin 2022 Nat Med: 843 participants (HC / MMC / UMCC / IHD), one sample each · " +
+      "729 gut species + 1,212 named serum metabolites, paired by participant · status, age, sex, BMI, diabetes, CRP",
+    sessionName: "Demo - Cardiometabolic multi-omics (MetaCardis)",
+    files: [
+      { name: "MetaCardis_species.tsv", fileType: "microbiome" },
+      { name: "MetaCardis_serum_metabolites.tsv", fileType: "metabolome" },
+      { name: "MetaCardis_metadata.tsv", fileType: "metadata" },
+    ],
+  },
+  {
+    id: "crc-shotgun",
+    label: "CRC Shotgun (Thomas 2019)",
+    description:
+      "Public · Thomas 2019 Nat Med: 193 stool metagenomes (101 CRC / 92 control) · " +
+      "241 species relative abundances (MetaPhlAn) + group metadata",
+    sessionName: "Demo - CRC shotgun (Thomas 2019)",
+    files: [
+      { name: "thomas_species_abundance.tsv", fileType: "microbiome" },
+      { name: "thomas_metadata.tsv", fileType: "metadata" },
     ],
   },
 ];

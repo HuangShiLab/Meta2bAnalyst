@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.config import settings
 from app.database import get_db
-from app.models import User
+from app.models import Session as SessionModel, User
 
 logger = logging.getLogger(__name__)
 
@@ -156,3 +156,34 @@ def user_can_access_session(user: User, session) -> bool:
         return True
     owner_id = getattr(session, "user_id", None)
     return owner_id is None or owner_id == user.id
+
+
+def user_can_access_workflow(user: User, template) -> bool:
+    """The same rule for a saved workflow template."""
+    return user_can_access_session(user, template)
+
+
+def guard_session_access(request: Request, db: DBSession, session_id: Optional[str]) -> None:
+    """Apply the auth gate's session rule where the gate cannot see the
+    session: the gate matches ``/sessions/{id}`` paths, and the agent
+    endpoints carry the id in their body. Without that check any signed-in
+    account (or a guest) could plan and run analyses on another account's
+    private session by naming its id. With authentication off, or for an
+    ownerless (shared) session, nothing is refused; unknown ids are left to
+    the route's own handling."""
+    if not settings.AUTH_REQUIRED or not session_id:
+        return
+    sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    if sess is None or sess.user_id is None:
+        return
+    user = getattr(request.state, "user", None)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in to work with this session",
+        )
+    if not user_can_access_session(user, sess):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this session",
+        )

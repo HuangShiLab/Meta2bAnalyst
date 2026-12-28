@@ -1,0 +1,107 @@
+#SampleID	diagnosis	week_num	site	age	sex	race	antibiotics	age_at_diagnosis
+C3001	CD	0	Cedars-Sinai	43	Female	White	No	28
+C3002	CD	0	Cedars-Sinai	76	Female	White	No	47
+C3003	UC	7	Cedars-Sinai	43	Female	White	Yes	29
+C3004	UC	0	Cedars-Sinai	47	Female	White	No	33
+C3005	UC	15	Cedars-Sinai	76	Female	White	No	58
+C3006	UC	0	Cedars-Sinai	32	Male	White	No	24
+C3008	CD	0	Cedars-Sinai	53	Female	White	Yes	24
+C3009	CD	8	Cedars-Sinai	56	Male	White	No	44
+C3010	CD	0	Cedars-Sinai	51	Female	White	No	30
+C3011	UC	0	Cedars-Sinai	37	Female	White	No	25
+C3012	CD	0	Cedars-Sinai	37	Female	White	No	30
+C3013	UC	0	Cedars-Sinai	26	Female	White	No	13
+C3015	UC	0	Cedars-Sinai	50	Female	White	No	37
+C3016	CD	0	Cedars-Sinai	32	Female	White	No	12
+C3017	CD	0	Cedars-Sinai	45	Male	Other	Yes	8
+C3021	CD	1	Cedars-Sinai	38	Female	White	No	29
+C3022	nonIBD	0	Cedars-Sinai	69	Male	White	No	
+C3023	CD	8	Cedars-Sinai	60	Male	White	No	45
+C3027	CD	2	Cedars-Sinai	36	Female	White	No	29
+C3028	CD	4	Cedars-Sinai	33	Male	White	No	22
+C3029	UC	15	Cedars-Sinai	32	Male	White	No	20
+C3030	CD	0	Cedars-Sinai	44	Male	White	No	5
+C3031	CD	10	Cedars-Sinai		Female	White	Yes	18
+C3032	UC	4	Cedars-Sinai	42	Female	White	No	19
+C3034	UC	0	Cedars-Sinai	36	Female	White	No	35
+C3035	CD	12	Cedars-Sinai	62	Male	White	No	30
+C3037	UC	4	Cedars-Sinai	46	Female	White	No	28
+E5001	CD	0	Emory	8	Female	More than one race	No	8
+E5004	UC	5	Emory	7	Female	Black or African American	No	7
+E5009	CD	2	Emory	17	Female	White	Yes	
+E5013	CD	0	Emory	15	Female	More than one race	No	15
+H4001	CD	5	Cincinnati	14	Male	White	No	14
+H4004	CD	4	Cincinnati	14	Male	White	No	14
+H4006	CD	6	Cincinnati	8	Male	White	No	8
+H4007	CD	0	Cincinnati	15	Female	White	No	15
+H4008	nonIBD	0	Cincinnati	13	Female	White	No	
+H4009	nonIBD	0	Cincinnati	6	Female	White	No	
+H4010	UC	0	Cincinnati	13	Male	Black or African American	No	13
+H4013	nonIBD	0	Cincinnati	8	Male	More than one race	No	
+H4014	CD	0	Cincinnati	10	Female	White	No	10
+H4015	CD	2	Cincinnati	15	Male	White	No	15
+H4016	nonIBD	0	Cincinnati	10	Female	White	No	
+H4017	CD	9	Cincinnati	16	Female	White	No	16
+H4018	nonIBD	0	Cincinnati	13	Female	White	No	
+H4019	UC	0	Cincinnati	11	Female	Black or African American	No	11
+H4020	CD	4	Cincinnati	13	Male	White	No	13
+H4022	nonIBD	0	Cincinnati	9	Female	White	No	
+H4023	nonIBD	0	Cincinnati	16	Male	White	No	
+H4024	nonIBD	3	Cincinnati	11	Male	White	No	
+H4027	UC	2	Cincinnati	15	Male	White	No	15
+H4028	CD	24	Cincinnati	13	Female	White	No	13
+H4030	CD	4	Cincinnati	16	Male	White	No	16
+H4031	CD	8	Cincinnati	12	Male	White	No	12
+H4032	CD	4	Cincinnati	12	Male	White	No	12
+H4035	UC	4	Cincinnati	16	Male	White	No	16
+H4038	CD	2	Cincinnati	15	Male	White	No	15
+H4039	CD	0	Cincinnati	12	Female	White	Yes	12
+H4040	UC	0	Cincinnati	17	Female	White	No	13
+H4042	UC	0	Cincinnati	15	Male	White	Yes	15
+H4043	CD	33	Cincinnati	14	Female	White	No	14
+H4044	UC	0	Cincinnati	16	Male	White	No	16
+H4045	nonIBD	0	Cincinnati	14	Female	White	No	
+M2008	CD	0	MGH	30	Female	White	No	30
+M2014	CD	4	MGH	30	Male	White	No	30
+M2021	CD	6	MGH	26	Male	White	No	26
+M2025	CD	0	MGH	43	Female	White	No	43
+M2026	UC	2	MGH	21	Female	White	No	21
+M2027	CD	0	MGH	41	Male	Other	No	41
+M2028	CD	0	MGH	24	Female	White	No	24
+M2034	CD	7	MGH	22	Female	White	No	22
+M2039	nonIBD	0	MGH	40	Female	White	No	
+M2041	nonIBD	0	MGH	55	Male	White	No	
+M2042	nonIBD	0	MGH	44	Male	White	No	
+M2047	nonIBD	0	MGH	57	Male	White	No	
+M2048	nonIBD	0	MGH	28	Male	White	No	
+M2060	nonIBD	2	MGH	62	Female	White	No	
+M2061	nonIBD	4	MGH	56	Male	White	No	
+M2064	UC	11	MGH	74	Male	More than one race	No	74
+M2068	CD	39	MGH	19	Female	White	No	19
+M2069	UC	4	MGH	29	Female	White	No	29
+M2071	UC	0	MGH	26	Female	White	No	23
+M2072	nonIBD	9	MGH	51	Male	White	No	
+M2075	nonIBD	0	MGH	61	Male	White	No	
+M2077	nonIBD	0	MGH	32	Female	White	No	
+M2079	nonIBD	0	MGH	29	Male	White	No	
+M2083	UC	8	MGH	25	Male	White	No	20
+M2084	nonIBD	0	MGH	23	Female	White	No	
+M2085	CD	0	MGH	23	Male	White	Yes	24
+M2097	nonIBD	9	MGH	21	Male	White	No	
+M2103	UC	2	MGH	35	Female	White	No	35
+P6005	CD	0	MGH Pediatrics	11	Male	White	No	11
+P6009	CD	13	MGH Pediatrics	16	Male	White	No	16
+P6010	CD	2	MGH Pediatrics	10	Male	White	No	10
+P6012	UC	6	MGH Pediatrics	16	Female	White	No	16
+P6013	UC	2	MGH Pediatrics	6	Male	White	No	6
+P6014	nonIBD	28	MGH Pediatrics	15	Male	White	No	
+P6016	CD	4	MGH Pediatrics	16	Male	White	Yes	16
+P6017	nonIBD	30	MGH Pediatrics	11	Male	White	No	
+P6018	nonIBD	6	MGH Pediatrics	17	Female	White	No	
+P6024	CD	6	MGH Pediatrics	16	Male	American Indian or Alaska Native	Yes	16
+P6025	UC	16	MGH Pediatrics	17	Male	White	Yes	17
+P6028	CD	2	MGH Pediatrics	9	Male	White	Yes	9
+P6033	CD	15	MGH Pediatrics	15	Male	White	No	15
+P6035	UC	4	MGH Pediatrics	16	Male	White	No	16
+P6037	CD	3	MGH Pediatrics	15	Male	White	No	15
+P6038	UC	0	MGH Pediatrics	16	Female	White	No	8

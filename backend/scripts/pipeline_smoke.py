@@ -265,11 +265,19 @@ def main() -> int:
         ("enterotype", {"parameters": {"n_clusters": 3, "distance_metric": "braycurtis"}}),
         ("wgcna", {"parameters": {"allow_approximation": True}}),
         ("lefse", {"group_column": GROUP, "parameters": {"allow_approximation": True}}),
-        ("pathway", {"parameters": {}}),
-        ("source-tracking", {"group_column": GROUP, "parameters": {}}),
     ]:
         st, payload = _request("POST", f"{api}/sessions/{sid}/analyze/{ep}", body)
         check(f"analyze/{ep}", st, payload)
+
+    # Pathway enrichment needs a KO-indexed functional table: a genus table
+    # must be refused (no made-up KO assignments), not enriched.
+    print("\n-- data-contract guards (must refuse with a reason)")
+    st, payload = _request("POST", f"{api}/sessions/{sid}/analyze/pathway", {"parameters": {}})
+    check("guard:pathway-needs-KO-table", st, payload, expect=(400,))
+    # Source tracking needs a source/sink column; this cohort's metadata has none.
+    st, payload = _request("POST", f"{api}/sessions/{sid}/analyze/source-tracking",
+                           {"group_column": GROUP, "parameters": {}})
+    check("guard:source-tracking-needs-sources", st, payload, expect=(400,))
 
     # ── Multi-omics integration ─────────────────────────────────────────
     print("\n-- multi-omics integration")

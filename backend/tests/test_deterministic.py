@@ -196,3 +196,39 @@ def test_a_tie_with_the_observed_statistic_counts_as_extreme():
 def test_a_real_difference_is_not_a_tie():
     assert permutation_pvalue(1.0, np.array([1.0 - 1e-9]), "greater") == 1 / 2
     assert permutation_pvalue(1.0, np.array([1.0 - 1e-13]), "greater") == 2 / 2
+
+
+# ─────────────────────────────── seeded ordination
+
+def _wide_table(n=60, n_features=900, seed=11):
+    """Samples x features: wider than 500, so sklearn's PCA picks its randomized solver."""
+    rng = np.random.default_rng(seed)
+    load = rng.normal(size=(3, n_features))
+    scores = rng.normal(size=(n, 3))
+    X = scores @ load + 0.1 * rng.normal(size=(n, n_features))
+    return pd.DataFrame(X, index=[f"S{i}" for i in range(n)], columns=[f"f{j}" for j in range(n_features)])
+
+
+def test_the_pca_ordination_repeats_bit_for_bit():
+    """The randomized solver draws its starting vectors from an unseeded generator:
+    on the demo data the m2 of the Procrustes fit moved in the ninth decimal
+    between two runs of one plan."""
+    from app.services.cross_omics import _ordinate
+
+    table = _wide_table()
+    first, _ = _ordinate(table, "euclidean", 2)
+    second, _ = _ordinate(table, "euclidean", 2)
+    assert np.array_equal(first, second)
+
+
+def test_every_pca_in_the_services_is_seeded():
+    """A PCA built without random_state repeats only while sklearn happens to pick
+    its exact solver for the shape at hand."""
+    from pathlib import Path
+
+    services = Path(__file__).resolve().parents[1] / "app" / "services"
+    unseeded = [f"{path.name}:{n}"
+                for path in sorted(services.glob("*.py"))
+                for n, line in enumerate(path.read_text().splitlines(), 1)
+                if "PCA(" in line and "random_state" not in line and not line.lstrip().startswith("#")]
+    assert unseeded == []

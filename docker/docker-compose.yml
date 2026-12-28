@@ -63,6 +63,9 @@ services:
       # seeding only fills gaps, changed passwords are never reset.
       SEED_STUDENT_ACCOUNTS: ${SEED_STUDENT_ACCOUNTS:-true}
       STUDENT_ACCOUNT_PASSWORD: ${STUDENT_ACCOUNT_PASSWORD:-Meta2b-2026}
+      # Shared credential for MCP clients (/mcp); empty = users send their own
+      # sign-in token instead. Only ever set on the backend: the worker serves no MCP.
+      MCP_ACCESS_TOKEN: ${MCP_ACCESS_TOKEN:-}
       # LLM assist (planner fallback + narrative interpretation). Leave the
       # key unset to run KB-only; values come from docker/.env (gitignored,
       # carries the API key) or the shell environment, which overrides the

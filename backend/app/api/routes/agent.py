@@ -39,7 +39,8 @@ from app.api.routes.analysis import (
     get_microbiome_df,
 )
 from app.services.agent_engine import AgentEngine
-from app.services.auth import require_admin
+from app.services.multiomics_common import sanitize_json
+from app.services.auth import guard_session_access, require_admin
 from app.models import Session as SessionModel
 
 
@@ -363,7 +364,7 @@ async def get_paper_card_endpoint(pmid: str):
 # ───────────────────────────────────────────────────────────────
 
 @router.post("/plan", response_model=PlanResponse, dependencies=depends_llm_user)
-async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
+async def create_plan(request: PlanRequest, http_request: Request, db: DBSession = Depends(get_db)):
     """
     Generate an execution plan from a natural language query.
 
@@ -374,6 +375,7 @@ async def create_plan(request: PlanRequest, db: DBSession = Depends(get_db)):
             "use_llm": false
         }
     """
+    guard_session_access(http_request, db, request.session_id)
     try:
         planner = get_planner(use_llm=request.use_llm)
 
@@ -700,7 +702,7 @@ async def _execute_workflow_stream(
             pass
         plan = await planner.plan(query, context)
     else:
-        yield "data: " + json.dumps({"event_type": "error", "payload": {"error": "No plan or query provided"}}) + "\n\n"
+        yield _sse_line({"event_type": "error", "payload": {"error": "No plan or query provided"}})
         return
 
     # Load data
@@ -711,13 +713,12 @@ async def _execute_workflow_stream(
     executor.set_session_data(microbiome_df, metabolome_df, metadata_df)
 
     async for event in executor.execute(plan):
-        data = {
+        yield _sse_line({
             "event_type": event.event_type,
             "step_id": event.step_id,
             "timestamp": event.timestamp,
             "payload": event.payload,
-        }
-        yield "data: " + json.dumps(data, default=str) + "\n\n"
+        })
 
 
 class FeatureRequestBody(BaseModel):
@@ -770,8 +771,21 @@ async def submit_feature_request(
     return {"recorded": len(entry["analyses"]), "ts": entry["ts"]}
 
 
+def _sse_line(data: Dict[str, Any]) -> str:
+    """One SSE frame carrying strict JSON.
+
+    A step's statistics can hold NaN (an ANOVA table leaves F and p empty on
+    its residual rows). ``json.dumps`` would write ``NaN``, which the browser's
+    JSON.parse rejects, and the page drops that event silently: the step never
+    completes on screen. Non-finite numbers go out as null.
+    """
+    return "data: " + json.dumps(sanitize_json(data), default=str) + "\n\n"
+
+
 @router.post("/execute", dependencies=depends_llm_user)
-async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(get_db)):
+async def execute_plan_stream(
+    request: ExecuteRequest, http_request: Request, db: DBSession = Depends(get_db)
+):
     """
     Execute an analysis plan with Server-Sent Events (SSE) streaming.
 
@@ -789,6 +803,7 @@ async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(g
             "query": "Run full multi-omics pipeline"
         }
     """
+    guard_session_access(http_request, db, request.session_id)
     return StreamingResponse(
         _execute_workflow_stream(
             request.session_id,
@@ -810,7 +825,9 @@ async def execute_plan_stream(request: ExecuteRequest, db: DBSession = Depends(g
 # ───────────────────────────────────────────────────────────────
 
 @router.post("/analyze", response_model=AnalyzeResponse, dependencies=depends_llm_user)
-async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_db)):
+async def analyze_one_shot(
+    request: AnalyzeRequest, http_request: Request, db: DBSession = Depends(get_db)
+):
     """
     One-shot analysis: plan + execute + integrate (non-streaming).
 
@@ -820,6 +837,7 @@ async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_
     import time
     start_time = time.time()
 
+    guard_session_access(http_request, db, request.session_id)
     try:
         # Plan
         planner = get_planner(use_llm=request.use_llm)
@@ -844,8 +862,7 @@ async def analyze_one_shot(request: AnalyzeRequest, db: DBSession = Depends(get_
         # Honesty layer: a table that was uploaded but could not be aligned
         # (sample IDs with no overlap vs the metadata) otherwise vanishes
         # silently and cross-omics steps fail with a misleading "needs a
-        # metabolome table" (hit by the round-7 sample-data acceptance on the
-        # mislabelled urine metabolome CSVs).
+        # metabolome table".
         data_warnings = []
         for ftype, loaded in (("metabolome", metabolome_df), ("microbiome", microbiome_df)):
             uploaded = (
@@ -1018,6 +1035,7 @@ async def get_playbook_endpoint(playbook_id: str):
 async def instantiate_playbook_endpoint(
     playbook_id: str,
     request: PlaybookInstantiateRequest,
+    http_request: Request,
     db: DBSession = Depends(get_db),
 ):
     """Resolve a playbook against a session's metadata into an executable plan.
@@ -1045,6 +1063,7 @@ async def instantiate_playbook_endpoint(
     from app.services.workflow_explainer import explain_plan
     from app.agent.planner import ExecutionPlan, PlanStep
 
+    guard_session_access(http_request, db, request.session_id)
     session = db.query(SessionModel).filter(SessionModel.id == request.session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail=f"Session {request.session_id} not found")
@@ -1216,7 +1235,9 @@ def _derive_data_summary(session_id: str, db: DBSession) -> Dict[str, Any]:
 
 
 @router.post("/recommend", response_model=RecommendResponse)
-async def recommend_methods(request: RecommendRequest, db: DBSession = Depends(get_db)):
+async def recommend_methods(
+    request: RecommendRequest, http_request: Request, db: DBSession = Depends(get_db)
+):
     """
     L3 – Recommend optimal analysis methods given data characteristics
     and a research question.
@@ -1245,6 +1266,7 @@ async def recommend_methods(request: RecommendRequest, db: DBSession = Depends(g
             "top_k": 5
         }
     """
+    guard_session_access(http_request, db, request.session_id)
     data_summary: Dict[str, Any] = {}
     if request.session_id:
         derived = _derive_data_summary(request.session_id, db)

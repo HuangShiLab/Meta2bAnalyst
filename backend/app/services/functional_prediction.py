@@ -627,7 +627,7 @@ def plotly_pathway_pca(pathway_df: pd.DataFrame, metadata_df: Optional[pd.DataFr
 
     # Standardize and PCA
     X_std = StandardScaler().fit_transform(X)
-    pca = PCA(n_components=2)
+    pca = PCA(n_components=2, random_state=42)
     coords = pca.fit_transform(X_std)
 
     explained = pca.explained_variance_ratio_ * 100

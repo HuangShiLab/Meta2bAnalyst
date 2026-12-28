@@ -348,7 +348,6 @@ def _plot_taxon_time_series(
         )
 
     # Compute ICC per taxon to pick top stable
-    from app.services.icc_stability import _compute_icc_per_taxon  # local import to avoid circular if any
     icc_df = _compute_icc_per_taxon(df_aligned, meta[subject_column], transformation="clr")
     top_taxa = icc_df.dropna(subset=["icc"]).sort_values("icc", ascending=False).head(top_n_taxa)["taxon"].tolist()
 

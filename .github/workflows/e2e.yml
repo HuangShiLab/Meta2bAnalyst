@@ -79,9 +79,21 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
-      - name: Run 41-module regression
+      - name: Run module regression
         working-directory: frontend
         run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/modules.spec.ts --workers=1
+
+      # Saved workflows belong to the account that saved them: the builder
+      # saves, lists and loads one, and a second classroom account cannot see it.
+      - name: Run Workflow Builder check
+        working-directory: frontend
+        run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/workflow_builder.spec.ts --workers=1
+
+      # /mcp sits outside the sign-in gate: anonymous requests are refused and
+      # a signed-in account's token is accepted.
+      - name: Run MCP access check
+        working-directory: frontend
+        run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/mcp_access.spec.ts --workers=1
 
       # Paper2Agent UI chain. CI has no LLM key (docker/.env is gitignored).
       # The full PDF->plan->confirm->execute case skips when the backend

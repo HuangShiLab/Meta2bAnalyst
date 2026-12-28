@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     ADMIN_PASSWORD: Optional[str] = None
     USER_QUOTA_MB: int = 500
     AUTH_REQUIRED: bool = True
+    # Shared credential for the MCP endpoint (/mcp). With accounts on, an MCP
+    # client must send `Authorization: Bearer <token>`: a user's own sign-in
+    # token (the tools then see and do what that user may) or this value (the
+    # tools run as the deployment's administrator — treat it like the admin password).
+    MCP_ACCESS_TOKEN: str = ""
 
     # Built-in classroom test accounts, seeded at startup by
     # ensure_student_accounts(): student01..studentNN with the initial

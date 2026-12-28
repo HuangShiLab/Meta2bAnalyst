@@ -4,7 +4,7 @@ Meta2bAnalyst - Database Models (SQLAlchemy 2.0)
 import datetime
 import uuid
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, Integer, MetaData, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -110,14 +110,51 @@ class WorkflowTemplate(Base):
 
     ``plan`` is the ExecutionPlan-shaped JSON (query/steps/...); ``layout``
     stores canvas coordinates so a loaded workflow looks the way it was saved.
+    ``user_id`` is the owning account; NULL marks templates saved before
+    per-user ownership, which stay shared with every authenticated user.
     """
 
     __tablename__ = "workflow_templates"
+    __table_args__ = (
+        # A name is unique per owner, not globally: a global constraint made
+        # one account's save overwrite another account's workflow of the same name.
+        Index("uq_workflow_templates_owner_name", "user_id", "name", unique=True),
+    )
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    name = Column(String(255), nullable=False, unique=True, index=True)
+    name = Column(String(255), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     description = Column(Text, nullable=True)
     plan = Column(JSON, nullable=False)
     layout = Column(JSON, nullable=True)  # [{"id": step_id, "x": int, "y": int}]
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+def migrate_workflow_template_ownership(conn) -> bool:
+    """Give ``workflow_templates`` its ``user_id`` column on a database created
+    before templates had owners. The old table's UNIQUE(name) constraint cannot
+    be dropped in place in SQLite, so the table is rebuilt from the model and
+    the rows are copied across; existing templates become shared (no owner).
+    Returns True when the table was rebuilt. The caller commits."""
+    cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(workflow_templates)").fetchall()]
+    if not cols or "user_id" in cols:
+        return False  # not created yet (create_all makes the new schema), or already migrated
+
+    table = WorkflowTemplate.__table__
+    rebuilt_meta = MetaData()
+    User.__table__.to_metadata(rebuilt_meta)  # lets the rebuilt table's foreign key resolve
+    rebuilt = table.to_metadata(rebuilt_meta, name="workflow_templates_new")
+    rebuilt.indexes.clear()  # index names are database-wide in SQLite; created after the rename
+    rebuilt.create(conn)
+    old_cols = ["id", "name", "description", "plan", "layout", "created_at", "updated_at"]
+    kept = [c for c in old_cols if c in cols]
+    conn.exec_driver_sql(
+        f"INSERT INTO workflow_templates_new ({', '.join(kept)}) "
+        f"SELECT {', '.join(kept)} FROM workflow_templates"
+    )
+    conn.exec_driver_sql("DROP TABLE workflow_templates")
+    conn.exec_driver_sql("ALTER TABLE workflow_templates_new RENAME TO workflow_templates")
+    for index in table.indexes:
+        index.create(conn)
+    return True

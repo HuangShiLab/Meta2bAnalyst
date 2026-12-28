@@ -39,13 +39,20 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         logger.info("Database tables created/verified.")
         # create_all never alters existing tables: add sessions.user_id to
-        # databases created before multi-user auth shipped.
+        # databases created before multi-user auth shipped, and rebuild
+        # workflow_templates on databases created before templates had owners
+        # (its old UNIQUE(name) constraint cannot be dropped in place).
+        from app.models import migrate_workflow_template_ownership
+
         with engine.connect() as conn:
             cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(sessions)").fetchall()]
             if "user_id" not in cols:
                 conn.exec_driver_sql("ALTER TABLE sessions ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
                 conn.commit()
                 logger.info("Migrated sessions table: added user_id column.")
+            if migrate_workflow_template_ownership(conn):
+                conn.commit()
+                logger.info("Migrated workflow_templates table: added user_id column.")
         # Seed the first admin account when auth is on and no users exist,
         # plus the built-in classroom test accounts (student01..studentNN).
         if settings.AUTH_REQUIRED:
@@ -65,7 +72,7 @@ async def lifespan(app: FastAPI):
 
 
 # MCP server (Paper2Agent-style tool interface to the whole platform).
-from app.mcp_server import create_mcp_app
+from app.mcp_server import MCPAuthMiddleware, create_mcp_app
 
 mcp_asgi = create_mcp_app()
 
@@ -246,6 +253,7 @@ app.include_router(export.router, prefix="/api/v1", tags=["export"])
 app.include_router(workflows.router, prefix="/api/v1", tags=["workflows"])
 
 # MCP endpoint for agent clients (Claude Code, Kimi, Codex): tools at /mcp/.
-app.mount("/mcp", mcp_asgi)
+# /mcp is outside /api/, so the auth gate above never sees it: it carries its own.
+app.mount("/mcp", MCPAuthMiddleware(mcp_asgi))
 
 logger.info("Meta2bAnalyst API initialized with all routes.")

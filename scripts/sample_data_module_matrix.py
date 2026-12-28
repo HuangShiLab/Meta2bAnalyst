@@ -43,9 +43,10 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# The four selector entries, file order included (frontend/src/lib/demoDatasets.ts).
-# In the multi-omics set the 19-column metadata is uploaded last and therefore
-# is the session's metadata; in the multi-site set the saliva tables are last.
+# The browser demo selector entries, file order included
+# (frontend/src/lib/demoDatasets.ts). In the multi-omics set the 19-column
+# metadata is uploaded last and therefore is the session's metadata; in the
+# multi-site set the saliva tables are last.
 DATASETS: Dict[str, List[Dict[str, str]]] = {
     "microbiome": [
         {"name": "Matched_microbes_abd_261.tsv", "file_type": "microbiome", "dir": "microbiome"},
@@ -64,12 +65,28 @@ DATASETS: Dict[str, List[Dict[str, str]]] = {
     "multi-site-multi-omics": [
         {"name": "Urine_microbiome_GTDB_abd.txt", "file_type": "microbiome", "dir": "multi-site-multi-omics"},
         {"name": "Saliva_microbiome_GTDB_abd.txt", "file_type": "microbiome", "dir": "multi-site-multi-omics"},
-        {"name": "metabolome_neg_urin_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
-        {"name": "metabolome_pos_urin_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "metabolome_neg_saliva_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "metabolome_pos_saliva_renamed.csv", "file_type": "metabolome", "dir": "multi-site-multi-omics"},
         {"name": "Urine_metadata.txt", "file_type": "metadata", "dir": "multi-site-multi-omics"},
         {"name": "Saliva_metadata.txt", "file_type": "metadata", "dir": "multi-site-multi-omics"},
+    ],
+    # Two public landmark datasets, cut to one table per layer (their READMEs
+    # say how): HMP2/IBDMDB, one sample per participant, species + metabolites;
+    # Thomas 2019 CRC shotgun species + group.
+    "hmp2-ibd-multi-omics": [
+        {"name": "HMP2_species.tsv", "file_type": "microbiome", "dir": "hmp2-ibd-multi-omics"},
+        {"name": "HMP2_metabolites.tsv", "file_type": "metabolome", "dir": "hmp2-ibd-multi-omics"},
+        {"name": "HMP2_metadata.tsv", "file_type": "metadata", "dir": "hmp2-ibd-multi-omics"},
+    ],
+    "crc-shotgun": [
+        {"name": "thomas_species_abundance.tsv", "file_type": "microbiome", "dir": "crc-shotgun"},
+        {"name": "thomas_metadata.tsv", "file_type": "metadata", "dir": "crc-shotgun"},
+    ],
+    # MetaCardis: one sample per participant, species + named serum metabolites
+    "metacardis-cardiometabolic": [
+        {"name": "MetaCardis_species.tsv", "file_type": "microbiome", "dir": "metacardis-cardiometabolic"},
+        {"name": "MetaCardis_serum_metabolites.tsv", "file_type": "metabolome", "dir": "metacardis-cardiometabolic"},
+        {"name": "MetaCardis_metadata.tsv", "file_type": "metadata", "dir": "metacardis-cardiometabolic"},
     ],
     # The upload page's "Use example data" pipelines (backend/examples): 2bRAD-M
     # stages a species table, metadata and a KO table; HUMAnN3 stages pathway
@@ -100,9 +117,9 @@ HUANG = {
 }
 # The metabolome demo's metadata (15 columns) has no Plaque column.
 HUANG_METABOLOME_ONLY = dict(HUANG, site_column=None)
-# The Agent sees the newest microbiome table (saliva GTDB species), the four
-# metabolome tables merged, and the saliva metadata: one site, five groups,
-# no subject or visit column.
+# The Agent sees the newest microbiome table (saliva GTDB species), the two
+# saliva metabolome tables merged, and the saliva metadata: one site, five
+# groups, no subject or visit column.
 MULTISITE = {
     "group_column": "Group",                 # S_N, S_PC, S_PCD, S_P, S_PD
     "reference_group": "S_N",
@@ -131,11 +148,49 @@ TWOBRAD = {
     "outcome_column": "age",
     "covariates": ["sex", "bmi"],
 }
+# HMP2/IBDMDB cut: 106 participants, CD / UC / nonIBD, species relative
+# abundance (%) and LC-MS metabolite features, one sample per participant.
+HMP2 = {
+    "group_column": "diagnosis",
+    "reference_group": "nonIBD",
+    "case_group": "CD",
+    "subject_column": None,                 # one sample per participant
+    "time_column": None,
+    "site_column": None,                    # "site" is the sequencing centre
+    "outcome_column": "age",
+    "covariates": ["sex", "site"],
+}
+# MetaCardis cut: 843 participants in four groups (HC / MMC / UMCC / IHD),
+# species relative abundance and log serum metabolites.
+METACARDIS = {
+    "group_column": "status",
+    "reference_group": "HC",
+    "case_group": "IHD",
+    "subject_column": None,
+    "time_column": None,
+    "site_column": None,
+    "outcome_column": "crp",                 # numeric
+    "covariates": ["age", "sex", "bmi"],
+}
+# Thomas 2019 CRC: 193 metagenomes, CRC / control, species relative abundance.
+CRC = {
+    "group_column": "Group",
+    "reference_group": "control",
+    "case_group": "CRC",
+    "subject_column": None,
+    "time_column": None,
+    "site_column": None,
+    "outcome_column": None,                # the metadata has no numeric column
+    "covariates": [],
+}
 FAMILY = {
     "microbiome": HUANG,
     "metabolome": HUANG_METABOLOME_ONLY,
     "multi-omics": HUANG,
     "multi-site-multi-omics": MULTISITE,
+    "hmp2-ibd-multi-omics": HMP2,
+    "crc-shotgun": CRC,
+    "metacardis-cardiometabolic": METACARDIS,
     "2brad-m-example": TWOBRAD,
     "humann3-page-example": HUMANN3,
 }
@@ -150,8 +205,13 @@ def _in_scope(module: str, dataset: str) -> bool:
     from app.agent.module_registry import MODULE_REGISTRY
 
     req = MODULE_REGISTRY[module].input_requirements or {}
-    have = {"microbiome", "metabolome", "metadata"} if dataset in ("multi-omics", "multi-site-multi-omics", "2brad-m-example") \
-        else ({"metabolome", "metadata"} if dataset == "humann3-page-example" else {dataset, "metadata"})
+    if dataset in ("multi-omics", "multi-site-multi-omics", "2brad-m-example", "hmp2-ibd-multi-omics",
+                   "metacardis-cardiometabolic"):
+        have = {"microbiome", "metabolome", "metadata"}
+    elif dataset == "humann3-page-example":
+        have = {"metabolome", "metadata"}
+    else:
+        have = {"microbiome", "metadata"}
     for slot, need in req.items():
         if need != "required":
             continue
@@ -170,6 +230,14 @@ def build_params(module: str, dataset: str, metadata) -> Dict[str, Any]:
     ko = dataset == "humann3-page-example"
     # the 2bRAD-M page example: species + KO table, 30 samples, group / age / sex / bmi
     two_brad = dataset == "2brad-m-example"
+    # HMP2 cut: three diagnoses, sequencing centre as the batch, age as the numeric outcome
+    hmp2 = dataset == "hmp2-ibd-multi-omics"
+    # MetaCardis cut: four groups, country as the batch, CRP as the numeric outcome
+    cardis = dataset == "metacardis-cardiometabolic"
+    # Thomas CRC: species + a two-level group only; its metadata has no batch
+    # and no numeric column, so batch_correction, power_analysis and
+    # causal_effect are handed the columns a user of the other demos would
+    # name and must refuse with a reason
     overrides: Dict[str, Dict[str, Any]] = {
         "metabolome_pca": {"data_type": "metabolome"},
         "metabolome_alpha": {"data_type": "metabolome"},
@@ -191,8 +259,11 @@ def build_params(module: str, dataset: str, metadata) -> Dict[str, Any]:
         "batch_correction": ({"batch_column": "Visit"} if huang and dataset != "metabolome"
                              else {"batch_column": "sex", "method": "combat"} if two_brad
                              else {"batch_column": "Visit", "method": "combat"} if ko or dataset == "metabolome"
+                             else {"batch_column": "site", "method": "combat"} if hmp2
+                             else {"batch_column": "country", "method": "combat"} if cardis
                              else {"batch_column": "Gender", "method": "combat"}),
-        "omics_qc": {"batch_column": "Visit" if huang else ("sex" if two_brad else None),
+        "omics_qc": {"batch_column": "Visit" if huang else ("sex" if two_brad else "site" if hmp2
+                                                             else "country" if cardis else None),
                      "sample_type_column": "Plaque" if huang else None},
         "mefisto": ({"time_column": "Day", "n_factors": 2} if huang else {"time_column": "Visit"} if ko else {}),
         "paired_differential_test": ({"group_column": "Timepoint", "groups": _two_timepoints(metadata)}
@@ -215,6 +286,8 @@ def build_params(module: str, dataset: str, metadata) -> Dict[str, Any]:
         "source_tracking": {},
         "power_analysis": ({"pilot_target_column": "Bleeding", "pilot_group_column": "Bleeding"} if ko
                            else {"pilot_target_column": "age", "pilot_group_column": "group"} if two_brad
+                           else {"pilot_target_column": "crp", "pilot_group_column": "status"} if cardis
+                           else {"pilot_target_column": "age", "pilot_group_column": "diagnosis"} if hmp2
                            else {"pilot_target_column": "Bleeding" if huang else "Age",
                                  "pilot_group_column": "Group"}),
         "causal_effect": ({"treatment_column": "Plaque", "outcome_column": "Bleeding"} if ko
@@ -222,6 +295,10 @@ def build_params(module: str, dataset: str, metadata) -> Dict[str, Any]:
                                 "reference_level": "Low_bleeder"} if huang
                           else {"treatment_column": "group", "outcome_column": "age",
                                 "reference_level": "Control"} if two_brad
+                          else {"treatment_column": "diagnosis", "outcome_column": "age",
+                                "reference_level": "nonIBD"} if hmp2
+                          else {"treatment_column": "status", "outcome_column": "crp",
+                                "reference_level": "HC"} if cardis
                           else {"treatment_column": "Gender", "outcome_column": "Age"}),
         "bidirectional_mediation": {"n_bootstrap": 100},
         "layer_association": {"n_permutations": 99, "n_repeats": 2},
@@ -232,7 +309,9 @@ def build_params(module: str, dataset: str, metadata) -> Dict[str, Any]:
         "melonnpan": {"n_repeats": 1, "max_targets": 60},
         "mimenet": {"n_repeats": 1, "max_targets": 20},
         "enterotype": {"k_max": 3},
-        "maaslin3": {"fixed_effects": ["Visit"] if huang else (["Bleeding"] if ko else ["group"] if two_brad else ["Group"])},
+        "maaslin3": {"fixed_effects": ["Visit"] if huang else (["Bleeding"] if ko else ["group"] if two_brad
+                                                             else ["diagnosis"] if hmp2
+                                                             else ["status"] if cardis else ["Group"])},
         "ancom_bc": {},
         "pathway_kegg": {},
         "knowledge_linked_association": {},
@@ -263,19 +342,20 @@ def summary_prefix(dataset: str, metadata) -> List[Dict[str, Any]]:
     # microbiome steps only where the session holds a microbiome table (a
     # refused prefix step would make every summary step "skipped")
     steps = []
-    if dataset in ("microbiome", "multi-omics", "multi-site-multi-omics", "2brad-m-example"):
+    if dataset in ("microbiome", "multi-omics", "multi-site-multi-omics", "2brad-m-example",
+                   "hmp2-ibd-multi-omics", "crc-shotgun", "metacardis-cardiometabolic"):
         steps += [
             {"id": "s_alpha", "module": "microbiome_alpha", "params": dict(g), "depends_on": []},
             {"id": "s_pcoa", "module": "microbiome_pcoa", "params": dict(g), "depends_on": []},
             {"id": "s_perm", "module": "permanova", "params": dict(g, permutations=99), "depends_on": []},
         ]
-    if dataset != "microbiome":
+    if dataset not in ("microbiome", "crc-shotgun"):
         steps += [
             {"id": "s_metpca", "module": "metabolome_pca", "params": dict(g), "depends_on": []},
             {"id": "s_metperm", "module": "permanova", "params": dict(g, permutations=99, data_type="metabolome"),
              "depends_on": []},
         ]
-    if dataset == "multi-omics":
+    if dataset in ("multi-omics", "hmp2-ibd-multi-omics", "metacardis-cardiometabolic"):
         steps.append({"id": "s_cross", "module": "cross_correlation", "params": {}, "depends_on": []})
     return steps
 
@@ -354,7 +434,7 @@ def run_one(dataset: str, module: str, work: Path, out_file: Path) -> Dict[str, 
         steps = [PlanStep(id="step1_validate", module="data_validator", params={}, depends_on=[])]
         for s in summary_prefix(dataset, metadata_df):
             steps.append(PlanStep(id=s["id"], module=s["module"], params=s["params"], depends_on=["step1_validate"]))
-        if module in AFTER_DIFFERENTIAL and dataset != "microbiome":
+        if module in AFTER_DIFFERENTIAL and dataset not in ("microbiome", "crc-shotgun"):
             # the KO table is the session's metabolome layer: a differential
             # step on it supplies the foreground set
             steps.append(PlanStep(id="s_metmarker", module="metabolome_marker", params=params,

@@ -136,7 +136,7 @@ def _detect_outliers_single(
             # 样本太少，回退到 Aitchison
             return _detect_outliers_single(df, "aitchison", threshold, label_prefix)
 
-        pca = PCA(n_components=n_comp)
+        pca = PCA(n_components=n_comp, random_state=42)
         coords = pca.fit_transform(X)  # (n_samples, n_comp)
 
         # 稳健协方差估计（MinCovDet）
@@ -180,7 +180,7 @@ def _detect_outliers_single(
         if n_comp < 2:
             return _detect_outliers_single(df, "aitchison", threshold, label_prefix)
 
-        pca = PCA(n_components=n_comp)
+        pca = PCA(n_components=n_comp, random_state=42)
         coords = pca.fit_transform(X)
         # 对每个 PC 拟合简单模型 y = PC，计算 Cook 距离
         cook_scores = np.zeros(n_samples)
@@ -227,7 +227,7 @@ def _outlier_plot(
     if n_comp < 2:
         return {"data": [], "layout": {"title": "Not enough dimensions for PCA plot"}}
 
-    pca = PCA(n_components=n_comp)
+    pca = PCA(n_components=n_comp, random_state=42)
     coords = pca.fit_transform(X)
 
     sample_ids = df.columns.tolist()

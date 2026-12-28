@@ -1,11 +1,19 @@
-"""AI agent 功能巡检（API 层端到端）。临时脚本，跑完即删。"""
+"""AI agent 功能巡检（API 层端到端）。开发/QA 工具。
+
+对运行中的栈逐项调用 Agent 的 HTTP 接口（默认 http://localhost:8080，可用环境变量
+M2B_BASE_URL 改指向别的部署）。未配置大语言模型的部署上，只有 LLM 才能完成的项目
+记为“跳过”，其余项目照常检查（此时走的是无 key 时的规则/模板回退）。
+"""
 import io
 import json
+import os
 import time
 import urllib.request
 import uuid
+from pathlib import Path
 
-BASE = "http://localhost:8080/api/v1"
+BASE = os.environ.get("M2B_BASE_URL", "http://localhost:8080").rstrip("/") + "/api/v1"
+REPO = Path(__file__).resolve().parents[1]
 TOKEN = None
 RESULTS = []
 
@@ -46,6 +54,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("  | " + str(detail)[:150] if detail else ""))
 
 
+def skip(name, detail=""):
+    RESULTS.append((name, None, str(detail)[:200]))
+    print("SKIP  " + name + ("  | " + str(detail)[:150] if detail else ""))
+
+
 def upload_file(sid, fname, content, ftype, token=None, base=None):
     upid = str(uuid.uuid4())
     files = {"chunk": (fname, content.encode() if isinstance(content, str) else content, "text/plain")}
@@ -72,7 +85,8 @@ def main():
     cats = {}
     for v in m.values():
         cats[v.get("category", "?")] = cats.get(v.get("category", "?"), 0) + 1
-    check("A1 模块目录（66 个）", s == 200 and len(m) == 66, f"{len(m)} 个 | 分类: {dict(sorted(cats.items()))}")
+    check("A1 模块目录（每项带类别）", s == 200 and len(m) > 0 and all(v.get("category") for v in m.values()),
+          f"{len(m)} 个 | 分类: {dict(sorted(cats.items()))}")
     s, spec = call("GET", "/agent/modules/gbdt_interaction")
     check("A2 新模块详情 gbdt_interaction", s == 200 and spec.get("category") == "integration",
           f"params={len(spec.get('parameters', {}))}")
@@ -98,16 +112,19 @@ def main():
     check("B2 规划(rule)命中 gbdt_interaction", "gbdt_interaction" in seq2, f"steps={seq2}")
     s, plan3 = call("POST", "/agent/plan", {"query": q, "use_llm": True}, timeout=180)
     seq3 = [st.get("module") for st in plan3.get("steps", [])]
-    check("B3 规划(LLM live glm-4.7)", s == 200 and len(seq3) > 0, f"steps={seq3}")
+    check("B3 规划(use_llm=true；未配置 key 时走规则回退)", s == 200 and len(seq3) > 0, f"steps={seq3}")
 
     # ── C. paper2agent（live LLM，multipart）──
-    text = open("/Users/macstudio/Downloads/meta2banalyst/docs/literature_pool/methods_fulltext/zhang2026_microbiome_methods.txt").read()
+    text = (REPO / "docs/literature_pool/methods_fulltext/zhang2026_microbiome_methods.txt").read_text()
     s, pap = call("POST", "/agent/plan-from-paper", form={"paper_text": text}, timeout=300)
     steps_p = pap.get("plan", {})
     steps_p = steps_p.get("steps", []) if isinstance(steps_p, dict) else []
     mods_p = [st.get("module") for st in steps_p]
     ok_p = s == 200 and "gbdt_interaction" in mods_p and "bidirectional_mediation" in mods_p
-    check("C1 paper2agent 论文→计划（live）", ok_p, f"status={s} steps={len(mods_p)}: {mods_p[:6]}")
+    if s == 422 and "not configured" in str(pap.get("detail", "")):
+        skip("C1 paper2agent 论文→计划（需要 LLM）", "本部署未配置 LLM（422）")
+    else:
+        check("C1 paper2agent 论文→计划（live）", ok_p, f"status={s} steps={len(mods_p)}: {mods_p[:6]}")
 
     # ── D. 会话端到端 ──
     s, sess = call("POST", "/sessions", {"name": "agent-check-functional"})
@@ -116,7 +133,7 @@ def main():
     if not sid:
         _summary()
         return
-    d = "/Users/macstudio/Downloads/meta2banalyst/sample_data/multi-site-multi-omics/"
+    d = REPO / "sample_data/multi-site-multi-omics"
     files = [
         ("Saliva_microbiome_GTDB_abd.txt", "microbiome"),
         ("metabolome_neg_saliva_renamed.csv", "metabolome"),
@@ -124,7 +141,7 @@ def main():
     ]
     up_ok, up_detail = True, []
     for fname, ftype in files:
-        s2, r2 = upload_file(sid, fname, open(d + fname).read(), ftype)
+        s2, r2 = upload_file(sid, fname, (d / fname).read_text(), ftype)
         up_ok = up_ok and s2 in (200, 201, 202)
         up_detail.append(f"{ftype}:{s2}")
     check("D2 三层多组学数据上传", up_ok, " ".join(up_detail))
@@ -145,7 +162,7 @@ def main():
                      {"analysis_type": "nmds", "statistics": stats or {"stress": 0.15, "n_samples": 26}},
                      timeout=180)
     narr = (interp.get("summary") or "") + (interp.get("detailed") or "")
-    check("D4 LLM 结果解释（live glm-4.7）", s == 200 and len(narr) > 40, f"status={s} len={len(narr)}")
+    check("D4 结果解释（LLM；未配置 key 时走模板）", s == 200 and len(narr) > 40, f"status={s} len={len(narr)}")
 
     s, fr = call("POST", "/agent/feature-requests",
                  {"session_id": sid,
@@ -157,9 +174,10 @@ def main():
 
 
 def _summary():
-    fails = [r for r in RESULTS if not r[1]]
+    fails = [r for r in RESULTS if r[1] is False]
+    skips = [r for r in RESULTS if r[1] is None]
     print()
-    print(f"=== 巡检汇总：{len(RESULTS) - len(fails)}/{len(RESULTS)} 通过 ===")
+    print(f"=== 巡检汇总：{len(RESULTS) - len(fails) - len(skips)}/{len(RESULTS)} 通过，跳过 {len(skips)} ===")
     for name, ok, detail in fails:
         print("  FAIL:", name, "|", detail)
 

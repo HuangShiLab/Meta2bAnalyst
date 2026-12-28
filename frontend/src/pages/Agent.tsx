@@ -368,7 +368,7 @@ export function Agent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Demo dataset loading: four categories matching sample_data/.
+  // Demo dataset loading: the sample_data/ categories plus two public landmark datasets.
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const handleLoadDemo = useCallback(
     async (datasetId: string) => {
@@ -435,7 +435,7 @@ export function Agent() {
       role: "agent",
       content:
         "Hi! I'm the Meta2bAnalyst analysis agent. Describe your goal in one sentence and I will plan and run a complete multi-omics workflow for you.\n\n" +
-        "Use the top-right selector to load one of the four demo datasets (Microbiome / Metabolome / Multi-omics / Multi-site Multi-omics), then try:\n" +
+        "Use the top-right selector to load a demo dataset (Microbiome / Metabolome / Multi-omics / Multi-site Multi-omics, or the public IBD multi-omics and CRC shotgun sets), then try:\n" +
         "• \"Run the full pipeline on the demo data\"\n" +
         "• \"Does community structure change significantly across visits?\"\n" +
         "• \"Screen for differential markers between Day 0 and later visits\"\n" +
@@ -919,14 +919,14 @@ export function Agent() {
               <SelectTrigger
                 className="h-8 w-64 text-xs"
                 data-testid="select-demo-dataset"
-                title="Create a new session preloaded with one of the four demo datasets"
+                title="Create a new session preloaded with one of the demo datasets"
               >
                 <Database className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                 <SelectValue
                   placeholder={
                     demoLoading
                       ? "Loading demo dataset…"
-                      : "Load demo dataset (4 categories)…"
+                      : `Load demo dataset (${DEMO_DATASETS.length} datasets)…`
                   }
                 />
               </SelectTrigger>

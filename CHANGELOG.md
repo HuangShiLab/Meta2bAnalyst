@@ -4,6 +4,60 @@
 
 ## [Unreleased]
 
+### 新增：三套公开标志性研究的一键示范数据（2026-12-28）
+
+Upload 页与 Agent 页的示范数据此前只有 Huang mBio 2021 一项研究的四个切法。现在另有三套来自公开研究的切片，每套都由可复现的脚本
+从完整集合切出，README 写明切法、字段与已知限制：
+
+- **IBD Multi-omics (HMP2)**：HMP2 / IBDMDB（Lloyd-Price 2019，CC BY 4.0）。106 名受试者（CD 50 / UC 30 / nonIBD 26），每人取第一个
+  同时有宏基因组与代谢组样本的访视；578 个 MetaPhlAn 物种 + 2,000 个代谢特征（只有特征 ID）。`sample_data/collections/hmp2_ibdmdb_2019/prepare_demo.py`
+- **Cardiometabolic Multi-omics (MetaCardis)**：MetaCardis（Fromentin 2022，CC BY 4.0），取自论文补充表 9 / 10 / 12。843 名参与者
+  （HC 220 / MMC 239 / UMCC 124 / IHD 260）；729 个物种 + 1,212 个**有化合物名的**血清代谢物（上游为 log 值，按代谢物平移到非负，
+  以满足平台“丰度非负”的校验）。`sample_data/collections/metacardis_2022/prepare_demo.py`
+- **CRC Shotgun (Thomas 2019)**：193 例（101 CRC / 92 对照）× 241 个物种，表取自 Zenodo 11397775（CC-zero）
+- MCP 的 `load_demo_dataset` 同样接受这三套；验收脚本、模块矩阵与后端镜像同步纳入
+- 综述 [docs/public_multiomics_datasets.md](docs/public_multiomics_datasets.md)：菌群领域公开多组学数据的盘点（IBD、其他疾病、人群 / 纵向 /
+  婴幼儿 / 非肠道、整理型资源），82 个 DOI 逐条核实，附常见误引更正
+
+**数据诚信更正**
+
+- 多部位示范里两个 `*_urin` 代谢组 CSV 的样本 ID 全是唾液样本（上游打包错误，此前只在 README 披露）。停止分发这两个文件，
+  避免用户把唾液代谢组当尿液代谢组解释；示范数据说明、验收脚本、模块矩阵、MCP、镜像与端到端测试同步更新
+- Thomas 2019 集合的 README 把 DOI 写成了同期 Wirbel et al. 的论文（10.1038/s41591-019-0406-6），更正为 10.1038/s41591-019-0405-7
+
+### 修复：执行流里含 NaN 的事件被页面丢弃；PCA 未播种使结果不可复现（2026-12-28）
+
+为论文补“保存的工作流与原计划等价”的证据时发现（`scripts/workflow_builder_equivalence.py`，同一计划跑两次 + 保存读回再跑）：
+
+- **SSE 事件含 `NaN` 时被浏览器静默丢弃。** `permanova_strata` 的方差表在残差行留下空值，`json.dumps` 把它写成裸 `NaN`，
+  页面的 `JSON.parse` 拒绝该帧并按“解析失败忽略”处理——这一步在界面上永远不完成，统计与图都不出现。现在执行流的每一帧都经过
+  `sanitize_json`，非有限数以 `null` 输出；往返检查按浏览器的方式严格解析（9 个剧本 0 帧不可解析）
+- **PCA 未播种。** sklearn 对宽表少主成分的输入会选随机化 SVD，起取向量来自未播种的随机数发生器：同一份数据两次运行，
+  Procrustes 的 m² 在小数第 9 位不同。9 处 `PCA(...)` 调用全部加上 `random_state`；新增源码级测试防止再出现未播种的 PCA
+- 修复后 9 个剧本 × 3 次执行：计划与布局经保存读回逐位相同，每步结果与统计量在引擎重复与往返之间均逐位相同
+- 测试：新增 `test_sse_json.py`（5 例）、`test_deterministic.py` 增加 2 例
+
+### 修复：多用户部署下的三处访问控制缺口（2026-12-28）
+
+全面巡检时发现，平台的多用户体系有三处没有闭环：会话按用户隔离，但工作流模板、Agent 接口和 MCP 接口绕开了同一套规则。
+
+- **MCP 接口（`/mcp`）此前没有任何鉴权。** 它不在 `/api/` 下，登录闸门管不到它；nginx 又把它对外代理；服务器内部用自签的管理员令牌去调 REST 接口。
+  任何能访问站点的人无需登录就能列出所有用户的会话、读取文件、运行分析、上传文件。现在 MCP 请求必须带
+  `Authorization: Bearer <token>`：用户自己的登录令牌（工具以该用户身份运行，只能看到自己的会话），或部署者在
+  `docker/.env` 里设置的 `MCP_ACCESS_TOKEN`（管理员身份，只适合教师自己的客户端）。没有令牌的请求返回 401 并说明怎么获取。
+  Account 页新增 **Access token** 一栏（显示 / 复制）。未开启登录的部署行为不变
+- **保存的工作流没有归属。** 表里没有 `user_id`，名称全局唯一：任何登录用户都能看到、按同名覆盖、删除别人的工作流。
+  现在每个工作流属于保存它的账户（名称按账户唯一），其他账户看不到；此前保存的工作流成为共享模板，所有登录用户可见，只有管理员能删除；
+  Load 菜单里共享模板标注 (shared)。老数据库在启动时自动迁移（表重建，原有行保留）
+- **Agent 接口按请求体里的 `session_id` 越权。** 登录闸门只检查 `/sessions/{id}/…` 形式的路径，而 `/agent/plan`、`/agent/analyze`、
+  `/agent/execute`、`/agent/recommend` 和剧本实例化接收的是请求体里的会话 id，不检查归属：任何登录用户（访客也可以）只要知道会话 id，
+  就能在别人的私有会话上规划和运行分析。现在这些接口执行与会话路径相同的规则——他人的会话 403，访客 401
+- 测试：新增 `test_mcp_server_auth.py`（11 例）、`test_session_access_guard.py`（5 例），`test_api_workflows.py` 增加归属与迁移测试（7 例）；
+  端到端新增 Workflow Builder（保存、列出、另一账户不可见）与 MCP 访问两个用例，CI 运行
+- 巡检脚本与现状对齐：`pipeline_smoke.py` 把通路富集（需要 KO 表）和来源追踪（需要 source / sink 列）的正确拒绝改为期望 400，
+  此前它们被记为失败；`agent_functional_check.py` 不再写死 66 个模块，未配置 LLM 时把只有 LLM 才能完成的一项记为跳过；
+  两个巡检脚本可用环境变量 `M2B_BASE_URL` 指向别的部署
+
 ### 精简：删掉没有调用方的代码，合并重复实现（2026-12-27）
 
 把整个产品代码过了一遍（ruff、vulture、重复函数扫描），每一条候选都在全树——测试、脚本、文档、未跟踪目录、按字符串分发的调用——里确认没有引用之后才动手。

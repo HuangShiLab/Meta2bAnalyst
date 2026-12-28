@@ -5,7 +5,7 @@ random forest, PERMANOVA, ANOSIM, and Plotly figure generation.
 """
 import logging
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -188,7 +188,7 @@ class AnalysisEngine:
     def alpha_diversity(
         self,
         df: pd.DataFrame,
-        metrics: list[str] = ['shannon', 'simpson', 'chao1'],
+        metrics: Sequence[str] = ('shannon', 'simpson', 'chao1'),
     ) -> pd.DataFrame:
         """Calculate alpha diversity indices for each sample.
 

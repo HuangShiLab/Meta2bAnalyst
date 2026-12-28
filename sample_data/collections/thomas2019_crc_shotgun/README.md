@@ -2,7 +2,8 @@
 
 **Metagenomic analysis of colorectal cancer datasets identifies cross-cohort
 microbial diagnostic signatures and a link with choline degradation.**
-Nat Med 25:667–678. DOI: 10.1038/s41591-019-0406-6. PMCID: PMC9533319（作者稿）。
+Nat Med 25:667–678. DOI: 10.1038/s41591-019-0405-7. PMCID: PMC9533319（作者稿）。
+（2026-12-28 更正：此前写的 10.1038/s41591-019-0406-6 是同期 Wirbel et al. 的论文，经 Crossref 核实。）
 
 ## 研究设计
 
@@ -22,6 +23,7 @@ Nat Med 25:667–678. DOI: 10.1038/s41591-019-0406-6. PMCID: PMC9533319（作者
   （101 CRC + 92 control，MetaPhlAn3 物种级相对丰度）。
 - 说明：这是论文的**分析用表**（训练/验证用合并队列），适合复现
   "CRC vs control 的跨队列物种信号"。
+- 这两个文件（原样拷贝）也是浏览器里的示范数据集 `crc-shotgun`（首页 → Data Source → Example data）。
 
 ## 平台测试建议
 

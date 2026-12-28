@@ -117,7 +117,7 @@ def _merge_similar_modules(
             eigengenes[lab] = data[:, mask].flatten()
             continue
         mod_data = data[:, mask]
-        pca = PCA(n_components=1)
+        pca = PCA(n_components=1, random_state=42)
         eg = pca.fit_transform(mod_data)[:, 0]
         eigengenes[lab] = eg
 
@@ -169,7 +169,7 @@ def _compute_module_trait_correlation(
             eigengenes[lab] = data[:, mask].flatten()
         else:
             mod_data = data[:, mask]
-            pca = PCA(n_components=1)
+            pca = PCA(n_components=1, random_state=42)
             eg = pca.fit_transform(mod_data)[:, 0]
             eigengenes[lab] = eg
 

@@ -118,7 +118,7 @@ def _ordinate(samples_x_features: pd.DataFrame, metric: str, n_components: int) 
     n = samples_x_features.shape[0]
     k = min(n_components, n - 1)
     if metric == "euclidean":
-        coords = PCA(n_components=k).fit_transform(_zscore(samples_x_features))
+        coords = PCA(n_components=k, random_state=42).fit_transform(_zscore(samples_x_features))
         return coords, "PCA of z-scored features"
     values = samples_x_features.values.astype(float)
     if metric in ("braycurtis", "jaccard") and (values < 0).any():

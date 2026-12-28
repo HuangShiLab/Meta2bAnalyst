@@ -109,7 +109,7 @@ def run_umap(
         from sklearn.decomposition import PCA
         X = df.T.values
         X_std = StandardScaler().fit_transform(X)
-        pca = PCA(n_components=n_components)
+        pca = PCA(n_components=n_components, random_state=42)
         coords = pca.fit_transform(X_std)
         columns = [f"UMAP{i+1}" for i in range(n_components)]
         return pd.DataFrame(coords, index=df.columns, columns=columns)

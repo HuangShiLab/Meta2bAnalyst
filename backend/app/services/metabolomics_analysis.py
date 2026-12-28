@@ -104,7 +104,7 @@ def run_metabolomics_pca(df: pd.DataFrame,
     # 'none' → raw
 
     n_components = min(n_components, min(X.shape) - 1, X.shape[1])
-    pca = PCA(n_components=n_components)
+    pca = PCA(n_components=n_components, random_state=42)
     scores = pca.fit_transform(X)
 
     evr = pca.explained_variance_ratio_.tolist()
