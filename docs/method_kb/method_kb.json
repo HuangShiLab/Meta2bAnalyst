@@ -1329,7 +1329,7 @@
  },
  {
   "module": "cross_site_permanova",
-  "method": "PERMANOVA variance partitioning (adonis2-style)",
+  "method": "PERMANOVA variance partitioning (sequential model following vegan::adonis2, by = terms)",
   "type": "original",
   "title": "A new method for non‐parametric multivariate analysis of variance",
   "authors": "Anderson",

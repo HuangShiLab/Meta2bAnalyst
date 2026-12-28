@@ -73,6 +73,16 @@ m2b.diablo <- function(x1, x2, y, ncomp, kx1, kx2, design_value, scheme, folds, 
   design <- matrix(design_value, ncol = 2, nrow = 2, dimnames = list(names(X), names(X)))
   diag(design) <- 0
   notes <- character(0)
+  # mixOmics refuses a block that holds a near-zero-variance feature ("There are features with
+  # zero variance in block ..."): a sparse feature is constant inside a training fold. Remove them
+  # by mixOmics' own rule before any stage, and return their names so the caller can report them.
+  nzv1 <- mixOmics::nearZeroVar(X$block1); nzv2 <- mixOmics::nearZeroVar(X$block2)
+  removed1 <- colnames(X$block1)[nzv1$Position]; removed2 <- colnames(X$block2)[nzv2$Position]
+  if (length(nzv1$Position)) X$block1 <- X$block1[, -nzv1$Position, drop = FALSE]
+  if (length(nzv2$Position)) X$block2 <- X$block2[, -nzv2$Position, drop = FALSE]
+  if (length(removed1) || length(removed2))
+    notes <- c(notes, paste0("near-zero-variance features removed before fitting (mixOmics::nearZeroVar): ",
+                             "block1 ", length(removed1), ", block2 ", length(removed2)))
   set.seed(seed)
 
   # ---- stage 1: number of components ------------------------------------
@@ -209,7 +219,8 @@ m2b.diablo <- function(x1, x2, y, ncomp, kx1, kx2, design_value, scheme, folds, 
     predicted = data.frame(sample = rownames(X$block1), predicted = predicted,
                            observed = as.character(Y), stringsAsFactors = FALSE),
     confusion = confusion, ncomp_table = ncomp_table, tuning_table = tuning_table,
-    notes = notes, classes = levels(Y), version = as.character(utils::packageVersion("mixOmics"))
+    notes = notes, classes = levels(Y), version = as.character(utils::packageVersion("mixOmics")),
+    removed1 = removed1, removed2 = removed2
   )
 }
 
@@ -219,6 +230,13 @@ m2b.spls <- function(x, y, ncomp, kx, ky, folds, nrepeat, seed, tune, test_kx, t
   X <- as.matrix(x)
   Ym <- as.matrix(y)
   notes <- character(0)
+  nzvx <- mixOmics::nearZeroVar(X); nzvy <- mixOmics::nearZeroVar(Ym)
+  removed_x <- colnames(X)[nzvx$Position]; removed_y <- colnames(Ym)[nzvy$Position]
+  if (length(nzvx$Position)) X <- X[, -nzvx$Position, drop = FALSE]
+  if (length(nzvy$Position)) Ym <- Ym[, -nzvy$Position, drop = FALSE]
+  if (length(removed_x) || length(removed_y))
+    notes <- c(notes, paste0("near-zero-variance features removed before fitting (mixOmics::nearZeroVar): ",
+                             "x ", length(removed_x), ", y ", length(removed_y)))
   tuning_table <- NULL
   tuned <- FALSE
   set.seed(seed)
@@ -308,7 +326,8 @@ m2b.spls <- function(x, y, ncomp, kx, ky, folds, nrepeat, seed, tune, test_kx, t
     stability_y = stability_long(pf$features$stability.Y),
     cor_tpred = summary_of(pf$measures$cor.tpred$summary),
     tuning_table = tuning_table, notes = notes,
-    version = as.character(utils::packageVersion("mixOmics"))
+    version = as.character(utils::packageVersion("mixOmics")),
+    removed_x = removed_x, removed_y = removed_y
   )
 }
 '''
@@ -502,6 +521,7 @@ def block_splsda_session(
     out["explained1"], out["explained2"] = _float_list(out["explained1"]), _float_list(out["explained2"])
     out["classes"] = _str_list(out["classes"])
     out["notes"] = _str_list(out["notes"])
+    out["removed1"], out["removed2"] = _str_list(out["removed1"]), _str_list(out["removed2"])
     out["version"] = str(_scalar(out["version"]))
     for key in ("ncomp_table", "tuning_table"):
         out[key] = _as_dict_list(_clean_null(out[key]))
@@ -556,6 +576,7 @@ def spls_session(
     for key in ("explained_x", "explained_y"):
         out[key] = _float_list(out[key])
     out["notes"] = _str_list(out["notes"])
+    out["removed_x"], out["removed_y"] = _str_list(out["removed_x"]), _str_list(out["removed_y"])
     out["version"] = str(_scalar(out["version"]))
     out["tuning_table"] = _as_dict_list(_clean_null(out["tuning_table"]))
     for key in ("r2", "q2", "q2_total", "cor_tpred", "stability_x", "stability_y"):

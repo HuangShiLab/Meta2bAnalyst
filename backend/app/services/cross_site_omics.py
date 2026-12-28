@@ -8,9 +8,9 @@ influence the human plasma metabolome") as reusable platform services:
 1. ``cross_site_explained_variance`` -- distance-based variance estimation:
    per-feature univariate PERMANOVA of each site's features against an
    omics-B (e.g. metabolome) distance matrix, then a cumulative
-   multivariable model over the significant features (adonis2-style
-   sequential sums of squares). Answers "how much of omics-B does each
-   body site explain?".
+   multivariable model over the significant features (sequential
+   sums of squares following vegan::adonis2 with by = "terms").
+   Answers "how much of omics-B does each body site explain?".
 
 2. ``cross_omics_gbdt_screen`` -- per-target gradient-boosting models with
    nested cross-validation, in-fold Spearman feature pre-selection
@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 
 # ───────────────────────────────────────────────────────────────
-# 1. Distance-based variance estimation (adonis2-style)
+# 1. Distance-based variance estimation (vegan::adonis2, by = "terms")
 # ───────────────────────────────────────────────────────────────
 
 def _gower_center(dist: np.ndarray) -> np.ndarray:
@@ -62,72 +62,155 @@ def _hat_matrix(X: np.ndarray) -> np.ndarray:
     return X1 @ np.linalg.pinv(X1.T @ X1) @ X1.T
 
 
+def _permutation_indices(n: int, n_perm: int, seed: int, permutations: Optional[np.ndarray]) -> np.ndarray:
+    """The n_perm x n index matrix the tests use: drawn from the seed, or the one given."""
+    if permutations is not None:
+        return np.asarray(permutations, dtype=int)
+    if not n_perm:
+        return np.empty((0, n), dtype=int)
+    rng = np.random.default_rng(seed)                           # one generator: a seed per draw repeats a permutation
+    return np.stack([rng.permutation(n) for _ in range(n_perm)])
+
+
+def _rank(design: np.ndarray) -> int:
+    s = np.linalg.svd(design, compute_uv=False)
+    return int((s > s[0] * 1e-8).sum())
+
+
 def db_permanova(
     X: pd.DataFrame,
     dist: np.ndarray,
     n_perm: int = 999,
     seed: int = 42,
+    permutations: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
-    """Distance-based linear model (adonis2 with sequential terms).
+    """Distance-based linear model with sequential terms, following ``vegan::adonis2(by = "terms")``.
 
     Parameters
     ----------
-    X : samples x predictors (continuous or dummy-coded).
+    X : samples x predictors; each column is one term (continuous).
     dist : n x n distance matrix of the response (e.g. metabolome Euclidean).
+    n_perm : number of permutations; 0 reports the terms without a p-value.
+    seed : seed of the permutation draws; unused when ``permutations`` is given.
+    permutations : optional n_perm x n index matrix, as adonis2 accepts one.
 
-    Returns per-term sequential R2 / pseudo-F / p (permutation), plus the
-    cumulative R2 of the full model.
+    Returns per term its sequential R2, Df, pseudo-F and permutation p, the
+    residual degrees of freedom of the model and the R2 of the full model. As in
+    adonis2, every term is tested against the residual of the full model on one
+    set of permuted sample labels of the response, and a model that leaves no
+    residual has no F and no p.
     """
-    rng = np.random.default_rng(seed)
     G = _gower_center(np.asarray(dist, dtype=float))
     n = G.shape[0]
     ss_total = float(np.trace(G))
+    perms = _permutation_indices(n, n_perm, seed, permutations)
+    n_perm = len(perms)
 
+    X = X.to_frame() if isinstance(X, pd.Series) else X       # one term passed as a column
     Xv = X.apply(stats.zscore) if X.shape[1] else X
     Xv = np.nan_to_num(np.asarray(Xv, dtype=float))
+    p = Xv.shape[1]
 
-    terms: List[Dict[str, Any]] = []
-    prev_rank = 1  # intercept
-
+    # sequential sums of squares: each term's projection beyond the terms before it
+    H_terms: List[np.ndarray] = []
     H_cum = np.ones((n, n)) / n  # intercept-only hat
-    for col in (X.columns if X.shape[1] else []):
-        H_new = _hat_matrix(Xv[:, : len(terms) + 1])
-        ss_term = float(np.trace((H_new - H_cum) @ G))
-        df_term = 1
-        ss_res = float(np.trace((np.eye(n) - H_new) @ G))
-        df_res = n - (len(terms) + 2)
-        pseudo_f = (ss_term / df_term) / (ss_res / df_res) if ss_res > 0 else np.nan
+    prev_rank = 1
+    ss_terms, dfs = [], []
+    for k in range(p):
+        design = np.column_stack([np.ones(n), Xv[:, : k + 1]])
+        H_new = _hat_matrix(Xv[:, : k + 1])
+        H_terms.append(H_new - H_cum)
+        ss_terms.append(float(np.trace(H_terms[-1] @ G)))
+        rank = _rank(design)
+        dfs.append(rank - prev_rank)
+        prev_rank, H_cum = rank, H_new
+    H_res = np.eye(n) - H_cum
+    ss_res = float(np.trace(H_res @ G))
+    df_res = n - prev_rank
 
-        # Permutation test on the raw predictor values (adonis2 default)
-        count = 1
-        for _ in range(n_perm):
-            idx = rng.permutation(n)
-            Xp = Xv.copy()
-            Xp[:, len(terms)] = Xv[idx, len(terms)]
-            Hp = _hat_matrix(Xp[:, : len(terms) + 1])
-            ss_p = float(np.trace((Hp - H_cum) @ G))
-            ss_rp = float(np.trace((np.eye(n) - Hp) @ G))
-            f_p = (ss_p / df_term) / (ss_rp / df_res) if ss_rp > 0 else 0.0
-            if f_p >= pseudo_f:
-                count += 1
+    pseudo_f = np.full(p, np.nan)
+    pvalue = np.full(p, np.nan)
+    if ss_res > 0 and df_res > 0:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            pseudo_f = np.array(ss_terms) / (ss_res / df_res)
+            if n_perm:
+                ss_p = np.empty((n_perm, p))
+                ss_rp = np.empty(n_perm)
+                for start in range(0, n_perm, 64):
+                    idx = perms[start:start + 64]
+                    end_ = start + len(idx)
+                    # the sample labels of a distance response are permuted on both axes
+                    Gb = G[idx[:, :, None], idx[:, None, :]]
+                    ss_rp[start:end_] = np.einsum("bij,ij->b", Gb, H_res)
+                    for k, H_term in enumerate(H_terms):
+                        ss_p[start:end_, k] = np.einsum("bij,ij->b", Gb, H_term)
+                f_p = ss_p / (ss_rp / df_res)[:, None]
+                pvalue = (1 + np.sum(f_p >= pseudo_f[None, :], axis=0)) / (n_perm + 1)
 
-        terms.append({
-            "term": str(col),
-            "r2": ss_term / ss_total if ss_total > 0 else np.nan,
-            "pseudo_f": pseudo_f,
-            "pvalue": count / (n_perm + 1),
-        })
-        H_cum = H_new
-        prev_rank += 1
-
-    H_full = _hat_matrix(Xv) if X.shape[1] else np.ones((n, n)) / n
-    r2_cum = float(np.trace(H_full @ G) - np.trace(G) / n) / ss_total if ss_total > 0 else np.nan
+    r2_cum = float(np.trace(H_cum @ G)) / ss_total if ss_total > 0 else np.nan   # model SS / total SS
     return {
-        "terms": terms,
-        "cumulative_r2": max(0.0, r2_cum) if not np.isnan(r2_cum) else np.nan,
+        "terms": [{
+            "term": str(X.columns[k]),
+            "df": int(dfs[k]),
+            "r2": ss_terms[k] / ss_total if ss_total > 0 else np.nan,
+            "pseudo_f": float(pseudo_f[k]),
+            "pvalue": float(pvalue[k]),
+        } for k in range(p)],
+        "residual_df": df_res,
+        "cumulative_r2": float(min(1.0, max(0.0, r2_cum))) if not np.isnan(r2_cum) else np.nan,
         "n_samples": n,
         "n_permutations": n_perm,
     }
+
+
+def univariate_permanova_screen(
+    X: pd.DataFrame,
+    dist: np.ndarray,
+    n_perm: int = 999,
+    seed: int = 42,
+    permutations: Optional[np.ndarray] = None,
+) -> List[Dict[str, Any]]:
+    """One-predictor PERMANOVA for every column of X against the same response, all at once.
+
+    The per-feature screen of the procedure: every feature is the single term of
+    its own model (``adonis2(d ~ feature)``), scored on one set of permutations
+    of the response labels. Each result carries what ``db_permanova`` returns for
+    the one-term model; a constant feature explains nothing and gets p = 1.
+    """
+    X = X.to_frame() if isinstance(X, pd.Series) else X       # one feature passed as a column
+    if X.shape[1] == 0:
+        return []
+    G = _gower_center(np.asarray(dist, dtype=float))
+    n = G.shape[0]
+    ss_total = float(np.trace(G))
+    perms = _permutation_indices(n, n_perm, seed, permutations)
+    n_perm = len(perms)
+
+    T = np.nan_to_num(np.asarray(X.apply(stats.zscore), dtype=float))
+    norm = (T ** 2).sum(axis=0)                                  # 0 for a constant feature
+    scale = np.where(norm > 0, norm, 1.0)
+    df_res = n - 2
+
+    def _ss(Gm: np.ndarray) -> np.ndarray:                        # trace(h h^T / |h|^2 Gm) per feature
+        return np.einsum("ap,ap->p", T, Gm @ T) / scale
+
+    ss = _ss(G)                                                   # the term's sum of squares
+    ss_res = ss_total - ss
+    exceed = np.zeros(X.shape[1], dtype=int)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        f_obs = ss / (ss_res / df_res)
+        for start in range(0, n_perm, 64):
+            idx = perms[start:start + 64]
+            Gb = G[idx[:, :, None], idx[:, None, :]]
+            ss_p = np.einsum("ap,bap->pb", T, Gb @ T) / scale[:, None]
+            exceed += (ss_p / ((ss_total - ss_p) / df_res) >= f_obs[:, None]).sum(axis=1)
+    return [{
+        "feature": str(col),
+        "r2": float(ss[j] / ss_total) if ss_total > 0 else np.nan,
+        "pseudo_f": float(f_obs[j]) if ss_res[j] > 0 else np.nan,
+        "residual_df": df_res,
+        "pvalue": float((1 + exceed[j]) / (n_perm + 1)) if ss_res[j] > 0 else np.nan,
+    } for j, col in enumerate(X.columns)]
 
 
 def cross_site_explained_variance(
@@ -161,6 +244,7 @@ def cross_site_explained_variance(
             continue
         site_dist = _euclidean_dist(target_df.loc[common])
         aligned = table.loc[common].dropna(axis=1, how="any")
+        aligned = aligned.set_axis([str(c) for c in aligned.columns], axis=1)   # the results name features as text
         feats = aligned.columns
         if max_features_per_site and len(feats) > max_features_per_site:
             # rank by univariate association strength proxy: |Spearman| to
@@ -168,29 +252,34 @@ def cross_site_explained_variance(
             feats = aligned.var().sort_values(ascending=False).index[:max_features_per_site]
             aligned = aligned[feats]
 
-        per_feature = []
-        for feat in feats:
-            res = db_permanova(aligned[[feat]], site_dist, n_perm=n_perm, seed=seed)
-            t = res["terms"][0]
-            per_feature.append({"feature": str(feat), "r2": t["r2"],
-                                "pseudo_f": t["pseudo_f"], "pvalue": t["pvalue"]})
+        per_feature = univariate_permanova_screen(aligned, site_dist, n_perm=n_perm, seed=seed)
         per_feature.sort(key=lambda d: d["pvalue"])
         sig = [d["feature"] for d in per_feature if d["pvalue"] < p_threshold]
 
         if sig:
-            cum = db_permanova(aligned[sig], site_dist, n_perm=n_perm, seed=seed)
+            # the cumulative model keeps at least two residual degrees of freedom; a model with a
+            # term for every significant feature would be saturated when the site is small
+            max_terms = max(1, len(common) - 3)
+            capped = len(sig) > max_terms
+            cum = db_permanova(aligned[sig[:max_terms]], site_dist, n_perm=n_perm, seed=seed)
             cum_r2 = cum["cumulative_r2"]
         else:
+            capped, max_terms = False, 0
             cum_r2 = 0.0
 
         sites_out[site] = {
             "cumulative_r2": cum_r2,
             "n_features_tested": len(feats),
             "n_significant": len(sig),
+            "n_terms_in_cumulative_model": min(len(sig), max_terms) if sig else 0,
+            "cumulative_model_capped_by_sample_count": bool(capped),
             "per_feature": per_feature,
         }
     return {
-        "method": "distance-based variance estimation (adonis2-style sequential PERMANOVA)",
+        "method": "distance-based variance estimation (sequential PERMANOVA following vegan::adonis2 by = 'terms', NumPy)",
+        "screen": ("each feature is the single term of its own PERMANOVA against the target distance; features with "
+                   "p < p_threshold enter the cumulative model. No multiplicity correction: with many features some "
+                   "pass by chance (about one in twenty under the null)"),
         "reference": "Zhang et al., Microbiome 2026, doi:10.1186/s40168-026-02405-w",
         "p_threshold": p_threshold,
         "sites": sites_out,

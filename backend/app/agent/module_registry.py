@@ -268,7 +268,7 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "cross_site_permanova": ModuleSpec(
         name="cross_site_permanova",
-        description="Distance-based variance estimation: per-site microbiome explanatory power (cumulative R2) over a target omics layer, via univariate feature PERMANOVA screen + multivariable model (adonis2-style)",
+        description="Distance-based variance estimation: per-site microbiome explanatory power (cumulative R2) over a target omics layer, via univariate feature PERMANOVA screen + a sequential multivariable model (vegan::adonis2 by = terms)",
         category="integration",
         input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "required"},
         parameters={
@@ -1527,6 +1527,9 @@ _METHOD_FIDELITY: Dict[str, tuple] = {
     "sparse_cca": ("reimplementation", "sparse CCA by iterative soft-thresholding", "", ""),
     "bidirectional_mediation": ("reimplementation", "mediation analysis (OLS indirect effects, bootstrap CI)",
                                 "causal assumptions (temporal order, no unmeasured confounding)", ""),
+    "cross_site_permanova": ("reimplementation", "vegan::adonis2 with by = 'terms' (sequential sums of squares), NumPy", "",
+                             "vegan is not called; a test gives both the same permutation set and requires "
+                             "the same R2, F, residual Df and p"),
 }
 for _name, (_fidelity, _reference, _resources, _note) in _METHOD_FIDELITY.items():
     if _name in MODULE_REGISTRY:

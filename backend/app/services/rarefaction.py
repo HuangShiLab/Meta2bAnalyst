@@ -47,6 +47,16 @@ def run_rarefaction(
     # Convert to counts if relative abundance
     sample_sums = df.sum(axis=1)
     is_relative = (sample_sums < 10).all()
+    values = df.to_numpy(dtype=float)
+    non_integer = bool(np.any(np.abs(values - np.round(values)) > 1e-9))
+    if non_integer and not is_relative:
+        # proportions (every sample sums to about 1) take the pseudo-count path below; a table in
+        # percent, or with any other scale, is not count data and rarefying it has no meaning
+        raise ValueError(
+            "rarefaction needs count data, but this table holds relative abundances (non-integer values; "
+            f"sample totals between {float(sample_sums.min()):.1f} and {float(sample_sums.max()):.1f}). "
+            "Upload the count table, or skip rarefaction: subsampling proportions has no count interpretation."
+        )
     if is_relative:
         # Convert to pseudo-counts
         df_counts = (df * 10000).round().astype(int)
@@ -60,7 +70,10 @@ def run_rarefaction(
         max_depth = int(sample_sums.min())
     max_depth = min(max_depth, int(sample_sums.min()))
     if max_depth < 10:
-        raise ValueError(f"Max depth too small ({max_depth}). Check data format.")
+        raise ValueError(
+            f"rarefaction needs count data: the smallest sample total is {int(sample_sums.min())}, which leaves "
+            f"nothing to rarefy (depth {max_depth}). Upload the count table, or skip rarefaction for this table."
+        )
 
     # Depth steps (log scale for better visualization)
     depths = np.unique(np.logspace(0, np.log10(max_depth), steps).astype(int))
@@ -252,5 +265,7 @@ def run_rarefaction(
             'metrics': metrics,
             'saturation_ratio': saturation,
             'saturated': {m: s > 0.95 for m, s in saturation.items()},
+            'input_scale': ('relative abundances (sample totals near 1) converted to pseudo-counts by x 10000; '
+                            'richness depends on this scaling' if is_relative else 'counts as uploaded'),
         },
     }

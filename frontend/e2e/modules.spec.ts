@@ -32,6 +32,9 @@ const SAMPLE = {
 };
 
 const RUN_TIMEOUT = 240_000;
+// A 999-permutation test takes about one minute on the hosted x86 runner and up to
+// four on an arm64 host under load (the Huang session, 261 x 1125): give it room.
+const SLOW_MODULES: Record<string, number> = { '/^Run Sparse CCA$/': 600_000 };
 
 let token = '';
 let mainSession = '';
@@ -91,7 +94,7 @@ async function openPage(page: Page, sid: string, route: string) {
  * Click a Run button inside the active tab panel and assert the analysis
  * succeeds: 2xx POST, spinner clears, no error alert.
  */
-async function runModule(page: Page, runLabel: RegExp, urlHint: string) {
+async function runModule(page: Page, runLabel: RegExp, urlHint: string, timeoutMs: number = RUN_TIMEOUT) {
   // Note: pages now render two tablists (data source + analysis); the run
   // button label only exists inside the analysis panel, so match it globally.
   const btn = page.getByRole('button', { name: runLabel }).first();
@@ -99,7 +102,7 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string) {
   await expect(btn).toBeEnabled();
   const respPromise = page.waitForResponse(
     (r) => r.url().includes(urlHint) && r.request().method() === 'POST',
-    { timeout: RUN_TIMEOUT },
+    { timeout: timeoutMs },
   );
   // Debug aid: log every API POST so failures show what actually fired.
   const dbg = (r: import('@playwright/test').Response) => {
@@ -111,7 +114,7 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string) {
   await btn.click();
   const resp = await respPromise.finally(() => page.off('response', dbg));
   expect(resp.status(), `POST ${resp.url()}`).toBeLessThan(300);
-  await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: RUN_TIMEOUT });
+  await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: timeoutMs });
   await page.waitForTimeout(500);
   const alerts = (await page.locator('[role="alert"]').allTextContents()).join(' ');
   expect(alerts, `error alert after ${String(runLabel)}`).not.toMatch(/fail|error/i);
@@ -458,10 +461,12 @@ test.describe('Module regression (live stack)', () => {
     };
     for (const [tab, buttons] of Object.entries(tabs)) {
       for (const runLabel of buttons) {
+        const budget = SLOW_MODULES[String(runLabel)] ?? RUN_TIMEOUT;
         test(`${tab} / ${String(runLabel)}`, async ({ page }) => {
+          test.setTimeout(budget + 60_000);
           await prepareMultiOmics(page);
           await page.getByRole('tab', { name: new RegExp(tab, 'i') }).click();
-          await runModule(page, runLabel, '/analyze/');
+          await runModule(page, runLabel, '/analyze/', budget);
         });
       }
     }

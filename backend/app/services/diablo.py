@@ -678,7 +678,7 @@ def _r_diablo(X: pd.DataFrame, Y: pd.DataFrame, labels: pd.Series, options: Dict
         v = res[f"variates{suffix}"].set_index("sample")
         l = res[f"loadings{suffix}"].set_index("feature")
         v.index, l.index = [str(s) for s in v.index], [str(s) for s in l.index]
-        v, l = v.loc[list(labels.index)], l.loc[X.columns.tolist() if block == "microbiome" else Y.columns.tolist()]
+        v, l = v.loc[list(labels.index)], l.reindex(X.columns.tolist() if block == "microbiome" else Y.columns.tolist()).fillna(0.0)   # a removed feature carries no loading
         variates[block] = np.asarray(v.values, dtype=float)
         loadings[block] = np.asarray(l.values, dtype=float)
         names[block] = list(l.index)
@@ -760,6 +760,9 @@ def _r_diablo(X: pd.DataFrame, Y: pd.DataFrame, labels: pd.Series, options: Dict
         "n_metabolome_features": int(Y.shape[1]),
         "n_components": n_comp,
         "n_classes": len(classes),
+        # features mixOmics would refuse (near-zero variance) were removed before the fit; they carry a zero loading
+        "removed_near_zero_variance": {"microbiome": [str(f) for f in res.get("removed1") or []],
+                                       "metabolome": [str(f) for f in res.get("removed2") or []]},
         "class_labels": classes,
         # 1 - balanced error rate, so the summary line stays comparable with the other classifiers
         "balanced_accuracy": (1.0 - final_ber) if final_ber is not None else None,
@@ -913,6 +916,12 @@ def run_diablo(
             "before this cross-validation, so the error rates are optimistic; they do not "
             "include the selection step.",
         ]
+        removed = statistics["removed_near_zero_variance"]
+        if removed["microbiome"] or removed["metabolome"]:
+            notes.append(
+                "Near-zero-variance features were removed before the mixOmics fit (mixOmics::nearZeroVar): "
+                f"{len(removed['microbiome'])} microbiome and {len(removed['metabolome'])} metabolite features; "
+                "they are listed in statistics.removed_near_zero_variance and carry a zero loading in the tables.")
         notes += [f"mixOmics note: {n}" for n in statistics["engine_notes"]]
     else:
         n_comp = int(n_components) if n_components else 2
@@ -1011,7 +1020,7 @@ def run_spls(
     lx = res["loadings_x"].set_index("feature")
     ly = res["loadings_y"].set_index("feature")
     lx.index, ly.index = [str(f) for f in lx.index], [str(f) for f in ly.index]
-    lx, ly = lx.loc[X_clr.columns.tolist()], ly.loc[Y_log.columns.tolist()]
+    lx, ly = lx.reindex(X_clr.columns.tolist()).fillna(0.0), ly.reindex(Y_log.columns.tolist()).fillna(0.0)   # removed features: zero loading
     vx = res["variates_x"].set_index("sample").loc[X_clr.index]
     vy = res["variates_y"].set_index("sample").loc[X_clr.index]
     corr = np.asarray(res["component_correlation"], dtype=float)
@@ -1122,6 +1131,8 @@ def run_spls(
         "folds": int(folds), "nrepeat": int(nrepeat),
         "mixomics_version": res["version"],
         "engine_notes": res["notes"],
+        "removed_near_zero_variance": {"microbiome": [str(f) for f in res.get("removed_x") or []],
+                                       "metabolome": [str(f) for f in res.get("removed_y") or []]},
     }
     report_table = component_table.rename(columns={
         "correlation_between_block_variates": "cor(X variate, Y variate)",
@@ -1146,6 +1157,11 @@ def run_spls(
         "sPLS selection carries no p-value: a feature is listed because of its loading and its "
         "selection frequency across the cross-validation folds, not because an association test rejected.",
     ]
+    removed = statistics["removed_near_zero_variance"]
+    if removed["microbiome"] or removed["metabolome"]:
+        notes.append("Near-zero-variance features were removed before the mixOmics fit (mixOmics::nearZeroVar): "
+                     f"{len(removed['microbiome'])} microbiome and {len(removed['metabolome'])} metabolite features; "
+                     "they are listed in statistics.removed_near_zero_variance and carry a zero loading in the tables.")
     notes += [f"mixOmics note: {n}" for n in res["notes"]]
     return {
         "method": "spls",
