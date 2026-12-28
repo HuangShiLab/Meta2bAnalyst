@@ -379,3 +379,72 @@ class TestEndpoint:
         resp = client.post("/api/v1/agent/plan-from-paper", data={"paper_text": UNKNOWN_TEXT})
         assert resp.status_code == 200, resp.text
         assert resp.json()["plan_provenance"] == "llm" and resp.json()["saved_plan"] is None
+
+
+class TestBuiltWith:
+    """Every paper plan says which model read the paper and over which registry.
+
+    A saved plan predates modules of the current registry; the record is what the
+    interface shows beside the plan before the user confirms it.
+    """
+
+    def _fresh(self):
+        class _Fresh:
+            available = True
+            model = "some-model-1"
+            provider = "some-provider"
+
+            def chat(self, *a, **k):
+                return json.dumps({"steps": [{"id": "step1_validate", "module": "data_validator"},
+                                             {"id": "step2", "module": "microbiome_pcoa"}]})
+
+        return _Fresh()
+
+    def test_fresh_reading_names_model_date_and_registry(self, monkeypatch):
+        from app.agent.module_registry import MODULE_REGISTRY
+
+        _use(monkeypatch, self._fresh())
+        out = p2p.plan_from_text(UNKNOWN_TEXT)
+        bw = out["built_with"]
+        assert bw["kind"] == "fresh reading of the uploaded file"
+        assert bw["model"] == "some-model-1" and bw["provider"] == "some-provider"
+        assert bw["registry_modules"] == bw["registry_modules_now"] == len(MODULE_REGISTRY)
+        assert bw["how_it_was_made"] is None
+        assert len(bw["on"]) == 10 and bw["on"][4] == "-"
+
+    def test_fresh_reading_without_model_attributes_still_answers(self, monkeypatch):
+        class _Bare:
+            available = True
+
+            def chat(self, *a, **k):
+                return json.dumps({"steps": [{"id": "step1_validate", "module": "data_validator"},
+                                             {"id": "step2", "module": "microbiome_pcoa"}]})
+
+        _use(monkeypatch, _Bare())
+        bw = p2p.plan_from_text(UNKNOWN_TEXT)["built_with"]
+        assert bw["model"] is None and bw["registry_modules"] > 0
+
+    def test_saved_plan_carries_its_date_its_model_and_the_current_count(self, monkeypatch):
+        from app.agent.module_registry import MODULE_REGISTRY
+        from app.services.known_papers import load_known_papers
+
+        _use(monkeypatch, _RateLimited())
+        out = saved_plan_result(match_known_paper(_zhang_text()), "LLM unavailable")
+        bw = out["built_with"]
+        assert bw["kind"] == "saved plan" and bw["on"] == "2026-11-30"
+        assert bw["registry_modules"] is None                    # not reconstructed
+        assert bw["registry_modules_now"] == len(MODULE_REGISTRY)
+        assert bw["how_it_was_made"] and "model" not in (bw["model"] or "")
+        for rec in load_known_papers().values():
+            got = saved_plan_result(rec, "LLM unavailable")["built_with"]
+            assert got["on"] == rec["saved"] and got["how_it_was_made"] == rec["provenance"]
+            if "(moonshot-v1-8k)" in rec["provenance"]:
+                assert got["model"] == "moonshot-v1-8k"
+            if "not recorded" in rec["provenance"] or "by hand" in rec["provenance"]:
+                assert got["model"] is None
+
+    def test_endpoint_returns_the_record(self, client, monkeypatch):
+        _use(monkeypatch, self._fresh())
+        resp = client.post("/api/v1/agent/plan-from-paper", data={"paper_text": UNKNOWN_TEXT})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["built_with"]["model"] == "some-model-1"

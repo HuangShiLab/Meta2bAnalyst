@@ -100,10 +100,6 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string, timeoutM
   const btn = page.getByRole('button', { name: runLabel }).first();
   await expect(btn).toBeVisible({ timeout: 15_000 });
   await expect(btn).toBeEnabled();
-  const respPromise = page.waitForResponse(
-    (r) => r.url().includes(urlHint) && r.request().method() === 'POST',
-    { timeout: timeoutMs },
-  );
   // Debug aid: log every API POST so failures show what actually fired.
   const dbg = (r: import('@playwright/test').Response) => {
     if (r.request().method() === 'POST' && r.url().includes('/api/')) {
@@ -111,9 +107,26 @@ async function runModule(page: Page, runLabel: RegExp, urlHint: string, timeoutM
     }
   };
   page.on('response', dbg);
-  await btn.click();
-  const resp = await respPromise.finally(() => page.off('response', dbg));
-  expect(resp.status(), `POST ${resp.url()}`).toBeLessThan(300);
+  // A click can land on a button the page is about to re-render (a dataset switch from the
+  // previous test still settling): the click is performed and no request follows. Wait for the
+  // request, not the response, and click again as a user would; a slow module keeps its full
+  // budget because only the request is awaited here.
+  const isTheRequest = (r: { url(): string; method(): string }) => r.url().includes(urlHint) && r.method() === 'POST';
+  let resp: import('@playwright/test').Response | null = null;
+  for (let attempt = 1; attempt <= 3 && !resp; attempt++) {
+    const reqPromise = page.waitForRequest(isTheRequest, { timeout: 20_000 });
+    await btn.click();
+    const req = await reqPromise.catch(() => null);
+    if (!req) {
+      console.log(`[runModule] click ${attempt} on ${runLabel} sent no request; clicking again`);
+      await expect(btn).toBeEnabled({ timeout: 15_000 });
+      continue;
+    }
+    resp = await req.response();
+  }
+  page.off('response', dbg);
+  expect(resp, `POST for ${runLabel}`).not.toBeNull();
+  expect(resp!.status(), `POST ${resp!.url()}`).toBeLessThan(300);
   await expect(page.locator('.animate-spin')).toHaveCount(0, { timeout: timeoutMs });
   await page.waitForTimeout(500);
   const alerts = (await page.locator('[role="alert"]').allTextContents()).join(' ');

@@ -183,4 +183,22 @@ def saved_plan_result(record: Dict[str, Any], reason: str,
             "reason": reason,
             "llm_error": llm_error,
         },
+        "built_with": _built_with_of(record),
     }
+
+
+def _built_with_of(record: Dict[str, Any]) -> Dict[str, Any]:
+    """The saved plan's record in the shape of paper_to_plan.built_with.
+
+    The model is read from the provenance sentence the plan was saved with; a plan
+    written by hand, or one whose generating model was not recorded, has none. The
+    registry a saved plan was read with is the registry of its date and is not
+    reconstructed; the current count is given beside it.
+    """
+    from app.agent.module_registry import MODULE_REGISTRY
+
+    made = record.get("provenance") or ""
+    m = re.search(r"\(([^()]*?)\)", made)
+    model = m.group(1) if (m and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._\-]*", m.group(1))) else None
+    return {"kind": "saved plan", "model": model, "provider": None, "on": record.get("saved"),
+            "registry_modules": None, "registry_modules_now": len(MODULE_REGISTRY), "how_it_was_made": made}

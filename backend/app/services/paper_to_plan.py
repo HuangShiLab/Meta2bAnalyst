@@ -16,6 +16,7 @@ Safety properties:
 """
 from __future__ import annotations
 
+import datetime
 import json
 import logging
 import re
@@ -215,6 +216,21 @@ def _saved_or_raise(known: Optional[Dict[str, Any]], message: str,
     raise PaperPlanError(message, kind=kind)
 
 
+def built_with(client: Any) -> Dict[str, Any]:
+    """Which model read the paper, over which registry, on which day.
+
+    A plan is only as current as both, and the interface shows this record beside the
+    plan: the saved plans of the platform predate modules of the current registry.
+    """
+    return {"kind": "fresh reading of the uploaded file",
+            "model": getattr(client, "model", None),
+            "provider": getattr(client, "provider", None),
+            "on": datetime.date.today().isoformat(),
+            "registry_modules": len(MODULE_REGISTRY),
+            "registry_modules_now": len(MODULE_REGISTRY),
+            "how_it_was_made": None}
+
+
 def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str, Any]:
     """Build a proposed plan from paper text. Returns a dict with the plan,
     explanation inputs, and provenance (``plan_provenance``: ``"llm"`` for a
@@ -285,4 +301,5 @@ def plan_from_text(paper_text: str, max_chars: int = MAX_TEXT_CHARS) -> Dict[str
         "unmatched_analyses": data.get("unmatched_analyses") or [],
         "plan_provenance": "llm",
         "saved_plan": None,
+        "built_with": built_with(client),
     }

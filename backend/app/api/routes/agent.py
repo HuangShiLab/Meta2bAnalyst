@@ -558,6 +558,7 @@ async def plan_from_paper(
         "source": source,
         "plan_provenance": result.get("plan_provenance") or "llm",
         "saved_plan": saved,
+        "built_with": result.get("built_with"),      # the model and the registry the plan was read with
         "confirmed": False,
         "llm_cost_estimate": _llm_cost_estimate(),
         "next_step": "Review the plan; POST /agent/execute with this plan to run it.",

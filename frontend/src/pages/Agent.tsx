@@ -764,12 +764,29 @@ export function Agent() {
         // reading of the uploaded file. The user must see which one this is.
         // (Plain text: the chat renders message content without markdown.)
         const saved = data.saved_plan;
+        // built_with names the model and the registry the plan was read with: a saved plan
+        // predates modules of the current registry, and the user should see that before confirming
+        const bw = data.built_with as
+          | { kind: string; model: string | null; on: string | null; registry_modules: number | null; registry_modules_now: number }
+          | undefined;
+        const builtLine = bw
+          ? bw.kind === "saved plan"
+            ? `Built ${bw.model ? `with ${bw.model}` : "without a recorded model"} on ${bw.on} from the registry of that date; ` +
+              `this deployment's registry holds ${bw.registry_modules_now} modules, and modules added since are not in the plan. `
+            : `Read by ${bw.model ?? "the configured language model"} on ${bw.on} under this deployment's registry of ${bw.registry_modules} modules. `
+          : "";
         if (data.plan_provenance === "saved_plan" && saved) {
           extra.content =
             `📁 Saved plan — the LLM could not read the paper this time (${saved.reason}), ` +
             `so this is the platform's stored plan for ${saved.citation} (saved ${saved.saved}, ` +
             `matched by ${saved.matched_by}), not a fresh reading of the uploaded file. ` +
+            builtLine +
             `${planData.n_steps} steps (${planData.estimated_time}). ` +
+            `Review the steps below, then confirm to run:`;
+        } else if (builtLine) {
+          extra.content =
+            `📄 ${builtLine}` +
+            `Proposed plan: **${planData.n_steps} steps** (${planData.estimated_time}). ` +
             `Review the steps below, then confirm to run:`;
         }
         proposePlan(planData, extra);
