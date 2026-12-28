@@ -1077,7 +1077,8 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
                      "plot_data": "plotly",
                      "provenance": "mandatory implementation disclosure"},
         constraints=["Class annotation is rule-based v1 on chemical names (not HMDB-ID lookup)",
-                    "Enrichment runs on the classifiable subset; unmapped features are listed, never hidden"],
+                    "Enrichment runs on the classifiable subset; unmapped features are listed, never hidden",
+                    "With few features the hypergeometric P values are conservative (null calibration: 2.0% of class P values below 0.05 where 5% are expected, 12 significant of 60 features); the result carries a calibration note"],
     ),
 
     "differential_prevalence": ModuleSpec(
@@ -1099,7 +1100,8 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
                      "statistics": "summary", "plot_data": "plotly",
                      "provenance": "mandatory implementation disclosure"},
         constraints=["Exactly two group levels (a case_group/reference_group pair picks two of a multi-level column)",
-                    "No covariate adjustment or random effects (v1) -- NOT the R DiPPER package"],
+                    "No covariate adjustment or random effects (v1) -- NOT the R DiPPER package",
+                    "Per-feature values are posterior tail probabilities under a Jeffreys prior, not frequentist P values (null calibration: 4.9% below 0.05 where 5% are expected; distribution not uniform, KS D = 0.10); the result carries a calibration note"],
     ),
 
     "metabolic_contribution": ModuleSpec(

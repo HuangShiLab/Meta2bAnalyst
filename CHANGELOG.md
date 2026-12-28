@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### 修复：两个模块的零假设校准只在论文里披露，结果页不说（2026-12-28）
+
+平台的零假设模拟（`docs/validation/null_calibration.md`）早已发现：`differential_prevalence` 的逐特征值是 Jeffreys 先验下 beta-binomial 的
+后验尾概率，在 0.05 处校准（零假设下 4.9% 低于 0.05）但整体分布不均匀（KS D = 0.10）；`metabolite_class_enrichment` 的超几何检验在特征很少时
+是保守的（零假设下 2.0% 的类别 P 值低于 0.05，名义 5%）。两个模块都是已发表的原方法，不是近似，所以"引擎提示"从不为它们出现，用户在结果页
+看不到任何说明。现在三处都写明：结果的 `statistics.calibration_note`（界面上的 `EngineNotice` 以同样的琥珀色提示显示，新增 `data-testid="calibration-note"`）、
+注册表的约束（Workflow Builder 的模块面板可见）、方法库的 caution（`method_db.yaml`，并为 `differential_prevalence` 补了此前缺失的条目）。
+`backend/tests/test_null_calibration_disclosure.py` 4 例固定这三处，数字与校准记录一致。
+
 ### 修复：SPIEC-EASI 的 Python 实现返回完全图，且在大样本上超时（2026-12-28）
 
 矩阵把 `spiec_easi` 的每一格都记为“完成”，逐条读结果才发现它返回的是**完全图**：牙龈队列 45 个属 990 条可能的边全部选出，

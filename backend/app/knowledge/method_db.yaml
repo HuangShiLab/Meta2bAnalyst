@@ -926,6 +926,20 @@ bidirectional_mediation:
     - "feature_tables_multi_omics"
     - "sample_metadata_with_outcome"
   typical_runtime: seconds
+differential_prevalence:
+  category: marker
+  assumptions:
+    - "Presence or absence per feature, by a presence threshold on the abundance table"
+    - "Exactly two groups, compared by prevalence; no covariates and no random effects"
+  cautions:
+    - "Per-feature values are posterior tail probabilities under a Jeffreys prior, not frequentist P values (null calibration: 4.9% below 0.05 where 5% are expected; the distribution is not uniform, KS D = 0.10); the result carries a calibration note"
+    - "Not the R DiPPER package; a pure-Python conjugate beta-binomial version"
+  follow_up:
+    - "For covariate-adjusted prevalence use a regression module on the presence or absence table"
+  prerequisites:
+    - "feature_table"
+    - "metadata"
+  typical_runtime: seconds
 
 metabolite_class_enrichment:
   category: enrichment
@@ -936,6 +950,7 @@ metabolite_class_enrichment:
     - "Class assignment uses a built-in name classifier unless an annotation is supplied"
     - "Over-representation ignores effect size and direction"
     - "With no significant metabolite there is nothing to enrich; the module says so"
+    - "With few features the hypergeometric P values are conservative (null calibration: 2.0% of class P values below 0.05 where 5% are expected); the result carries a calibration note"
   follow_up:
     - "Supply curated HMDB class annotations for curated platforms"
   prerequisites:

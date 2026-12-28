@@ -21,6 +21,16 @@ from typing import Any, Dict, Optional
 import numpy as np
 import pandas as pd
 
+#: Null calibration of record (docs/validation/null_calibration.md, design A): the per-feature
+#: values are posterior tail probabilities under a Jeffreys prior, calibrated at 0.05 but not
+#: uniform over the whole range. The run is repeated by the paper's scripts/null_calibration.py.
+CALIBRATION_NOTE = (
+    "Calibration note: the per-feature values are posterior tail probabilities from a "
+    "Jeffreys-prior beta-binomial, not frequentist P values. In 200 null replicates of 30 features "
+    "(20 + 20 samples, equal prevalence) 4.9% of features fell below 0.05 (calibrated at that level), "
+    "while the distribution of the probabilities departs from uniform (KS D = 0.10); the q values inherit this."
+)
+
 _PROVENANCE = (
     "Differential prevalence v1: conjugate beta-binomial posterior "
     "(Jeffreys Beta(0.5, 0.5) prior) per group, Monte-Carlo posterior of the "
@@ -172,5 +182,8 @@ def run_differential_prevalence(
             "n_significant": n_sig,
             "prevalence_difference_test": "beta-binomial CrI excludes 0 at "
                                           f"q<{fdr_alpha} (BH-FDR)",
+            # shown by the interface as a calibration note (EngineNotice); the numbers are the
+            # platform's null-calibration run of record, docs/validation/null_calibration.md
+            "calibration_note": CALIBRATION_NOTE,
         },
     }

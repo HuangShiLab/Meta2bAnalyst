@@ -724,6 +724,11 @@ Sample3,Treatment,SiteB
 需要**计数表**：归一化对每个值加 1 再做 CLR，相对丰度表会在结果的 warnings 里收到提示。默认 `stars_threshold=0.05`（spiec.easi 传给 pulsar 的值；pulsar 与 huge 推荐 0.1，即 StARS 论文的 β=0.05）、`nlambda=40`。
 牙龈队列 45 个属在此默认下选出 12 条可复现的边；要更稠密的网络就把 `stars_threshold` 调到 0.1（同一张表 99 条）。此前这一模块返回的是**完全图**（990 条边、偏相关全为 0），且 MetaCardis 上一格要跑 15 分钟。
 
+**零假设校准**（差异流行率、代谢物类别富集）：平台的零假设模拟（`docs/validation/null_calibration.md`）发现这两个模块的 P 值不是均匀的。差异流行率的逐特征值是
+Jeffreys 先验 beta-binomial 的**后验尾概率**而不是频率学派 P 值：在 0.05 处是校准的（零假设下 4.9% 的特征低于 0.05），但整体分布偏离均匀（KS D = 0.10）。代谢物类别富集用的超几何检验
+在特征很少时是**保守**的（零假设下 2.0% 的类别 P 值低于 0.05，名义 5%），也就是少报而不多报。两个模块都是已发表的原方法，平台保留方法，但结果里带一条校准说明
+（`statistics.calibration_note`，结果页以琥珀色提示显示；注册表约束与方法库 caution 同步写明）。
+
 **稀释曲线**（`rarefaction`）：需要计数表。样本合计接近 1 的比例表按伪计数处理并在结果的 `statistics.input_scale` 里说明；百分数表会拒绝并说明需要计数表或应跳过稀释，
 此前它把百分数表当计数表，答“Max depth too small”。
 

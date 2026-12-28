@@ -127,6 +127,16 @@ _SPECIFIC: Dict[str, str] = {
     "ergothioneine": "Amino acids",
 }
 
+#: Null calibration of record (docs/validation/null_calibration.md, design B): the
+#: hypergeometric P values are exact and, with few features, conservative. The run is
+#: repeated by the paper's scripts/null_calibration.py; the figures below are its results.
+CALIBRATION_NOTE = (
+    "Calibration note: with few features the hypergeometric P values are conservative. "
+    "In 1,000 null draws of 12 significant features among 60 in six balanced classes, "
+    "2.0% of class P values fell below 0.05 (5% expected); at that size the test under-calls, "
+    "it does not over-call, and the q values inherit this."
+)
+
 _PROVENANCE = (
     "Metabolite class enrichment v1: hypergeometric over-representation "
     "with BH-FDR against the experiment's detected-metabolite universe. "
@@ -308,5 +318,8 @@ def run_metabolite_class_enrichment(
             "n_significant_mapped": n_sig,
             "n_background_mapped": n_bg,
             "n_classes_tested": len(rows),
+            # shown by the interface as a calibration note (EngineNotice); the numbers are the
+            # platform's null-calibration run of record, docs/validation/null_calibration.md
+            "calibration_note": CALIBRATION_NOTE,
         },
     }
