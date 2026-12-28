@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 修复：失败后的那一次重试只改参考水平或协变量列表（2026-12-29）
+
+执行器在一步因"参数指向本会话没有的列或水平"而失败时，会把点名的参数去掉或过滤后重跑一次。此前可去掉的参数除 `reference_group` 外还有 `case_group`、`site_a`、`site_b`，
+而这三者定义的是比较本身：去掉 `case_group`，`dysbiosis_index` 会换一个组作参考分布、差异分析的 case/reference 方向可能反转；去掉 `site_a`/`site_b`，`gbdt_interaction` 会改用按字母排序的前两个位点。
+结果是被换掉的问题被当作原问题作答并报告，违背该列表自身注释写下的原则（不改变一步所回答的科学问题）。现在可去掉的只有 `reference_group`（同一比较、换基线），可过滤的只有协变量列表；
+case 水平与位点像分组、结局、处理列一样如实失败并点名。`backend/tests/test_repair_loop.py` 新增 2 例（case 水平、两个位点都不重试；两张安全列表即重试的全部范围）。
+
 ### 新增：确认之前显示执行器将对计划做的更正与拒绝（2026-12-29）
 
 此前只有剧本实例化在卡片上显示列解析（"Column resolution: `group` → `Group`"）；自然语言计划和论文计划的更正由执行器在运行时做出，只写进事件流（`param_corrections`、`param_repairs`），

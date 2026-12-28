@@ -150,6 +150,47 @@ class TestRepairLoop:
         finally:
             executor_mod._MODULE_FUNCTIONS[FAKE] = run
 
+    def test_case_level_and_site_stay_honest_failures(self, fake_module):
+        """The retry changes only a reference level or a covariate list. A case
+        level or a named site defines the comparison itself: dropped, the
+        module would compare other groups (dysbiosis_index: another reference
+        distribution) or other sites (gbdt_interaction: the first two sites in
+        sorted order), which is another question answered and reported as the
+        one that was asked. These fail honestly, like a grouping column."""
+        run, calls = fake_module
+
+        def run_case(metadata_df=None, case_group=None, site_a=None,
+                     site_b=None, **kw):
+            calls.append({"case_group": case_group, "site_a": site_a})
+            for label, value in (("level", case_group), ("site", site_a),
+                                 ("site", site_b)):
+                if value is not None:
+                    raise ValueError(f"{label} '{value}' not found")
+            return {"status": "ok"}
+
+        executor_mod._MODULE_FUNCTIONS[FAKE] = run_case
+        try:
+            for params in ({"case_group": "zzz"}, {"site_a": "plaque"},
+                           {"site_b": "molars"}):
+                calls.clear()
+                ex, events = _run_plan(params)
+                assert "s1" in ex.failed_steps, params
+                assert len(calls) == 1, params  # no retry
+                err = next(e for e in events if e.event_type == "step_error")
+                assert err.payload["repair_attempted"] is False, params
+                assert "param_repairs" not in err.payload, params
+        finally:
+            executor_mod._MODULE_FUNCTIONS[FAKE] = run
+
+    def test_retry_touches_only_a_reference_level_or_a_covariate_list(self):
+        """The two lists are the whole scope of the retry (the manuscript's
+        "a reference level or a covariate list"); a grouping, outcome or
+        treatment column, a case level or a site appears in neither."""
+        assert WorkflowExecutor._SAFE_DEFAULT_PARAMS == ("reference_group",)
+        assert set(WorkflowExecutor._SAFE_LIST_PARAMS) == {
+            "covariate_columns", "fixed_effects", "covariates",
+            "biological_covariates", "random_effects"}
+
     def test_no_blind_retry_when_error_names_nothing(self, fake_module):
         run, calls = fake_module
 

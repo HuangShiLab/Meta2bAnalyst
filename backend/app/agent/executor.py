@@ -3065,8 +3065,14 @@ class WorkflowExecutor:
     #: default" WITHOUT changing the scientific question the step answers.
     #: group/outcome/treatment columns are deliberately excluded: dropping
     #: them would silently regroup or retarget the analysis -- round-8
-    #: honest-failure semantics for paper-derived plans stand there.
-    _SAFE_DEFAULT_PARAMS = ("reference_group", "case_group", "site_a", "site_b")
+    #: honest-failure semantics for paper-derived plans stand there. So are
+    #: the case level and the two named sites: dropped, dysbiosis_index would
+    #: take its reference distribution from another group and
+    #: gbdt_interaction would cross the first two sites in sorted order --
+    #: another question answered and reported as the one that was asked.
+    #: Only a reference level (same groups, another baseline) and the list
+    #: params below (fewer covariates) may be retried.
+    _SAFE_DEFAULT_PARAMS = ("reference_group",)
     #: list params whose members can be filtered out (fewer covariates =
     #: a more conservative adjustment, not a different question)
     _SAFE_LIST_PARAMS = ("covariate_columns", "fixed_effects", "covariates",
