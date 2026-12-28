@@ -959,17 +959,21 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
         parameters={
             "method": {"type": "enum", "options": ["glasso", "mb", "slr"], "default": "mb",
                        "description": "'slr' (sparse linear regression) needs the R package SpiecEasi; 'mb' and 'glasso' also run without it"},
-            "lambda_min_ratio": {"type": "float", "default": 0.01},
-            "nlambda": {"type": "int", "default": 100},
-            "rep_num": {"type": "int", "default": 20},
+            "lambda_min_ratio": {"type": "float", "default": 0.001, "description": "Ratio of the smallest to the largest lambda on the log-spaced path (SpiecEasi's default)"},
+            "nlambda": {"type": "int", "default": 40, "description": "Log-spaced lambdas on the path; 40 locates the StARS crossing where SpiecEasi's 20 points leave it between two lambdas"},
+            "rep_num": {"type": "int", "default": 20, "description": "StARS subsamples"},
+            "subsample_ratio": {"type": "float", "default": None, "description": "Subsample size as a fraction of the samples; unset uses pulsar's rule (10 sqrt(n) / n when n > 144, else 0.8)"},
+            "stars_threshold": {"type": "float", "default": 0.05, "description": "StARS instability threshold; the densest lambda below it is selected"},
             "max_features": {"type": "int", "default": 60, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
-        output_spec={"adjacency_matrix": "dataframe", "network_data": "dict", "stability_scores": "array", "plot_data": "plotly"},
+        output_spec={"adjacency_matrix": "dataframe", "network_data": "dict", "stability_scores": "array", "edge_frequencies": "dataframe", "plot_data": "plotly"},
         constraints=[
             "Infers conditional dependencies, not marginal correlations",
             "Where the R package SpiecEasi is not installed - as in the platform image, which has no "
             "build of it for Bioconductor 3.20 - the run is the platform's Python implementation of the "
             "same steps (engine 'python::spiec-easi', r_engine_used false), not the SpiecEasi package",
+            "Expects a count table: the normalization adds 1 to every value before the CLR (SpiecEasi's step); "
+            "a relative-abundance table draws a warning in the result",
         ],
         depends_on=["data_validator"],
     ),

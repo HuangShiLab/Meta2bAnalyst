@@ -1804,9 +1804,11 @@ def _get_module_function(module_name: str) -> Callable:
             "spiec_easi": lambda df, metadata_df=None, **kw: run_spiec_easi(
                 df,
                 method=kw.get("method", "mb"),
-                lambda_min_ratio=kw.get("lambda_min_ratio", 0.01),
-                nlambda=kw.get("nlambda", 100),
+                lambda_min_ratio=kw.get("lambda_min_ratio", 1e-3),
+                nlambda=kw.get("nlambda", 40),
                 rep_num=kw.get("rep_num", 20),
+                subsample_ratio=kw.get("subsample_ratio"),
+                stars_threshold=kw.get("stars_threshold", 0.05),
             ),
             "mefisto": lambda df, df2=None, metadata_df=None, **kw: run_mefisto(
                 blocks={n: t.T for n, t in
@@ -2244,7 +2246,7 @@ _DISTANCE_ALIASES: Dict[str, str] = {
 #: ``max_features`` replaces the number).  On the species-level sample table
 #: (5186 features) every one of them ran past the 15-minute limit.
 _WIDE_TABLE_CAPS = {
-    "spiec_easi": 60,        # nlambda x p Lasso fits per subsample, rep_num subsamples
+    "spiec_easi": 60,        # p Lasso paths per subsample, rep_num subsamples; the refit on the full table
     "songbird": 300,         # Newton steps on a (p x classes)-squared Hessian
     "sparse_cca": 300,
     "spls": 300,

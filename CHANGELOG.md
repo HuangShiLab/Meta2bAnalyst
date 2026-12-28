@@ -4,6 +4,29 @@
 
 ## [Unreleased]
 
+### 修复：SPIEC-EASI 的 Python 实现返回完全图，且在大样本上超时（2026-12-28）
+
+矩阵把 `spiec_easi` 的每一格都记为“完成”，逐条读结果才发现它返回的是**完全图**：牙龈队列 45 个属 990 条可能的边全部选出，
+MetaCardis（方差最大的 60 个物种）1770 条全部选出，而且边上的偏相关全为 0；MetaCardis 一格耗时 890 s，紧贴 15 分钟上限。修复后同一张表选出 39 条边、69 s。对照 SpiecEasi 与 pulsar 的源码
+（`spiec-easi.R`、`SparseICov.R`、`mcPulsarSelect.R`）逐项核对后重写了 Python 实现（镜像里没有 SpiecEasi 包，这是每次运行用的引擎）：
+
+- **StARS 的选点规则写错了。** 原来选“平均选中概率最大”的 λ，那正是路径最稠密的一端。现在是 pulsar/huge 的规则：每条边的选中频率 θ，
+  不稳定度 = 4·Σθ(1−θ)/(p(p−1))，沿路径取累计最大值，选不稳定度首次达到阈值之前最稠密的 λ，再在全表上重拟合
+- **λ 路径的尺度不对。** 原来按 sklearn 的 λ_max 又除了 2n，路径从未到达空图；现在是 SpiecEasi 的 λ_max = |cor| 的最大非对角元，
+  对数等距到 λ_max·lambda_min_ratio，Lasso 的 alpha 直接等于 glmnet 的 lambda
+- **其余步骤对齐参考实现**：clr(x+1)（原为 0.5 伪计数）；子样大小 10√n（n>144）否则 0.8n（原为 0.8n）；邻域系数按 OR 规则对称化
+  （原全表重拟合用 AND）；偏相关用回归恒等式 sign(b_ij)·√(b_ij·b_ji)（原公式因对角元为 0 而全零）
+- **耗时。** 每个节点一次热启动的 `lasso_path` 代替每个 λ 一次冷启动拟合（两者的解相同，有测试）；牙龈队列 330 s → 27 s，
+  MetaCardis 890 s → 69 s
+- **默认值**：`nlambda` 100 → 40（SpiecEasi 为 20；20 个点时牙龈队列的越界点落在前两个 λ 之间，选出空图，40 个点选出 12 条边），
+  `lambda_min_ratio` 0.01 → 0.001（SpiecEasi 的默认），新增 `stars_threshold`（默认 0.05，即 spiec.easi 传给 pulsar 的值；pulsar 与 huge 推荐 0.1，
+  也就是 StARS 论文的 β=0.05）与 `subsample_ratio`。相对丰度表在结果里收到“需要计数表”的提示；选中路径最稀疏点而网络为空时提示调阈值。
+  R 引擎路径（镜像里不可用）同步把 `thresh` 传给 pulsar
+- **graphical lasso 的失败不再伪装成空图**：子样拟合失败（含不收敛）的 λ 不会被选中，全表重拟合失败则报错
+
+`backend/tests/test_spiec_easi_stars.py` 11 例：选点公式、不稳定度公式、子样规则、默认值、路径与冷拟合一致、植入边找回且网络稀疏
+（6 条强植入边全部找回、精确率 ≥ 0.8、边数 ≤ 可能边数的一半）、失败报告、相对丰度提示、执行器传参。
+
 ### 修复：两处“看似完成”（2026-12-28）
 
 - **数值尺度的披露。** MetaCardis 的血清代谢物是 log 值（按代谢物平移到非负），校验器此前对它一字不发，Bray-Curtis、加权 UniFrac 这类
@@ -47,7 +70,7 @@ NumPy 的 OpenBLAS 默认在每个进程里按核数开线程，四个矩阵容�
   需要计数表、或跳过稀释。
 - **端到端测试的慢模块预算。** Sparse CCA 一例在机器有负载时超过 240 s 的统一预算（GitHub 的 x86 runner 上通过）；该例单独给 600 s。
 
-`backend/tests/test_public_demo_fixes.py` 10 例覆盖以上各点（含与 vegan 的等价测试，无 R 的环境跳过）。
+`backend/tests/test_public_demo_fixes.py` 13 例覆盖以上各点（含与 vegan 的等价测试，无 R 的环境跳过；稀释曲线 3 例、数值尺度 2 例）。
 
 ### 新增：三套公开标志性研究的一键示范数据（2026-12-28）
 

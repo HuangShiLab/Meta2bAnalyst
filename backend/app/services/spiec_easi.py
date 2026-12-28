@@ -2,9 +2,11 @@
 """Meta2bAnalyst - SPIEC-EASI Network Inference Module
 
 Sparse Inverse Covariance Estimation for microbial association networks.
-Calls SpiecEasi::spiec.easi via rpy2 when available, with a Python fallback
-combining CLR transformation, GraphicalLassoCV / Meinshausen-Buhlmann Lasso,
-and StARS (Stability Approach to Regularization Selection).
+Calls SpiecEasi::spiec.easi via rpy2 when the package is installed (it is not
+in the platform image); otherwise the platform's Python implementation of the
+same steps: clr(x + 1), neighborhood selection (Meinshausen-Buhlmann) or the
+graphical lasso along a log-spaced lambda path, and StARS (Stability Approach
+to Regularization Selection) as pulsar implements it.
 
 References:
     Kurtz ZD, et al. (2015) Sparse and Compositionally Robust Inference of
@@ -14,7 +16,7 @@ References:
 """
 
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -53,9 +55,12 @@ except ImportError as e:
 def run_spiec_easi(
     df: pd.DataFrame,
     method: str = "mb",
-    lambda_min_ratio: float = 0.01,
-    nlambda: int = 100,
+    lambda_min_ratio: float = 1e-3,
+    nlambda: int = 40,
     rep_num: int = 20,
+    subsample_ratio: Optional[float] = None,
+    stars_threshold: float = 0.05,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     """Run SPIEC-EASI sparse inverse covariance estimation.
 
@@ -70,10 +75,21 @@ def run_spiec_easi(
         regression). The first two run in Python when the R package is absent;
         ``"slr"`` only through R.
     lambda_min_ratio : float
-        Ratio of minimum to maximum regularization parameter lambda.
+        Ratio of minimum to maximum regularization parameter lambda (SpiecEasi's default, 1e-3).
     nlambda : int
-        Number of lambda values to test along the regularization path.
+        Number of log-spaced lambda values along the regularization path. The
+        default, 40, is finer than SpiecEasi's 20 so that the StARS crossing is
+        located (with 20 points the bundled gingival cohort selects the empty
+        graph at the sparsest lambda).
     rep_num : int
+        Number of StARS subsamples.
+    subsample_ratio : float, optional
+        Subsample size as a fraction of the samples; by default pulsar's rule
+        (10 sqrt(n) / n when n > 144, else 0.8).
+    stars_threshold : float
+        StARS instability threshold (SpiecEasi passes 0.05).
+    seed : int
+        Seed of the subsampling.
         Number of subsampling replicates for StARS stability selection.
 
     Returns
@@ -98,7 +114,7 @@ def run_spiec_easi(
 
     if R_AVAILABLE and R_SPIECEASI_AVAILABLE:
         try:
-            result = _run_spiec_easi_r(df, method, lambda_min_ratio, nlambda, rep_num)
+            result = _run_spiec_easi_r(df, method, lambda_min_ratio, nlambda, rep_num, subsample_ratio, stars_threshold)
             result["r_engine_used"] = True
             result["engine"] = "R::SpiecEasi"
             return result
@@ -117,7 +133,8 @@ def run_spiec_easi(
             "SpiecEasi, which is not installed here. Use 'mb' or 'glasso'."
         )
 
-    result = _run_spiec_easi_python(df, method, lambda_min_ratio, nlambda, rep_num)
+    result = _run_spiec_easi_python(df, method, lambda_min_ratio, nlambda, rep_num,
+                                    subsample_ratio=subsample_ratio, stars_threshold=stars_threshold, seed=seed)
     result["r_engine_used"] = False
     result["engine"] = "python::spiec-easi"
     return result
@@ -133,6 +150,8 @@ def _run_spiec_easi_r(
     lambda_min_ratio: float,
     nlambda: int,
     rep_num: int,
+    subsample_ratio: Optional[float] = None,
+    stars_threshold: float = 0.05,
 ) -> Dict[str, Any]:
     """Call SpiecEasi::spiec.easi via rpy2."""
     # worker threads do not inherit rpy2's conversion context
@@ -144,7 +163,7 @@ def _run_spiec_easi_r(
         r_counts = ro.conversion.py2rpy(df.values)
 
         ro.r("""
-        run_spiec <- function(counts, method, lambda_min_ratio, nlambda, rep_num) {
+        run_spiec <- function(counts, method, lambda_min_ratio, nlambda, rep_num, subsample_ratio, stars_threshold) {
             library(SpiecEasi)
             # SpiecEasi expects samples × features
             mat <- t(as.matrix(counts))
@@ -155,8 +174,9 @@ def _run_spiec_easi_r(
                 method = method,
                 lambda.min.ratio = lambda_min_ratio,
                 nlambda = as.integer(nlambda),
-                rep.num = as.integer(rep_num),
-                pulsar.params = list(rep.num = as.integer(rep_num), ncores = 1)
+                pulsar.params = c(list(rep.num = as.integer(rep_num), ncores = 1,
+                                       thresh = stars_threshold),
+                                  if (!is.null(subsample_ratio)) list(subsample.ratio = subsample_ratio) else list())
             )
             # Extract adjacency matrix (binary) and stability scores
             adj <- as.matrix(getRefit(se))
@@ -168,7 +188,8 @@ def _run_spiec_easi_r(
         }
         """)
         r_func = ro.r["run_spiec"]
-        result_r = r_func(r_counts, method, lambda_min_ratio, nlambda, rep_num)
+        r_ratio = ro.NULL if subsample_ratio is None else float(subsample_ratio)
+        result_r = r_func(r_counts, method, lambda_min_ratio, nlambda, rep_num, r_ratio, stars_threshold)
 
         adj = r_py(r_list_get(result_r, "adjacency"))
         beta = r_py(r_list_get(result_r, "beta"))
@@ -202,110 +223,171 @@ def _run_spiec_easi_r(
     }
 
 
-# ─────────────────────────────── Python fallback
+# ─────────────────────────────── Python implementation
+#
+# The platform image has no build of the SpiecEasi package, so this is the
+# engine every run uses (``python::spiec-easi``).  For one table it follows the
+# package's own steps (SpiecEasi master, R/spiec-easi.R and R/SparseICov.R;
+# pulsar master, R/mcPulsarSelect.R):
+#   1. X = clr(x + 1)                                    .spiec.easi.norm
+#   2. lambda = exp(seq(log(lmax), log(lmax * lambda_min_ratio), nlambda)),
+#      lmax = largest off-diagonal |correlation| of X   getLamPath, getMaxCov
+#   3. mb: per node a Lasso of that node on the others along the path, an edge
+#      where either coefficient is non-zero (the 'or' rule); glasso: sklearn's
+#      GraphicalLasso along the path                      neighborhood.net
+#   4. StARS: N subsamples of size b(n) (10 sqrt(n) when n > 144, else 0.8 n);
+#      theta = selection frequency of each edge; instability(lambda) =
+#      4 sum theta (1 - theta) / (p (p - 1)), made non-decreasing along the
+#      path; the selected lambda is the densest one before the instability
+#      first reaches the threshold (the densest when it never does)
+#                                                          stars.stability, .starsind
+#   5. refit on the full table at the selected lambda.
+# Until 2026-12-28 step 4 took the lambda of the highest mean selection
+# frequency, which is the densest end of the path: the "sparse" network of the
+# bundled gingival cohort had all 990 possible edges.
+
+STARS_SUBSAMPLE_RULE_N = 144     # pulsar:::.ratcheck: 10 sqrt(n) / n above this, 0.8 below
+_EPS = 1e-9                      # a coefficient below this is zero (the reference drops exact zeros)
 
 
-def _clr_transform(mat: np.ndarray, pseudo: float = 0.5) -> np.ndarray:
-    """Centered log-ratio transform (samples × features)."""
-    mat = mat.astype(float)
-    mat = np.where(mat <= 0, pseudo, mat)
-    log_mat = np.log(mat)
-    gmean = log_mat.mean(axis=1, keepdims=True)
-    return log_mat - gmean
+def _spiec_easi_norm(df: pd.DataFrame) -> np.ndarray:
+    """clr(x + 1) as SpiecEasi:::.spiec.easi.norm applies it to one table; returns samples x features."""
+    logx = np.log(df.values.T.astype(float) + 1.0)
+    return logx - logx.mean(axis=1, keepdims=True)
 
 
-def _generate_lambda_path(
-    X: np.ndarray,
-    nlambda: int = 100,
-    lambda_min_ratio: float = 0.01,
-) -> np.ndarray:
-    """Generate a decreasing lambda sequence (lasso/elastic-net style)."""
-    n_samples, n_features = X.shape
-    # Max lambda: smallest value that drives all coefficients to zero
-    X_std = X - X.mean(axis=0, keepdims=True)
-    max_lambda = np.max(np.abs(X_std.T @ X_std)) / n_samples
-    if max_lambda <= 0:
-        max_lambda = 1.0
-    return np.logspace(
-        np.log10(max_lambda * lambda_min_ratio),
-        np.log10(max_lambda),
-        num=nlambda,
-    )
+def _lambda_path(X: np.ndarray, lambda_min_ratio: float, nlambda: int) -> np.ndarray:
+    """pulsar::getLamPath(log = TRUE) from SpiecEasi's lambda.max = getMaxCov(cor(X)): decreasing."""
+    corr = np.corrcoef(X, rowvar=False)
+    if corr.ndim == 0:
+        raise ValueError("SPIEC-EASI needs at least two features.")
+    lambda_max = float(np.max(np.abs(corr[~np.eye(corr.shape[0], dtype=bool)])))
+    if not np.isfinite(lambda_max) or lambda_max <= 0:
+        raise ValueError("SPIEC-EASI: the features are constant or uncorrelated, so there is no regularization path.")
+    return np.exp(np.linspace(np.log(lambda_max), np.log(lambda_max * lambda_min_ratio), num=int(nlambda)))
+
+
+def _subsample_size(n_samples: int, subsample_ratio) -> int:
+    ratio = 10.0 * np.sqrt(n_samples) / n_samples if n_samples > STARS_SUBSAMPLE_RULE_N else 0.8
+    if subsample_ratio is not None:
+        ratio = float(subsample_ratio)
+    if not 0 < ratio < 1:
+        raise ValueError(f"subsample_ratio must lie strictly between 0 and 1, got {subsample_ratio!r}")
+    b = int(np.floor(n_samples * ratio))
+    if b < 2:
+        raise ValueError("SPIEC-EASI needs at least three samples for the stability selection.")
+    return min(b, n_samples - 1)
 
 
 def _meinshausen_buhlmann_path(
     X: np.ndarray,
     lambdas: np.ndarray,
 ) -> np.ndarray:
-    """Neighborhood selection via Lasso for each variable.
+    """Neighborhood selection via Lasso for each variable along the path.
 
-    Returns a 3D array of shape (nlambda, n_features, n_features)
-    where entry [l, i, j] is the coefficient of variable j when
-    predicting variable i at lambda[l].  Diagonals are zero.
+    Returns a 3D array of shape (nlambda, n_features, n_features) where entry
+    [l, i, j] is the coefficient of variable j when predicting variable i at
+    lambdas[l]; diagonals are zero.  Regressors are standardized; Lasso's
+    ``alpha`` is glmnet's ``lambda`` for the same objective.
     """
-    from sklearn.linear_model import Lasso
+    from sklearn.linear_model import lasso_path
 
     n_samples, n_features = X.shape
     n_lambda = len(lambdas)
     coef_path = np.zeros((n_lambda, n_features, n_features))
 
-    # Standardize predictors
     X_std = StandardScaler().fit_transform(X)
+    alphas = np.asarray(lambdas, dtype=float)
 
+    # One warm-started path per variable.  A cold ``Lasso`` fit per lambda
+    # (what this did before) is nlambda x p fits per subsample, which on the
+    # 843-sample public demo table ran past the fifteen-minute limit; the
+    # solutions are the same (test_spiec_easi_stars.py requires them to agree
+    # with cold fits).
     for i in range(n_features):
-        y = X_std[:, i]
-        # Predictors: all other variables
         mask = np.ones(n_features, dtype=bool)
         mask[i] = False
-        Xi = X_std[:, mask]
-
-        # Fit Lasso path manually for each lambda
-        for li, lam in enumerate(lambdas):
-            # Scale lambda for sklearn (alpha = lambda / (2*n_samples))
-            alpha = lam / (2.0 * n_samples)
-            model = Lasso(alpha=alpha, max_iter=5000, fit_intercept=False)
-            try:
-                model.fit(Xi, y)
-                coefs = model.coef_
-            except Exception:
-                coefs = np.zeros(Xi.shape[1])
-            # Insert back into full feature space
-            full_coef = np.zeros(n_features)
-            full_coef[mask] = coefs
-            coef_path[li, i, :] = full_coef
+        try:
+            _, coefs, _ = lasso_path(X_std[:, mask], X_std[:, i], alphas=alphas,
+                                     precompute=False, max_iter=5000)
+        except Exception as e:    # a failed neighborhood regression is reported, not returned as zeros
+            raise ValueError(
+                f"SPIEC-EASI: the neighborhood regression of feature {i} failed along the regularization path: {e}"
+            ) from e
+        # coefs: (n_features - 1, n_lambda) -> insert back into the full feature space
+        coef_path[:, i, mask] = coefs.T
 
     return coef_path
 
 
-def _glasso_path(
-    X: np.ndarray,
-    lambdas: np.ndarray,
-) -> np.ndarray:
-    """Graphical Lasso along a lambda path.
+def _or_rule_adjacency(coef_path: np.ndarray) -> np.ndarray:
+    """SpiecEasi's default symmetrization (``sym = 'or'``): an edge where either coefficient is non-zero."""
+    nz = np.abs(coef_path) > _EPS
+    adj = (nz | nz.transpose(0, 2, 1)).astype(float)
+    idx = np.arange(adj.shape[1])
+    adj[:, idx, idx] = 0.0
+    return adj
 
-    Returns a 3D array of shape (nlambda, n_features, n_features)
-    of precision matrices (or partial correlation approximations).
+
+def _mb_partial_correlation(coef: np.ndarray, nz: np.ndarray) -> np.ndarray:
+    """Partial correlation implied by the neighborhood regressions of standardized data.
+
+    Where both coefficients are non-zero the regression identity gives
+    sign(b_ij) sqrt(b_ij b_ji); under the 'or' rule an edge with one zero
+    coefficient takes the other one.  Diagonal 1.
     """
+    b = np.where(nz, coef, 0.0)
+    both = nz & nz.T
+    m = b + b.T
+    pc = np.where(both, np.sign(m) * np.sqrt(np.clip(np.abs(b * b.T), 0.0, None)), m)
+    np.fill_diagonal(pc, 1.0)
+    return np.clip(pc, -1.0, 1.0)
+
+
+def _glasso_fit(X: np.ndarray, lam: float) -> np.ndarray:
+    """sklearn's GraphicalLasso at one lambda on standardized data; ``alpha`` is glasso's rho."""
     from sklearn.covariance import GraphicalLasso
 
-    n_samples, n_features = X.shape
-    n_lambda = len(lambdas)
-    prec_path = np.zeros((n_lambda, n_features, n_features))
-
     X_std = StandardScaler().fit_transform(X)
+    try:
+        return GraphicalLasso(alpha=float(lam), max_iter=200).fit(X_std).precision_
+    except Exception as e:
+        raise ValueError(f"SPIEC-EASI: the graphical lasso did not converge at lambda {lam:.4g}: {e}") from e
 
+
+def _glasso_path(X: np.ndarray, lambdas: np.ndarray):
+    """Adjacency along the path and, per lambda, whether the fit failed (1) or not (0)."""
+    from sklearn.covariance import GraphicalLasso
+
+    n_features = X.shape[1]
+    X_std = StandardScaler().fit_transform(X)
+    adj = np.zeros((len(lambdas), n_features, n_features))
+    failed = np.zeros(len(lambdas), dtype=int)
+    idx = np.arange(n_features)
     for li, lam in enumerate(lambdas):
-        alpha = lam  # sklearn GraphicalLasso alpha maps directly to penalty
-        model = GraphicalLasso(alpha=alpha, max_iter=500, mode="lars")
         try:
-            model.fit(X_std)
-            prec = model.precision_
+            prec = GraphicalLasso(alpha=float(lam), max_iter=200).fit(X_std).precision_
         except Exception:
-            # Fall back to diagonal
-            prec = np.eye(n_features)
-        prec_path[li] = prec
+            failed[li] = 1        # never an empty graph standing in for a failed fit
+            continue
+        a = np.abs(prec) > _EPS
+        a[idx, idx] = False
+        adj[li] = a.astype(float)
+    return adj, failed
 
-    return prec_path
+
+def _instability(theta: np.ndarray) -> np.ndarray:
+    """pulsar's and huge's StARS summary along the path: 4 sum theta (1 - theta) / (p (p - 1)), summed over the whole matrix."""
+    n_lambda, n_features, _ = theta.shape
+    return 4.0 * np.einsum("lij,lij->l", theta, 1.0 - theta) / (n_features * (n_features - 1))
+
+
+def _stars_index(summary: np.ndarray, threshold: float) -> int:
+    """pulsar:::.starsind on the cumulative-max instability: the densest lambda before the first crossing."""
+    above = np.nonzero(summary >= threshold)[0]
+    if not above.size:
+        return len(summary) - 1
+    return max(int(above[0]) - 1, 0)         # pulsar: max(which.max(summary >= thresh)[1] - 1, 1), one-based
 
 
 def _stars_selection(
@@ -313,72 +395,61 @@ def _stars_selection(
     method: str,
     lambdas: np.ndarray,
     rep_num: int = 20,
-    subsample_ratio: float = 0.8,
+    subsample_ratio: Optional[float] = None,
+    threshold: float = 0.05,
+    seed: int = 42,
 ) -> tuple:
-    """StARS: Stability Approach to Regularization Selection.
-
-    Subsamples ``rep_num`` times at ``subsample_ratio`` of the data,
-    runs the selected method at each lambda, and computes the edge
-    selection stability (probability) for every lambda.
+    """StARS as pulsar implements it (``stars.stability``), for either estimator.
 
     Returns
     -------
-    best_lambda_idx : int
-        Index of the selected lambda (max stable with non-empty graph).
-    stability_path : np.ndarray
-        Shape ``(nlambda,)`` — average edge selection probability per lambda.
-    adjacency_mean : np.ndarray
-        Shape ``(n_features, n_features)`` — mean adjacency at best lambda.
+    best_idx : int
+        Index of the selected lambda.
+    instability : np.ndarray
+        Shape ``(nlambda,)`` — the StARS summary along the path, made non-decreasing.
+    theta_best : np.ndarray
+        Edge selection frequencies at the selected lambda (the ``merge`` of pulsar).
+    record : dict
+        Subsample size, failed fits per lambda and any warning.
     """
     n_samples, n_features = X.shape
     n_lambda = len(lambdas)
-    n_sub = max(3, int(np.floor(subsample_ratio * n_samples)))
-    rng = np.random.default_rng(42)
-
-    # Accumulate edge selections
-    edge_counts = np.zeros((n_lambda, n_features, n_features))
-
+    b = _subsample_size(n_samples, subsample_ratio)
+    rng = np.random.default_rng(seed)
+    freq = np.zeros((n_lambda, n_features, n_features))
+    failed = np.zeros(n_lambda, dtype=int)
     for _ in range(rep_num):
-        sub_idx = rng.choice(n_samples, size=n_sub, replace=False)
-        X_sub = X[sub_idx, :]
-
+        idx = rng.choice(n_samples, size=b, replace=False)
         if method == "mb":
-            coef_path = _meinshausen_buhlmann_path(X_sub, lambdas)
-            # Symmetrize by OR rule: edge exists if i→j or j→i
-            for li in range(n_lambda):
-                adj = (np.abs(coef_path[li]) > 1e-9).astype(float)
-                # OR rule symmetrization
-                adj_sym = np.maximum(adj, adj.T)
-                np.fill_diagonal(adj_sym, 0.0)
-                edge_counts[li] += adj_sym
+            adj_l = _or_rule_adjacency(_meinshausen_buhlmann_path(X[idx], lambdas))
         else:
-            prec_path = _glasso_path(X_sub, lambdas)
-            for li in range(n_lambda):
-                # Non-zero off-diagonal in precision matrix
-                adj = (np.abs(prec_path[li]) > 1e-9).astype(float)
-                np.fill_diagonal(adj, 0.0)
-                edge_counts[li] += adj
+            adj_l, fail_l = _glasso_path(X[idx], lambdas)
+            failed += fail_l
+        freq += adj_l
 
-    # Selection probability per lambda
-    stability_path = np.zeros(n_lambda)
-    for li in range(n_lambda):
-        probs = edge_counts[li] / rep_num
-        # Average over upper triangle (excluding diagonal)
-        triu_idx = np.triu_indices(n_features, k=1)
-        stability_path[li] = probs[triu_idx].mean()
+    theta = freq / rep_num
+    instability = np.maximum.accumulate(_instability(theta))
 
-    # Select lambda: highest stability with at least some edges
-    # Prefer sparser model when stability is comparable (>0.5 threshold heuristic)
-    valid = stability_path > 0.05
-    if not valid.any():
-        best_idx = n_lambda // 2
-    else:
-        # Choose lambda with max stability, but bias toward sparser end
-        # when multiple lambdas achieve similar stability
-        best_idx = int(np.argmax(stability_path))
-
-    adjacency_mean = edge_counts[best_idx] / rep_num
-    return best_idx, stability_path, adjacency_mean
+    best_idx = _stars_index(instability, threshold)
+    warnings = []
+    if not (instability >= threshold).any():
+        warnings.append(f"StARS instability never reached {threshold:g} on this path; the densest lambda was "
+                        "selected. Lower lambda_min_ratio or raise stars_threshold.")
+    if failed.any():
+        warnings.append(f"The graphical lasso failed in {int(failed.sum())} subsample fits along the path; "
+                        "a lambda with a failed fit is not selected.")
+        selectable = failed == 0
+        lower = np.nonzero(selectable[:best_idx + 1])[0]
+        if not selectable[best_idx]:
+            if lower.size:
+                warnings.append(f"The StARS lambda (index {best_idx}) had a failed fit; the nearest sparser "
+                                f"lambda without one (index {int(lower[-1])}) was selected.")
+                best_idx = int(lower[-1])
+            else:
+                raise ValueError("SPIEC-EASI: the graphical lasso failed in every subsample fit up to the StARS lambda.")
+    return best_idx, instability, theta[best_idx], {"subsample_size": int(b), "rep_num": int(rep_num),
+                                                   "threshold": float(threshold), "failed_fits": failed.tolist(),
+                                                   "warnings": warnings}
 
 
 def _beta_to_partial_correlation(beta_df: pd.DataFrame) -> pd.DataFrame:
@@ -565,56 +636,74 @@ def _run_spiec_easi_python(
     lambda_min_ratio: float,
     nlambda: int,
     rep_num: int,
+    subsample_ratio: Optional[float] = None,
+    stars_threshold: float = 0.05,
+    seed: int = 42,
 ) -> Dict[str, Any]:
-    """Python fallback for SPIEC-EASI."""
+    """The platform's implementation of spiec.easi for one table (the steps are listed at the top of this section)."""
     features = df.index.tolist()
-    # CLR transform: samples × features
-    X = _clr_transform(df.values.T)
+    X = _spiec_easi_norm(df)                      # samples x features
     n_samples, n_features = X.shape
 
-    if n_features < 2:
-        raise ValueError("Need at least 2 features after filtering")
-
-    # Generate lambda path
-    lambdas = _generate_lambda_path(X, nlambda=nlambda, lambda_min_ratio=lambda_min_ratio)
-
-    # StARS selection
-    best_idx, stability_path, adjacency_mean = _stars_selection(
-        X, method, lambdas, rep_num=rep_num, subsample_ratio=0.8
-    )
+    lambdas = _lambda_path(X, lambda_min_ratio, nlambda)
+    best_idx, instability, theta_best, selection = _stars_selection(
+        X, method, lambdas, rep_num=rep_num, subsample_ratio=subsample_ratio,
+        threshold=stars_threshold, seed=seed)
     best_lambda = float(lambdas[best_idx])
 
-    # Refit on full data at best lambda
+    # Refit on the full table at the selected lambda
     if method == "mb":
-        coef_path = _meinshausen_buhlmann_path(X, np.array([best_lambda]))
-        beta = coef_path[0]
-        # Symmetrize (AND rule for final adjacency)
-        adj = ((np.abs(beta) > 1e-9) & (np.abs(beta.T) > 1e-9)).astype(float)
+        beta = _meinshausen_buhlmann_path(X, np.array([best_lambda]))[0]
+        nz = np.abs(beta) > _EPS
+        adj = (nz | nz.T).astype(float)              # the 'or' rule, as in the subsamples
         np.fill_diagonal(adj, 0.0)
-        beta_df = pd.DataFrame(beta, index=features, columns=features)
+        pcor = _mb_partial_correlation(beta, nz)
     else:
-        prec_path = _glasso_path(X, np.array([best_lambda]))
-        prec = prec_path[0]
-        adj = (np.abs(prec) > 1e-9).astype(float)
+        prec = _glasso_fit(X, best_lambda)
+        adj = (np.abs(prec) > _EPS).astype(float)
         np.fill_diagonal(adj, 0.0)
-        # Use precision as beta proxy
-        beta_df = pd.DataFrame(prec, index=features, columns=features)
-
+        pcor = _beta_to_partial_correlation(pd.DataFrame(prec, index=features, columns=features)).values
     adj_df = pd.DataFrame(adj, index=features, columns=features)
-    pcor_df = _beta_to_partial_correlation(beta_df)
-    pcor_df = pcor_df * adj_df  # mask non-selected edges
+    pcor_df = pd.DataFrame(pcor, index=features, columns=features) * adj_df
 
     network_data = _extract_network_data(pcor_df, adj_df)
     plot_data = _build_network_plot(network_data, pcor_df)
+
+    warnings = list(selection["warnings"])
+    if best_idx == 0 and len(instability) > 1 and instability[1] >= stars_threshold:
+        warnings.append(f"StARS selected the sparsest lambda of the path: the instability crosses {stars_threshold:g} "
+                        f"between the first two lambdas, and the network holds {int(adj.sum() // 2)} edges. A finer "
+                        "path (nlambda) or a larger stars_threshold gives a denser network.")
+    values = df.values.astype(float)
+    if not np.allclose(values, np.round(values)):
+        what = ("relative abundances" if np.allclose(values.sum(axis=0), 1.0, rtol=1e-3, atol=1e-3)
+                else "non-integer values, not counts")
+        warnings.append("SpiecEasi adds 1 to every value before the CLR, which assumes a count table; this table "
+                        f"holds {what}, so the pseudocount dominates the rare taxa. Multiply by the sequencing "
+                        "depth (or upload counts) for a count-scale network.")
 
     return {
         "adjacency_matrix": adj_df.to_dict(),
         "partial_correlation": pcor_df.to_dict(),
         "network_data": network_data,
-        "stability_scores": stability_path.tolist(),
+        "stability_scores": instability.tolist(),
+        "edge_frequencies": pd.DataFrame(theta_best, index=features, columns=features).to_dict(),
         "best_lambda": best_lambda,
+        "best_lambda_index": int(best_idx),
+        "lambda_path": lambdas.tolist(),
+        "selection": {k: v for k, v in selection.items() if k != "warnings"},
+        "n_samples": int(n_samples),
+        "n_features": int(n_features),
+        "n_edges": int(adj.sum() // 2),
+        "possible_edges": int(n_features * (n_features - 1) // 2),
+        "normalization": "clr(x + 1), zeros excluded from the centring (SpiecEasi:::.spiec.easi.norm)",
+        "selection_rule": ("StARS as pulsar implements it: instability = 4 sum theta(1 - theta) / (p (p - 1)) over "
+                           f"{int(n_samples)} samples in subsamples of {selection['subsample_size']}, made "
+                           "non-decreasing along the path; the densest lambda before the instability first reaches "
+                           f"{stars_threshold:g} (twice the paper's beta; SpiecEasi passes this value) is refit on the full table"),
         "plot_data": plot_data,
         "method": method,
+        "warnings": warnings,
     }
 
 
