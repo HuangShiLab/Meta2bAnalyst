@@ -268,6 +268,7 @@ curl -s http://localhost:8080/health                  # {"status":"healthy",...}
 | `KIMI_API_KEY` / `KIMI_BASE_URL` / `KIMI_MODEL` | 大语言模型（任意 OpenAI 兼容接口）；留空则不启用 | 空 |
 | `LLM_PROVIDER` | 接口预设：`kimi`、`bigmodel`、`deepseek`、`openai`；`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` 可覆盖 | `kimi` |
 | `M2B_LLM_DAILY_QUOTA` | 每个用户每天的大语言模型调用次数；`0` 为不限 | 20 |
+| `M2B_BLAS_THREADS` | 后端与 worker 各自的线性代数（BLAS）线程数。多个会话同时运行时若每个进程都按核数开线程会相互拖慢；单用户多核机器可调高 | 4 |
 | `LLM_RETRY_WAITS` / `LLM_RATE_LIMIT_COOLDOWN` | 接口返回 429 / 5xx 时的重试间隔与冷却时间（秒） | `10,30,60` / 60 |
 | `M2B_VERSION` / `M2B_REGISTRY` | 预构建镜像的标签与仓库（`install.sh` 方式） | `latest` / `ghcr.io/huangshilab` |
 

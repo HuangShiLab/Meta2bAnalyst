@@ -90,6 +90,13 @@ ENV PYTHONPATH=/app \
     UPLOAD_DIR=/app/uploads \
     LOG_DIR=/app/logs
 
+# Linear-algebra threads per process; the compose files override this with
+# M2B_BLAS_THREADS. Bounded here too so that a bare `docker run` of the image
+# does not start one OpenBLAS thread per core in every process.
+ENV OPENBLAS_NUM_THREADS=4 \
+    OMP_NUM_THREADS=4 \
+    MKL_NUM_THREADS=4
+
 # Fail the build if the wiring is broken, rather than shipping an image that
 # starts and then 500s on the first request.
 RUN python -c "import app.main; print('app imports OK')" \

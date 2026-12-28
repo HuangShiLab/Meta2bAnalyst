@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample-data module matrix: every registered agent module on the four demo datasets.
+"""Sample-data module matrix: every registered agent module on the nine bundled datasets.
 
 The unit tests run modules on synthetic data with planted truth, and the
 protocol evidence run replays the playbooks on the shipped paired tables. This
@@ -14,7 +14,10 @@ one clear sentence -- that cell is graded too.
 
 Every run is its own process (an embedded-R crash or a hang cannot take the
 matrix down; the driver enforces a wall-clock limit) and results are appended
-to ``results.jsonl`` as they finish, so an interrupted matrix resumes.
+to ``results.jsonl`` as they finish, so an interrupted matrix resumes. Each
+cell process gets at most M2B_BLAS_THREADS (default 4) linear-algebra threads:
+several containers share one machine, and one thread per core per process
+oversubscribed it and turned sub-second decompositions into quarter-hour cells.
 
 It must run inside the backend image (it imports the application and needs R):
 
@@ -42,6 +45,14 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+
+#: Linear-algebra threads per cell process (OpenBLAS starts one thread per core
+#: in every process by default; four containers on sixteen cores oversubscribed
+#: the cores and two cells of the 843-sample dataset exceeded the limit on
+#: decompositions that take under a second with four threads).
+CELL_THREADS = {name: os.environ.get("M2B_BLAS_THREADS", "4")
+                for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 
 # The browser demo selector entries, file order included
 # (frontend/src/lib/demoDatasets.ts). In the multi-omics set the 19-column
@@ -547,7 +558,7 @@ def cmd_drive(sample_data: Path, work: Path, out: Path, datasets: Optional[str],
         with log_path.open("w") as log:
             try:
                 proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=limit_minutes * 60,
-                                      cwd="/app", env=dict(os.environ, PYTHONUNBUFFERED="1"))
+                                      cwd="/app", env=dict(os.environ, PYTHONUNBUFFERED="1", **CELL_THREADS))
                 if rec_path.exists():
                     rec = json.loads(rec_path.read_text())
                     if proc.returncode != 0:

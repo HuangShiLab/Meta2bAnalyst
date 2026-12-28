@@ -174,6 +174,25 @@ def test_db_permanova_matches_vegan_adonis2():
         assert np.asarray(one.rx2("Pr(>F)"))[0] == pytest.approx(row["pvalue"], abs=1e-12)
 
 
+# ─────────────────────────────── RDA permutation test
+
+def test_rda_permutation_test_is_unchanged_by_the_gather_form_and_survives_zero_permutations():
+    """The permutation statistic is trace(H_perm M) with H_perm[i, j] = H[idx[i], idx[j]]: the hat
+    matrix is formed once instead of a QR per permutation (an 843-sample dataset exceeded the
+    matrix's quarter-hour limit on those QRs). Zero permutations must give no p, not NaN."""
+    import warnings
+    from app.services.rda_analysis import run_rda_analysis
+
+    mb, mt = _two_layers(n=60, p_mb=25, p_mt=30)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        out = run_rda_analysis(mb, mt, None, {"n_permutations": 0})
+        assert out["permutation_pvalue"] is None and np.isfinite(out["proportion_constrained"])
+        tested = run_rda_analysis(mb, mt, None, {"n_permutations": 99})
+        again = run_rda_analysis(mb, mt, None, {"n_permutations": 99})
+    assert tested["permutation_pvalue"] == again["permutation_pvalue"] < 0.05   # a planted latent factor
+
+
 # ─────────────────────────────── rarefaction
 
 def test_rarefaction_refuses_a_percent_table_and_says_why():

@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 修复：线性代数线程超订让两格矩阵超时（2026-12-28）
+
+矩阵在 MetaCardis（843 样本 × 729 物种 / 1,212 代谢物）上的 `sparse_cca` 与 `rda` 两格超过 15 分钟上限。剖析后原因不在算法：
+NumPy 的 OpenBLAS 默认在每个进程里按核数开线程，四个矩阵容器同时在 16 核机器上运行，每次 SVD 从 0.18 s 变成 4 s。
+同一台机器、同一份代码、线程限为 4 时全谱 SVD 0.18 s，`svds` 0.01 s。
+
+- 部署：Compose 为后端与 worker 各设 `OPENBLAS_NUM_THREADS` / `OMP_NUM_THREADS` / `MKL_NUM_THREADS`，默认 4，
+  `.env` 里以 `M2B_BLAS_THREADS` 调整（README 配置表有说明）；镜像本身也带同样的默认值
+- 矩阵驱动：每格子进程的 BLAS 线程按 `M2B_BLAS_THREADS`（默认 4）设定
+- `rda` 的置换检验顺带去掉每次置换的 QR：帽子矩阵只算一次，置换后的 H[i, j] = H[idx[i], idx[j]]，
+  统计量逐位置相同（199 次置换最大差 2 × 10⁻¹⁶），每次置换只剩一次 gather 与 O(n²) 求和；`n_permutations: 0` 时返回
+  无 p 值而不是 NaN
+
 ### 修复：公开示范数据的全量复检暴露的五处缺陷（2026-12-28）
 
 把 9 套示范数据 × 80 个模块逐格跑过生产执行器（结果见 `docs/validation/sample_data_modules/`），进程零崩溃，但逐条读拒绝说明时发现
