@@ -2,24 +2,87 @@
 Sparse Canonical Correlation Analysis (Sparse CCA)
 ====================================================
 Integrates microbiome and metabolome data by finding sparse linear combinations
-of features from each omics layer that maximize their cross-correlation.
+of features from each omics layer that are most correlated across the layers.
 
-Uses iterative soft-thresholding (ISTA) to enforce sparsity (L1 penalty) on
-canonical vectors, producing interpretable multi-omics associations.
+This is PMA's ``CCA`` (Witten, Tibshirani & Hastie 2009, penalized matrix
+decomposition with L1 bounds on both canonical vectors), reimplemented in NumPy:
+each table is centred and scaled to unit variance, the two canonical vectors
+alternate as soft-thresholded gradients normalised to unit L2 norm, the threshold
+is found by bisection so that the L1 norm stays within ``sparsity * sqrt(p)``
+(PMA's ``penalty``; 1 is dense, smaller is sparser), and a component is deflated
+by appending a row of ``sqrt(d) u`` to one table and of ``-sqrt(d) v`` to the
+other (PMA's device). A component's correlation is the Pearson correlation
+between its two composite scores, as PMA reports it.
+
+What was wrong before (found by the eighth blind review, 2026-12-29): the
+module maximised the cross-covariance of standardised blocks under unit-norm
+(not whitened) weights and reported the inner product of the composites as the
+"canonical correlation"; that quantity is a covariance between composites of
+unequal variances and exceeded 1 (1.59 on a 60-sample simulation), and the
+deflation lacked the normalisation by the composite variances, so the second
+component was an artefact (-1.59). ``tests/test_sparse_cca_reference.py`` pins
+the unpenalised limit to the singular value decomposition and the bounds;
+``tests/test_sparse_cca_pma.py`` compares with PMA itself where PMA is installed
+(it is not in the deployment image).
 """
 import logging
 from typing import Dict, Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)
+
+METHOD = "PMD with L1 bounds on standardised blocks (PMA::CCA), NumPy"
 
 
 def _soft_threshold(x: np.ndarray, gamma: float) -> np.ndarray:
     """Soft-thresholding operator (proximal operator for L1)."""
     return np.sign(x) * np.maximum(np.abs(x) - gamma, 0.0)
+
+
+def _binary_search(argu: np.ndarray, sumabs: float) -> float:
+    """PMA's BinarySearch: the threshold at which the soft-thresholded, L2-normalised
+    vector's L1 norm meets ``sumabs`` (0 when the bound is not binding)."""
+    norm = float(np.linalg.norm(argu))
+    if norm == 0 or float(np.abs(argu / norm).sum()) <= sumabs:
+        return 0.0
+    lam1, lam2 = 0.0, float(np.abs(argu).max()) - 1e-5
+    for _ in range(150):
+        mid = (lam1 + lam2) / 2
+        su = _soft_threshold(argu, mid)
+        n = float(np.linalg.norm(su))
+        below = (float(np.abs(su / n).sum()) < sumabs) if n > 0 else False
+        if below:
+            lam2 = mid
+        else:
+            lam1 = mid
+        if lam2 - lam1 < 1e-6:
+            return (lam1 + lam2) / 2
+    return (lam1 + lam2) / 2
+
+
+def _sparse_pair(Xs: np.ndarray, Ys: np.ndarray, v0: np.ndarray, sumabs_u: float, sumabs_v: float,
+                 max_iter: int, tol: float) -> Tuple[np.ndarray, np.ndarray]:
+    """PMA's SparseCCA: alternating soft-thresholded updates until the right vector moves
+    by less than ``tol`` in L1 (or ``max_iter`` iterations)."""
+    v = v0.copy()
+    v_old = np.full_like(v, np.nan)
+    u = np.zeros(Xs.shape[1])
+    for _ in range(max_iter):
+        moved = not np.all(np.isfinite(v_old)) or float(np.abs(v_old - v).sum()) > tol
+        if not moved:
+            break
+        argu = Xs.T @ (Ys @ v)
+        su = _soft_threshold(argu, _binary_search(argu, sumabs_u))
+        nu = float(np.linalg.norm(su))
+        u = su / nu if nu > 0 else np.zeros_like(su)
+        v_old = v
+        argv = Ys.T @ (Xs @ u)
+        sv = _soft_threshold(argv, _binary_search(argv, sumabs_v))
+        nv = float(np.linalg.norm(sv))
+        v = sv / nv if nv > 0 else np.zeros_like(sv)
+    return u, v
 
 
 def sparse_cca(X: np.ndarray, Y: np.ndarray,
@@ -28,96 +91,53 @@ def sparse_cca(X: np.ndarray, Y: np.ndarray,
                sparsity_y: float = 0.3,
                max_iter: int = 500,
                tol: float = 1e-6,
-               learning_rate: float = 0.01,
-               random_state: int = 42) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+               **_unused) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Sparse CCA via iterative soft-thresholding (ISTA).
+    Sparse CCA: PMA's CCAAlgorithm, standard type, in NumPy.
 
     Parameters
     ----------
-    X : array, shape (n_samples, p1) — microbiome data
-    Y : array, shape (n_samples, p2) — metabolome data
+    X : array, shape (n_samples, p1) -- microbiome data
+    Y : array, shape (n_samples, p2) -- metabolome data
     n_components : number of canonical components
-    sparsity_x : fraction of non-zero weights to retain in X (lower = sparser)
-    sparsity_y : fraction of non-zero weights to retain in Y
-    max_iter : maximum iterations per component
-    tol : convergence tolerance
-    random_state : seed of the fallback start vectors (used only when the SVD fails)
+    sparsity_x : L1 bound on the microbiome canonical vector as a fraction of its
+        maximum sqrt(p1) (PMA's penaltyx): 1 is dense, smaller is sparser
+    sparsity_y : the same for the metabolome canonical vector (PMA's penaltyz)
+    max_iter : the most alternating updates per component (PMA stops at 15;
+        here the updates also stop when the right vector moves by less than tol)
+    tol : PMA's stopping rule, sum of absolute changes of the right vector
 
     Returns
     -------
-    u : canonical weights for X (p1 × n_components)
-    v : canonical weights for Y (p2 × n_components)
-    correlations : canonical correlations per component
+    u : canonical weights for X (p1 x n_components)
+    v : canonical weights for Y (p2 x n_components)
+    correlations : Pearson correlation between each component's two composite
+        scores, computed on the centred and scaled tables (PMA's cors)
     """
     n, p1 = X.shape
     _, p2 = Y.shape
+    # R's scale: the sample standard deviation (denominator n - 1)
+    Xs = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)
+    Ys = (Y - Y.mean(axis=0)) / Y.std(axis=0, ddof=1)
 
-    # Standardize
-    Xs = StandardScaler().fit_transform(X)
-    Ys = StandardScaler().fit_transform(Y)
-
-    # Covariance matrix
-    Cxy = Xs.T @ Ys / n
+    # PMA's starting vectors: the leading right singular vectors of the cross-covariance
+    _, _, Vt = np.linalg.svd(Xs.T @ Ys, full_matrices=False)
+    v_init = np.zeros((p2, n_components))
+    v_init[:, : min(n_components, Vt.shape[0])] = Vt[:n_components].T
 
     u = np.zeros((p1, n_components))
     v = np.zeros((p2, n_components))
     correlations = np.zeros(n_components)
-    rng = np.random.default_rng(random_state)      # only read if the SVD fails; two runs must not differ
-
+    Xr, Yr = Xs.copy(), Ys.copy()   # the deflated tables (PMA appends rows instead of subtracting)
     for k in range(n_components):
-        # Initialize with standard CCA (SVD of residual covariance)
-        if k == 0:
-            R = Cxy.copy()
-        else:
-            # Deflate: remove previous components
-            Xk = Xs @ u[:, :k]
-            Yk = Ys @ v[:, :k]
-            R = Cxy - (Xs.T @ Xk) @ (Yk.T @ Ys) / n
-
-        # Initialize with SVD top singular vectors
-        try:
-            U_svd, s, Vt_svd = np.linalg.svd(R, full_matrices=False)
-            uk = U_svd[:, 0]
-            vk = Vt_svd[0, :]
-        except np.linalg.LinAlgError:
-            uk = rng.standard_normal(p1)
-            vk = rng.standard_normal(p2)
-            uk = uk / np.linalg.norm(uk)
-            vk = vk / np.linalg.norm(vk)
-
-        # ISTA iterations
-        for it in range(max_iter):
-            uk_old = uk.copy()
-            vk_old = vk.copy()
-
-            # Update u
-            grad_u = -R @ vk
-            uk_temp = uk - learning_rate * grad_u
-            gamma_u = np.percentile(np.abs(uk_temp), (1 - sparsity_x) * 100)
-            uk = _soft_threshold(uk_temp, gamma_u)
-            uk_norm = np.linalg.norm(uk)
-            if uk_norm > 0:
-                uk = uk / uk_norm
-
-            # Update v
-            grad_v = -R.T @ uk
-            vk_temp = vk - learning_rate * grad_v
-            gamma_v = np.percentile(np.abs(vk_temp), (1 - sparsity_y) * 100)
-            vk = _soft_threshold(vk_temp, gamma_v)
-            vk_norm = np.linalg.norm(vk)
-            if vk_norm > 0:
-                vk = vk / vk_norm
-
-            # Check convergence
-            du = np.linalg.norm(uk - uk_old)
-            dv = np.linalg.norm(vk - vk_old)
-            if du < tol and dv < tol:
-                break
-
-        u[:, k] = uk
-        v[:, k] = vk
-        correlations[k] = float((Xs @ uk).T @ (Ys @ vk) / n)
+        u[:, k], v[:, k] = _sparse_pair(Xr, Yr, v_init[:, k], sparsity_x * np.sqrt(p1), sparsity_y * np.sqrt(p2),
+                                        max_iter, tol)
+        d = float(((Xr @ u[:, k]) * (Yr @ v[:, k])).sum())
+        if d > 0:
+            Xr = np.vstack([Xr, np.sqrt(d) * u[:, k][None, :]])
+            Yr = np.vstack([Yr, -np.sqrt(d) * v[:, k][None, :]])
+        xu, yv = Xs @ u[:, k], Ys @ v[:, k]
+        correlations[k] = float(np.corrcoef(xu, yv)[0, 1]) if (u[:, k] != 0).any() and (v[:, k] != 0).any() else 0.0
 
     return u, v, correlations
 
@@ -136,16 +156,17 @@ def run_sparse_cca_analysis(microbiome_df: pd.DataFrame,
     metadata_df : optional sample metadata
     parameters : dict with keys:
         - n_components (2)
-        - sparsity_x (0.3)
-        - sparsity_y (0.3)
-        - max_iter (500)
+        - sparsity_x (0.3): L1 bound on the microbiome canonical vector, as a fraction of sqrt(p)
+        - sparsity_y (0.3): the same for the metabolome canonical vector
+        - max_iter (500): the most alternating updates per component
+        - n_permutations (999): row permutations of the microbiome table for the p-values
     """
     params = parameters or {}
     n_components = params.get('n_components', 2)
     sparsity_x = params.get('sparsity_x', 0.3)
     sparsity_y = params.get('sparsity_y', 0.3)
-    max_iter = params.get('max_iter', 500)
-    random_state = int(params.get('random_state', 42))   # the permutation test must repeat bit for bit
+    max_iter = int(params.get('max_iter', 500))
+    random_state = int(params.get('random_state', 42))   # the permutation test must repeat bit for bit (the fit itself is deterministic)
 
     # Ensure common samples
     common = microbiome_df.index.intersection(metabolome_df.index)
@@ -181,8 +202,9 @@ def run_sparse_cca_analysis(microbiome_df: pd.DataFrame,
         top_metabolome[cc_name] = v_k[v_k > 0].head(20).to_dict()
 
     # Canonical variable scores
-    Xs = StandardScaler().fit_transform(X)
-    Ys = StandardScaler().fit_transform(Y)
+    # the same centring and scaling as the fit (R's scale: sample sd)
+    Xs = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)
+    Ys = (Y - Y.mean(axis=0)) / Y.std(axis=0, ddof=1)
     scores_x = Xs @ u
     scores_y = Ys @ v
 
@@ -198,13 +220,20 @@ def run_sparse_cca_analysis(microbiome_df: pd.DataFrame,
     for i in range(n_perm):
         idx = rng.permutation(X.shape[0])
         _, _, c = sparse_cca(X[idx], Y, n_components=n_components,
-                              sparsity_x=sparsity_x, sparsity_y=sparsity_y,
-                              max_iter=100, learning_rate=0.01, random_state=random_state)
+                              sparsity_x=sparsity_x, sparsity_y=sparsity_y, max_iter=100)
         perm_corr[i] = c
 
     pvalues = [(perm_corr[:, k] >= correlations[k]).mean() for k in range(n_components)]
 
     return {
+        'method': METHOD,
+        'engine': 'numpy::PMD-CCA',
+        'correlation_definition': "Pearson correlation between each component's two composite scores (PMA's cors); "
+                                  "the L1 bounds are sparsity_x*sqrt(p_microbiome) and sparsity_y*sqrt(p_metabolome)",
+        'validation': {'planted_and_reference_tests': True,
+                       'reference_equivalence_test': 'tests/test_sparse_cca_pma.py runs where the PMA R package is installed; '
+                                                     'PMA is not in the deployment image, so there the module is held to the '
+                                                     'unpenalised-limit and bound tests only'},
         'n_components': n_components,
         'n_samples': len(common),
         'n_microbiome_features': X.shape[1],

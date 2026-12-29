@@ -368,13 +368,13 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 
     "sparse_cca": ModuleSpec(
         name="sparse_cca",
-        description="Sparse Canonical Correlation Analysis to find sparse linear combinations of taxa and metabolites maximizing cross-correlation",
+        description="Sparse Canonical Correlation Analysis (PMA's penalized matrix decomposition): sparse linear combinations of taxa and metabolites whose scores are most correlated",
         category="integration",
         input_requirements={"microbiome": "required", "metabolome": "required", "metadata": "optional"},
         parameters={
             "n_components": {"type": "int", "default": 2, "range": [1, 5]},
-            "sparsity_x": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
-            "sparsity_y": {"type": "float", "default": 0.3, "range": [0.0, 1.0]},
+            "sparsity_x": {"type": "float", "default": 0.3, "range": [0.0, 1.0], "description": "L1 bound on the microbiome canonical vector as a fraction of sqrt(p) (PMA's penaltyx): 1 is dense, smaller is sparser"},
+            "sparsity_y": {"type": "float", "default": 0.3, "range": [0.0, 1.0], "description": "L1 bound on the metabolome canonical vector as a fraction of sqrt(p) (PMA's penaltyz)"},
             "link_by": {"type": "list", "default": None, "description": "metadata columns pairing samples across layers when their IDs differ (e.g. subject, timepoint)"},
             "max_features": {"type": "int", "default": 300, "description": "Per-table ceiling on features (highest variance) for a module whose running time grows faster than the feature count; wide tables are reduced and the result's feature_selection says so"},
         },
@@ -1491,7 +1491,9 @@ MODULE_REGISTRY: Dict[str, ModuleSpec] = {
 #: module -> (fidelity, reference implementation, resources needed, note)
 _METHOD_FIDELITY: Dict[str, tuple] = {
     "mantel_test": ("published software", "skbio.stats.distance.mantel", "", ""),
-    "procrustes": ("reimplementation", "PROTEST-style permutation test on scipy.spatial.procrustes", "", ""),
+    "procrustes": ("reimplementation", "PROTEST-style permutation test on scipy.spatial.procrustes", "",
+                   "vegan is not called; a test gives vegan::protest the module's own permutation set and requires the same m2, "
+                   "the same correlation and the same P"),
     "permanova": ("published software", "skbio.stats.distance.permanova", "", ""),
     "cross_correlation": ("published software", "Spearman rank correlation (scipy.stats.spearmanr)", "", ""),
     "mofa": ("published software", "mofapy2 (MOFA+)", "mofapy2, about 1 MB, NumPy only",
@@ -1530,7 +1532,9 @@ _METHOD_FIDELITY: Dict[str, tuple] = {
                    "without the R package the run is the platform's Python implementation of the same steps "
                    "(engine 'python::spiec-easi'), not the SpiecEasi package"),
     "opls_da": ("reimplementation", "OPLS-DA (in-house NIPALS, no ropls)", "", ""),
-    "sparse_cca": ("reimplementation", "sparse CCA by iterative soft-thresholding", "", ""),
+    "sparse_cca": ("reimplementation", "PMA::CCA (penalized matrix decomposition with L1 bounds on standardised blocks; Witten, Tibshirani & Hastie 2009), NumPy", "",
+                   "PMA is not in the deployment image; a test compares the two where PMA is installed (canonical vectors within 1e-4, "
+                   "correlations within 1e-5), and the unpenalised limit is held to the singular value decomposition"),
     "bidirectional_mediation": ("reimplementation", "mediation analysis (OLS indirect effects, bootstrap CI)",
                                 "causal assumptions (temporal order, no unmeasured confounding)", ""),
     "cross_site_permanova": ("reimplementation", "vegan::adonis2 with by = 'terms' (sequential sums of squares), NumPy", "",

@@ -51,7 +51,9 @@ OPTIONAL <- c(
   "ggplot2",
   "missForest", # missing-value imputation (random forest)
   "imputeLCMD", # QRILC imputation for LC-MS metabolomics
-  "SpiecEasi"   # Phase 3 sparse inverse covariance / network (heavy compile)
+  "SpiecEasi",  # Phase 3 sparse inverse covariance / network (heavy compile)
+  "PMA"         # reference implementation of sparse CCA (the module is a NumPy reimplementation; the
+                # equivalence test runs where this package is installed)
 )
 
 args <- commandArgs(trailingOnly = TRUE)
