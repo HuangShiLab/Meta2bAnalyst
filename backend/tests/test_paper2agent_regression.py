@@ -248,11 +248,13 @@ class TestZhou2019Plan:
     @pytest.mark.asyncio
     async def test_missing_group_column_error_names_available_columns(self, huang_like_data, tmp_path, monkeypatch):
         """A missing metadata column must produce a readable error naming the
-        column and listing what is available, not a bare KeyError string."""
+        column and listing what is available, not a bare KeyError string. The
+        executor now refuses the step in the preview's own sentence before the
+        module runs (the run applies the rule the interface has shown)."""
         _, by_step, _ = await _run("zhou2019_prediabetes", huang_like_data, tmp_path, monkeypatch)
         err = str(by_step["step8_mb_marker"]["payload"].get("error"))
         assert "insulin_resistance" in err
-        assert "not found in metadata" in err
+        assert err.startswith("metadata column 'insulin_resistance' not found")
         assert "Group" in err  # available columns are listed
 
 

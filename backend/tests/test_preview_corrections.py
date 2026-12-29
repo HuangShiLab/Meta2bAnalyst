@@ -102,6 +102,39 @@ class TestPreviewCorrections:
         # nothing to resolve against: the module, not the preview, says what happens
         assert preview["steps"][0]["refusal"] is None and preview["steps"][0]["corrections"] == []
 
+    @pytest.mark.asyncio
+    async def test_the_run_refuses_what_the_preview_foresees_and_runs_no_module(self, monkeypatch):
+        # until 2026-12-29 the run passed a grouping column the metadata lacks to the module, which ran
+        # without its groups while the interface had said the step would be refused
+        micro, _, meta = _data()
+        executor = WorkflowExecutor()
+        executor.set_session_data(micro, None, meta)
+        preview = await executor.preview_corrections(_plan(_alpha("s1", "obesity")))
+        foreseen = preview["steps"][0]["refusal"]
+        assert "obesity" in foreseen
+
+        def _never(name):
+            def _fn(**kwargs):
+                raise AssertionError(f"the run called module {name} for a step it was to refuse")
+            return _fn
+        monkeypatch.setattr(ex, "_get_module_function", _never)
+        events = [e async for e in executor.execute(_plan(_alpha("s1", "obesity")))]
+        err = next(e for e in events if e.event_type == "step_error")
+        assert err.payload["error"] == foreseen
+        assert err.payload["repair_attempted"] is False
+        assert not any(e.event_type == "step_complete" for e in events)
+        assert "s1" in executor.failed_steps
+
+    @pytest.mark.asyncio
+    async def test_a_step_whose_columns_the_session_holds_still_runs_after_the_check(self):
+        micro, _, meta = _data()
+        executor = WorkflowExecutor()
+        executor.set_session_data(micro, None, meta)
+        preview = await executor.preview_corrections(_plan(_alpha("s1")))
+        assert preview["n_refused"] == 0
+        events = [e async for e in executor.execute(_plan(_alpha("s1")))]
+        assert any(e.event_type == "step_complete" for e in events), [e.event_type for e in events]
+
     def test_endpoint_previews_a_plan_for_its_session(self, monkeypatch, client, db_session):
         import io
         from app.config import settings

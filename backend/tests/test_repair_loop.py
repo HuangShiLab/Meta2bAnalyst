@@ -84,15 +84,18 @@ class TestRepairLoop:
                             "to": "(module default)", "kind": "repair_drop"}]
 
     def test_grouping_column_stays_honest_failure(self, fake_module):
-        """Round-8 semantics (Zhou2019 regression): a missing GROUPING column
-        defines the question, so it must fail honestly naming the column,
-        never be silently regrouped by the repair loop."""
+        """A missing GROUPING column defines the question, so the step fails
+        honestly naming the column, never silently regrouped by the repair
+        loop. Since the run applies the preview's rule, the step is refused
+        before any module is called: five steps of two paper plans had run
+        without their groups because the module tolerated the missing column."""
         run, calls = fake_module
         ex, events = _run_plan({"group_column": "insulin_resistance"})
         assert "s1" in ex.failed_steps
-        assert len(calls) == 1  # no retry
+        assert len(calls) == 0  # refused by the executor's own check: no module run, no retry
         err = next(e for e in events if e.event_type == "step_error")
         assert "insulin_resistance" in err.payload["error"]
+        assert "not found" in err.payload["error"]
         assert err.payload["repair_attempted"] is False
 
     def test_list_param_filtered_not_dropped(self, fake_module):

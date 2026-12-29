@@ -2001,6 +2001,35 @@ def _layer_name(frame: Optional[pd.DataFrame], slot_name: str) -> str:
     return slot_name
 
 
+def _unresolved_columns(kwargs: Dict[str, Any], metadata: Any) -> List[str]:
+    """The column-naming parameters whose value names no column of the session's metadata."""
+    columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
+    if not columns:
+        return []
+    return sorted({str(v) for k, v in kwargs.items()
+                   if k in _COLUMN_PARAMS and isinstance(v, str) and v and v not in columns})
+
+
+def _unresolved_column_refusal(unresolved: List[str], metadata: Any) -> str:
+    columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
+    return ("metadata column " + ", ".join(repr(v) for v in unresolved)
+            + " not found; the session's metadata holds: " + ", ".join(columns[:12]))
+
+
+def _refuse_unresolved_columns(kwargs: Dict[str, Any], metadata: Any) -> None:
+    """Refuse, in the preview's sentence, a step whose column-naming parameter names no column of the session.
+
+    The preview gave this sentence since it was written and the run did not: a module that tolerates the
+    missing column ran without it, an ordination or an alpha diversity without its groups, while the
+    interface had said the step would be refused (five steps of two paper plans in the replays of
+    2026-12-29, found by comparing the preview with the run step by step). The grouping is the question;
+    a step that cannot name it is refused, not run without it.
+    """
+    unresolved = _unresolved_columns(kwargs, metadata)
+    if unresolved:
+        raise DataValidationFailed(_unresolved_column_refusal(unresolved, metadata))
+
+
 def _refuse_missing_table(module: str, kwargs: Dict[str, Any], spec: Any,
                           session_data: Dict[str, Any]) -> None:
     """Refuse, in one sentence, a module asked for on a session that lacks
@@ -2633,20 +2662,12 @@ class WorkflowExecutor:
         will raise. The repair of a step that fails in the module cannot be foreseen
         and is not previewed; it is disclosed in the run's events when it happens.
         """
-        metadata = self.session_data.get("metadata")
-        columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
         steps: List[Dict[str, Any]] = []
         for step in plan.steps:
             entry: Dict[str, Any] = {"step": step.id, "module": step.module, "corrections": [], "refusal": None}
             try:
                 res = await self._execute_step(step, dry_run=True)
                 entry["corrections"] = res.get("param_corrections", [])
-                if columns:
-                    unresolved = sorted({str(v) for k, v in res.get("params", {}).items()
-                                         if k in _COLUMN_PARAMS and isinstance(v, str) and v and v not in columns})
-                    if unresolved:
-                        entry["refusal"] = ("metadata column " + ", ".join(repr(v) for v in unresolved)
-                                            + " not found; the session's metadata holds: " + ", ".join(columns[:12]))
             except DataValidationFailed as e:
                 entry["refusal"] = str(e)
             except Exception as e:  # an unknown module, a spec that cannot be read: the step cannot run as written
@@ -2792,6 +2813,9 @@ class WorkflowExecutor:
         # A module asked for on a session that lacks the table it needs is
         # refused here, in one sentence, before any service sees None.
         _refuse_missing_table(step.module, kwargs, spec, self.session_data)
+        # the same refusal the preview gives: a column-naming parameter that names no column of the session
+        if kwargs_override is None:
+            _refuse_unresolved_columns(kwargs, self.session_data.get("metadata"))
 
         if dry_run:
             return {"dry_run": True, "module": step.module, "step_id": step.id,
@@ -3023,7 +3047,7 @@ class WorkflowExecutor:
                 return events
 
             except Exception as e:
-                if override is None:
+                if override is None and not isinstance(e, DataValidationFailed):
                     planned = self._plan_repair(step, str(e))
                     if planned is not None:
                         override, repairs = planned
