@@ -95,6 +95,12 @@ jobs:
         working-directory: frontend
         run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/mcp_access.spec.ts --workers=1
 
+      # "My Data" lists every dataset of the account: the list endpoint pages
+      # a hundred at a time, and one page read once hid every later dataset.
+      - name: Run My Data paging check
+        working-directory: frontend
+        run: E2E_BASE_URL=http://localhost:8080 npx playwright test e2e/my_data_paging.spec.ts --workers=1
+
       # Paper2Agent UI chain. CI has no LLM key (docker/.env is gitignored).
       # The full PDF->plan->confirm->execute case skips when the backend
       # answers "LLM is not configured"; the graceful-degradation case always
