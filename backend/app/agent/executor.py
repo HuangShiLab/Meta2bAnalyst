@@ -3130,16 +3130,33 @@ class WorkflowExecutor:
 
         repaired = dict(kwargs)
         records: List[Dict[str, str]] = []
+        # A value is removed only when the session lacks it. A module's error names the
+        # missing covariate and, often, the columns the metadata does hold; a member
+        # that is named because it is in that list of available columns is kept (the
+        # live retry measurement of 2026-12-29 found a present covariate dropped).
+        metadata = self.session_data.get("metadata")
+        columns = ({str(c).strip().lower() for c in metadata.columns}
+                   if isinstance(metadata, pd.DataFrame) else None)
+        levels = None
+        group_col = kwargs.get("group_column")
+        if isinstance(metadata, pd.DataFrame) and isinstance(group_col, str) and group_col in metadata.columns:
+            levels = {str(v) for v in metadata[group_col].dropna().unique()}
+
+        def _lacks(x) -> bool:
+            return columns is None or str(x).strip().lower() not in columns
+
         for key, val in list(kwargs.items()):
             if isinstance(val, str) and _named(val) \
-                    and key in self._SAFE_DEFAULT_PARAMS:
+                    and key in self._SAFE_DEFAULT_PARAMS \
+                    and (levels is None or val not in levels):
                 repaired.pop(key, None)
                 records.append({"parameter": key, "from": val,
                                 "to": "(module default)", "kind": "repair_drop"})
             elif isinstance(val, list) and key in self._SAFE_LIST_PARAMS:
-                keep = [x for x in val if not _named(str(x))]
+                _gone = lambda x: _named(str(x)) and _lacks(x)  # noqa: E731
+                keep = [x for x in val if not _gone(x)]
                 if len(keep) < len(val):
-                    dropped = [str(x) for x in val if _named(str(x))]
+                    dropped = [str(x) for x in val if _gone(x)]
                     if keep:
                         repaired[key] = keep
                         to = ", ".join(map(str, keep))

@@ -98,6 +98,45 @@ class TestRepairLoop:
         assert "not found" in err.payload["error"]
         assert err.payload["repair_attempted"] is False
 
+    def test_a_covariate_the_session_holds_is_kept_when_the_error_lists_it(self, fake_module):
+        """A module's error names the missing covariate and, as available, columns the
+        plan also names. The retry removes what the session lacks and keeps the rest
+        (the live retry measurement of 2026-12-29 found a present covariate dropped)."""
+        _run, calls = fake_module
+
+        def run2(metadata_df=None, reference_group=None, group_column=None, covariate_columns=None, **kw):
+            calls.append({"covariate_columns": list(covariate_columns or [])})
+            if "zzz" in (covariate_columns or []):
+                raise ValueError("covariate(s) ['zzz'] not found in the metadata columns ['Group', 'Age']; "
+                                 "adjustment set must be explicit")
+            return {"status": "ok"}
+
+        executor_mod._MODULE_FUNCTIONS[FAKE] = run2
+        ex, events = _run_plan({"group_column": "Group", "covariate_columns": ["age", "zzz"]})
+        assert "s1" in ex.completed_steps, ex.step_errors.get("s1")
+        # the executor first snaps 'age' to the column 'Age'; the retry then removes 'zzz' and keeps 'Age'
+        assert [c["covariate_columns"] for c in calls] == [["Age", "zzz"], ["Age"]]
+        repairs = next(e for e in events if e.event_type == "step_complete").payload["param_repairs"]
+        assert repairs == [{"parameter": "covariate_columns", "from": "Age, zzz", "to": "Age",
+                            "kind": "repair_filter", "note": "dropped: zzz"}]
+
+    def test_a_reference_level_the_column_holds_is_not_dropped(self, fake_module):
+        """An error that names the reference level only because it lists the levels the
+        column has does not drop it: the step fails honestly, once."""
+        _run, calls = fake_module
+
+        def run2(metadata_df=None, reference_group=None, group_column=None, covariate_columns=None, **kw):
+            calls.append({"reference_group": reference_group})
+            raise ValueError(f"case group 'C' not found in {group_column}. Available levels: ['A', 'B']; "
+                             f"reference '{reference_group}' is one of them")
+
+        executor_mod._MODULE_FUNCTIONS[FAKE] = run2
+        ex, events = _run_plan({"group_column": "Group", "reference_group": "B"})
+        assert "s1" in ex.failed_steps
+        assert len(calls) == 1
+        err = next(e for e in events if e.event_type == "step_error")
+        assert err.payload["repair_attempted"] is False
+
     def test_list_param_filtered_not_dropped(self, fake_module):
         run, _calls = fake_module
 

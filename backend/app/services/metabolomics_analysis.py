@@ -304,11 +304,14 @@ def run_metabolomics_marker_discovery(df: pd.DataFrame,
         clr_delta = clr_df.attrs.get("pseudocount")
         n_no_signal = int(no_signal.sum())
 
-    if reference_group not in groups.values:
+    # The executor snaps a reference level to the column's levels as strings (the first
+    # level of a numeric grouping column is '-21', not -21); the comparison is made as
+    # strings so that a level the executor chose is one the module finds.
+    if str(reference_group) not in {str(v) for v in groups.dropna().unique()}:
         raise ValueError(f"Reference group '{reference_group}' not found in {group_column}. "
                          f"Available: {groups.unique().tolist()}")
 
-    ref_mask = groups == reference_group
+    ref_mask = groups.astype(str) == str(reference_group)
     ref_samples = df.index[ref_mask]
 
     all_results = []

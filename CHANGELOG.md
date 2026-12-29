@@ -27,6 +27,17 @@ PMA 的 `CCA`）用 NumPy 如实重实现：列中心化并按样本标准差缩
 （`docker/install_r_packages.R`），记录见论文仓库。同轮给 Procrustes 补上对参照实现的比较：`test_procrustes_vegan.py`（4 例）把模块自己的置换矩阵
 交给 `vegan::protest`，要求 m²、Procrustes 相关与置换 P 全同。
 
+### 修复：重试会删掉会话其实有的协变量；四个模块静默丢弃缺失的协变量；数值分组列的参考水平对不上（2026-12-29）
+
+论文仓库的 `scripts/retry_live.py` 在活栈上植入"参数指向本会话没有的列或水平"的失败来实测那一次重试，发现三处问题：
+（1）`_plan_repair` 只看错误文案里有没有点到某个值——模块的错误在点名缺失的协变量之后常把元数据**有**的列也一并列出，
+于是 `adjusted_association` 对 `covariates=['Age', 'no_such']` 的报错让重试把 `Age` 也删了；现在只删"被点到且会话确实没有"的成员
+（参考水平同理：它是分组列的一个水平时不动）。(2) `multiomics_common.resolve_covariates` 只返回元数据里存在的列，缺失的协变量被
+`partial_mantel`、`layer_association`、`integration_strategy`、`knowledge_linked_association` 悄悄丢掉，计划要求的校正没有做，结果里只是
+少了一个协变量；现在缺一个就点名拒绝，由重试（带记录）过滤。(3) 执行器把参考水平按字符串对齐到分组列的水平（数值分组列的第一个水平是
+`'-21'` 而不是 `-21`），而 `metabolomics_marker` 按原值比较，于是执行器选好的水平模块找不到、重试后再次失败；现在比较按字符串进行。
+测试：`test_repair_loop.py` 新增 2 例（错误列出会话有的协变量时保留它；参考水平是列的一个水平时不删），`test_covariate_resolution.py` 2 例。
+
 ### 新增：浏览器测试覆盖画布自己的保存与加载路径（2026-12-29）
 
 `e2e/workflow_builder_canvas_roundtrip.spec.ts`：在页面上拖砖、在参数面板键入参数、移动节点，用页面的 Save 保存（A），在新页面上用 Load 载入再保存（B），

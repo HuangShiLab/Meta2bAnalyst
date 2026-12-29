@@ -490,14 +490,26 @@ def fill_feature_mean(M: pd.DataFrame) -> pd.DataFrame:
 # ──────────────────────────────────────────────────────────────────────────────
 
 def resolve_covariates(covariates: Optional[Sequence[str]], meta: Optional[pd.DataFrame]) -> List[str]:
-    """Covariate columns that exist in the metadata (case-insensitive), in the given order."""
-    if not covariates or meta is None:
+    """Covariate columns in the given order, matched to the metadata's columns case-insensitively.
+
+    A covariate the metadata does not hold is refused, naming it: the executor may then
+    filter the list with a record (its one retry), but the module must not drop it on its
+    own. It used to, silently, so a plan that asked to adjust for a column the session
+    lacked ran without it and said so only in the covariates the result lists."""
+    if not covariates:
         return []
+    if meta is None:
+        raise ValueError(f"covariates {list(covariates)} not found in the metadata: the session has no metadata; "
+                         "adjustment set must be explicit")
     lookup = {str(c).lower(): c for c in meta.columns}
+    missing = [c for c in covariates if lookup.get(str(c).strip().lower()) is None]
+    if missing:
+        raise ValueError(f"covariates {missing} not found in the metadata columns {list(meta.columns)}; "
+                         "adjustment set must be explicit")
     out: List[str] = []
     for c in covariates:
-        got = lookup.get(str(c).strip().lower())
-        if got is not None and got not in out:
+        got = lookup[str(c).strip().lower()]
+        if got not in out:
             out.append(got)
     return out
 
