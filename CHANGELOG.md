@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 修复：CI 在未装 rpy2 的运行器上收集测试失败；端到端规格有一个未用的导入（2026-12-29）
+
+`b042eae` 新增的 `test_procrustes_vegan.py` 与 `test_sparse_cca_pma.py` 在模块顶层导入 rpy2，部署镜像里有 rpy2，GitHub 的 CI 运行器上没有，于是两次推送的 "Run backend tests" 在收集阶段报 `ModuleNotFoundError`；同一提交的 `workflow_builder_canvas_roundtrip.spec.ts` 导入了未使用的 `Locator` 类型，在 `oxlint --deny-warnings` 下告警。现在两个测试模块以 `pytest.importorskip("rpy2.robjects")` 开头（无 rpy2 时整模块跳过：镜像内模拟无 rpy2，收集成功、2 个模块跳过；镜像内有 rpy2 时 13 例通过、PMA 缺席的 5 例跳过），规格文件去掉了该导入（`oxlint --deny-warnings`：0 告警 0 错误）。不改应用代码。
+
 ### 修复：运行时执行与预览相同的缺列拒绝（2026-12-29）
 
 `POST /agent/preview` 对"规范化后仍对不上任何元数据列"的分组 / 受试者 / 时间 / 位点等列参数预言拒绝，但 `/agent/execute` 并不做同样的检查，

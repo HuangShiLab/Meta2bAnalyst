@@ -1,4 +1,4 @@
-import { test, expect, request, type Page, type Locator } from '@playwright/test';
+import { test, expect, request, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'fs';
 import * as path from 'path';
 

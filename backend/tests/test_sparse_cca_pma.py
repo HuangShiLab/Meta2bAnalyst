@@ -8,8 +8,11 @@ order of components as the NumPy reimplementation.
 """
 import numpy as np
 import pytest
-import rpy2.robjects as ro
-from rpy2.robjects.packages import importr
+
+# rpy2 is in the deployment image and absent on the CI runner: skip the module there instead of failing collection
+pytest.importorskip("rpy2.robjects", reason="rpy2 is not installed in this environment")
+import rpy2.robjects as ro  # noqa: E402
+from rpy2.robjects.packages import importr  # noqa: E402
 
 from app.services.r_analysis import R_AVAILABLE, rpackage_available
 
