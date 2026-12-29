@@ -2355,10 +2355,12 @@ def pathway_analysis(
     db.refresh(job)
     try:
         result_data = run_pathway_analysis(df, diff_result_data=diff_result_data, parameters=params)
-    except ValueError as e:
+    except (ValueError, RuntimeError) as e:
         # The method needs a KO-indexed functional table; on a taxon table it
         # says so (functional_analysis.run_pathway_analysis). A 500 hid that
-        # sentence behind "Request failed with status code 500".
+        # sentence behind "Request failed with status code 500". The KEGG map
+        # that cannot be fetched or found in the cache is a RuntimeError with
+        # the reason and the remedy; it escaped the route as a 500 (2026-12-29).
         db.rollback()
         job.status = 'failed'
         job.error_message = str(e)

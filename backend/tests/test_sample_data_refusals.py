@@ -150,6 +150,33 @@ class TestPathwayEndpoint:
         assert "KO-indexed functional table" in detail
         assert "HUMAnN3" in detail
 
+    def test_unreachable_kegg_is_refused_with_the_explanation_not_a_500(self, client, mock_session_id, monkeypatch):
+        """A session that holds a KO table and a server that cannot reach KEGG: the service's RuntimeError
+        (the map is needed and cannot be fetched) escaped the route as an unhandled exception, a 500 whose
+        text the page never shows. The endpoint check of the sample data recorded the call as 'ok' for it
+        (status -1, a detail of 306 characters): an announced failure is a 400 with that sentence."""
+        import app.services.functional_analysis as fa
+
+        def unreachable(force_refresh=False):
+            raise RuntimeError("KEGG REST request failed (https://rest.kegg.jp/link/pathway/ko): "
+                               "<urlopen error [Errno -3] Temporary failure in name resolution>")
+
+        monkeypatch.setattr(fa, "kegg_link_ko_pathway", unreachable)
+        ko = pd.DataFrame(np.full((30, 10), 5.0), index=[f"K{i:05d}" for i in range(30)],
+                          columns=[f"Sample_{i:02d}" for i in range(1, 11)])
+        buf = io.BytesIO()
+        ko.to_csv(buf, sep="\t", index=True)
+        buf.seek(0)
+        up = client.post(f"/api/v1/sessions/{mock_session_id}/upload", data={"file_type": "function"},
+                         files={"file": ("kos.tsv", buf, "text/tab-separated-values")})
+        assert up.status_code in (200, 201, 202), up.text
+        resp = client.post(f"/api/v1/sessions/{mock_session_id}/analyze/pathway",
+                           json={"significant_features": ["K00001", "K00002", "K00003"]})
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert detail.startswith("KEGG REST request failed"), detail
+        assert "KEGG map" in detail or "rest.kegg.jp" in detail
+
 
 class TestToyReferenceAndSourceDesignation:
     """Two modules that "completed" on the sample data with a result that

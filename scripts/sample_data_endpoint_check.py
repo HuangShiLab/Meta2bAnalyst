@@ -186,8 +186,10 @@ CASES: List[Dict[str, Any]] = [
     # ── The upload page's "Use example data" pipelines (backend/examples), with
     # the function tables going up as file type "function" as the page sends them
     # 2bRAD-M: species + metadata + KO table. The KEGG page analyses the KO
-    # table (it used to read the species table and be refused).
-    {"dataset": "2brad-m-example", "path": "pathway", "expect": "content",
+    # table (it used to read the species table and be refused). The KO -> pathway map is fetched from
+    # KEGG: with a network the call returns content; without one it is refused with the server named
+    # ("content_or_offline": either is as expected, anything else is not).
+    {"dataset": "2brad-m-example", "path": "pathway", "expect": "content_or_offline",
      "body": {"group_column": "group"}},
     {"dataset": "2brad-m-example", "path": "alpha-diversity", "expect": "content",
      "body": {"parameters": {"indices": ["shannon", "simpson"], "group_column": "group",
@@ -289,7 +291,13 @@ def run(work: Path, out: Path, only: Optional[str]) -> None:
         detail = str(body.get("detail") or body.get("error_message") or "")[:400]
         hidden_error = str(payload.get("error") or "")[:300] if isinstance(payload, dict) else ""
         size = _content_size(payload)
-        if status >= 400:
+        if status == -1:
+            # the route raised instead of answering: a 500 to a browser, never a result (2026-12-29: an
+            # unhandled RuntimeError from the KEGG fetch reached this branch and was recorded as 'ok')
+            verdict = "raised"
+        elif case["expect"] == "content_or_offline" and status >= 400:
+            verdict = "refused" if status < 500 and "kegg" in detail.lower() else "http_error"
+        elif status >= 400:
             verdict = "refused" if case["expect"] == "refusal" and status < 500 else "http_error"
         elif case["expect"] == "refusal":
             verdict = "should_have_refused"
@@ -316,6 +324,10 @@ def run(work: Path, out: Path, only: Optional[str]) -> None:
     for r in rows:
         by[r["verdict"]] = by.get(r["verdict"], 0) + 1
     print("VERDICTS:", dict(by))
+    bad = [r for r in rows if r["verdict"] not in ("ok", "refused")]
+    if bad:
+        print(f"FAIL: {len(bad)} call(s) neither returned content nor were refused with an explanation", flush=True)
+        raise SystemExit(1)
 
 
 def main() -> None:
