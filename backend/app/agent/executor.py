@@ -2030,6 +2030,38 @@ def _refuse_unresolved_columns(kwargs: Dict[str, Any], metadata: Any) -> None:
         raise DataValidationFailed(_unresolved_column_refusal(unresolved, metadata))
 
 
+#: modules that cannot run without a grouping; a step of theirs that names none is given the session's
+#: own (``_default_group_column``) or refused, where the module wrappers grouped by a column of the
+#: demo dataset ("Visit")
+_GROUPING_REQUIRED_MODULES = ("permanova", "microbiome_marker", "metabolome_marker", "volcano",
+                              "dysbiosis_index", "opls_da", "metabolite_class_enrichment")
+
+
+def _default_group_column(metadata: Any) -> Optional[str]:
+    """The column a step that names no grouping is grouped by: the session's visit or time column when it
+    has one (the planner's own default rule), else a column whose name is a grouping term; None when the
+    session has neither."""
+    if not isinstance(metadata, pd.DataFrame) or metadata.empty:
+        return None
+    from app.services.study_design import detect_subject_column, detect_time_column
+    time_column = detect_time_column(metadata, detect_subject_column(metadata))
+    if time_column:
+        return str(time_column)
+    for term in _COLUMN_SYNONYMS["group_column"]:
+        res = resolve_column(term, list(metadata.columns))
+        if res and res.method in ("exact", "normalized"):   # a near miss on an arbitrary column is not a grouping
+            return res.name
+    return None
+
+
+def _grouping_refusal(module: str, metadata: Any) -> str:
+    columns = list(metadata.columns) if isinstance(metadata, pd.DataFrame) else []
+    held = " (it holds: " + ", ".join(columns[:12]) + "). " if columns else ". "
+    return (f"{module} compares groups and the step names no grouping column; the session's metadata holds "
+            "no visit or time column and none named like a grouping variable" + held
+            + "Name the column to group by.")
+
+
 def _refuse_missing_table(module: str, kwargs: Dict[str, Any], spec: Any,
                           session_data: Dict[str, Any]) -> None:
     """Refuse, in one sentence, a module asked for on a session that lacks
@@ -2531,6 +2563,20 @@ class WorkflowExecutor:
                 and self.session_data.get("metabolome") is not None):
             kwargs["df"] = self.session_data["metabolome"]
             _record("df", "microbiome", "metabolome", "data_layer")
+
+        # 5d. A module that cannot run without a grouping, in a step that names
+        #     none: the module wrappers would group by a column of the demo dataset
+        #     ("Visit") that this session may not hold. The session's own grouping
+        #     is named instead, disclosed; a session without one is refused here,
+        #     so that the preview says what the run does.
+        if step.module in _GROUPING_REQUIRED_MODULES and \
+                not (isinstance(kwargs.get("group_column"), str) and kwargs["group_column"].strip()):
+            grouping = _default_group_column(metadata)
+            if grouping:
+                kwargs["group_column"] = grouping
+                _record("group_column", "(none named)", grouping, "default_group")
+            else:
+                raise DataValidationFailed(_grouping_refusal(step.module, metadata))
 
         # 6. reference_group level snapping against the resolved group column.
         ref = kwargs.get("reference_group")

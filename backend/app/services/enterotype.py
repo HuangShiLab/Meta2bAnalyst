@@ -98,7 +98,7 @@ def _compute_distance_matrix(X: np.ndarray, metric: str = 'braycurtis') -> np.nd
             return squareform(dist_vec)
 
 
-def _pcoa(distance_matrix: np.ndarray, n_components: int = 2) -> Tuple[np.ndarray, np.ndarray]:
+def _pcoa(distance_matrix: np.ndarray, n_components: int = 2) -> Tuple[np.ndarray, np.ndarray, float]:
     """
     Principal Coordinate Analysis (classical multidimensional scaling).
     
@@ -111,9 +111,11 @@ def _pcoa(distance_matrix: np.ndarray, n_components: int = 2) -> Tuple[np.ndarra
     
     Returns
     -------
-    tuple : (coords, eigenvalues)
+    tuple : (coords, eigenvalues, total)
         coords : np.ndarray (n_samples x n_components)
         eigenvalues : np.ndarray (n_components,)
+        total : float, the sum of every positive eigenvalue (the whole inertia the
+            retained axes are a share of)
     """
     n = distance_matrix.shape[0]
     
@@ -155,7 +157,7 @@ def _pcoa(distance_matrix: np.ndarray, n_components: int = 2) -> Tuple[np.ndarra
         out_coords[:, :n_ret] = coords[:, :n_ret]
         out_eigen[:n_ret] = eigenvalues[:n_ret]
 
-    return out_coords, out_eigen
+    return out_coords, out_eigen, float(eigenvalues.sum())
 
 
 def _pam_clustering(
@@ -328,7 +330,7 @@ def _kmeans_on_pcoa(
     -------
     tuple : (labels, centers, silhouette)
     """
-    coords, _ = _pcoa(distance_matrix, n_components=min(n_components, distance_matrix.shape[0] - 1))
+    coords, _, _ = _pcoa(distance_matrix, n_components=min(n_components, distance_matrix.shape[0] - 1))
     
     model = KMeans(n_clusters=n_clusters, random_state=random_state, n_init=10)
     labels = model.fit_predict(coords)
@@ -519,7 +521,7 @@ def run_enterotype(
                     max_iter=max_iter)
                 if len(np.unique(lb)) < 2:
                     continue
-                coords_k, _eig = _pcoa(
+                coords_k, _eig, _ = _pcoa(
                     dist_matrix, n_components=min(10, n_samples - 1))
                 ch = float(calinski_harabasz_score(coords_k, lb))
                 scan.append({"k": k, "calinski_harabasz": round(ch, 2)})
@@ -594,10 +596,9 @@ def run_enterotype(
             method_used = 'kmeans_on_pcoa'
     
     # Step 3: PCoA for visualization
-    pcoa_coords, eigenvalues = _pcoa(dist_matrix, n_components=pcoa_components)
+    pcoa_coords, eigenvalues, total_var = _pcoa(dist_matrix, n_components=pcoa_components)
     
-    # Variance explained
-    total_var = np.sum(np.maximum(eigenvalues, 0))
+    # Variance explained: the retained axes' share of the whole positive inertia
     if total_var > 0:
         var_explained = eigenvalues / total_var
     else:

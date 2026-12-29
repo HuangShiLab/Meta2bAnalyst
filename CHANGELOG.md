@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### 修复：没有 `Visit` 列的数据集上，标记基因模块按示范数据的列分组而报错（2026-12-29）
+
+样例数据验收在上一版上有一例失败（AGP 2018：“对菌群做alpha多样性分析”得不到结果），追下去是两处相连的缺陷。
+
+其一在 `POST /agent/analyze`（一次完成规划与执行）：它构造规划上下文时只放了文件名与文件类型，没有像 `POST /agent/plan` 那样把会话的元数据表交给规划器。于是按实验设计调整计划的规则在这条路径上从不触发，分组列的默认值落到示范数据集的 `Visit`，在元数据没有这一列的会话上被执行器以“元数据列 'Visit' 未找到”拒绝。现在两处一致：规划器拿到元数据表，默认分组列只在该列存在时使用。
+
+其二由此露出，并且界面走的 `POST /agent/plan` 路径同样有：规划器拿到元数据后，在既没有时间列、请求也没有点名分组列的数据集上（CRC 枪击测序表、尿液、Thomas CRC，元数据只有 `Group` 一类列）不再注入任何分组列；而执行器里标记基因、PERMANOVA 等模块的包装函数在没有分组列时写死回退到 `Visit`，模块于是报“Group column 'Visit' not found in metadata. Available columns: ['Group']”。现在执行器在归一化参数时补上这一步：必须分组才能运行的模块（PERMANOVA、两个标记基因模块、火山图、菌群失调指数、OPLS-DA、代谢物类别富集）若步骤没有写分组列，就取会话自己的分组——有时间列取时间列（与规划器的默认规则相同），否则取名字像分组变量的列——并以 `default_group` 记入修正；会话两者都没有时按预览的口吻拒绝该步骤。计划里写了分组列的步骤不受影响；可以不分组运行的模块（α 多样性、PCA/PCoA）不受影响；论文计划、剧本与画布计划里没有缺分组列的此类步骤。
+
+回归测试：`backend/tests/test_analyze_plan_context.py`、`backend/tests/test_executor_default_group.py`；样例数据验收 13 例全部通过（12 例产出结果，1 例如实请求澄清）。
+
+### 修复：肠型模块 PCoA 的解释方差按保留轴自身之和计算（2026-12-29）
+
+`enterotype` 的 `variance_explained_pct` 以保留的两个轴的特征值之和为分母，于是任何正特征值多于两个的表上都报成 100%（示范数据：73.7% 与 26.3%）。现以全部正特征值之和（整个惯性）为分母，`_pcoa` 同时返回这个和。回归测试在 `backend/tests/test_p1_modules.py`（独立重算特征值核对）。由对验收矩阵已完成格的第二次盲读发现（两格被标记，核实为缺陷）。
+
 ### 修复：CI 在未装 rpy2 的运行器上收集测试失败；端到端规格有一个未用的导入（2026-12-29）
 
 `b042eae` 新增的 `test_procrustes_vegan.py` 与 `test_sparse_cca_pma.py` 在模块顶层导入 rpy2，部署镜像里有 rpy2，GitHub 的 CI 运行器上没有，于是两次推送的 "Run backend tests" 在收集阶段报 `ModuleNotFoundError`；同一提交的 `workflow_builder_canvas_roundtrip.spec.ts` 导入了未使用的 `Locator` 类型，在 `oxlint --deny-warnings` 下告警。现在两个测试模块以 `pytest.importorskip("rpy2.robjects")` 开头（无 rpy2 时整模块跳过：镜像内模拟无 rpy2，收集成功、2 个模块跳过；镜像内有 rpy2 时 13 例通过、PMA 缺席的 5 例跳过），规格文件去掉了该导入（`oxlint --deny-warnings`：0 告警 0 错误）。不改应用代码。

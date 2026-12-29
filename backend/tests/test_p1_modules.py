@@ -208,6 +208,20 @@ class TestEnterotypeEnhancements:
         assert out["statistics"]["distance_metric"] == "jsd"
         assert out["assignment_protocol"]["agreement_pct"] >= 80
 
+    def test_variance_explained_is_against_the_whole_inertia(self):
+        """The retained axes' share of every positive eigenvalue, not of their own sum: two axes were
+        reported as 100% of the variance on every table with more than two positive axes."""
+        from app.services.enterotype import _compute_distance_matrix, run_enterotype
+        df = self._planted_df()
+        pct = run_enterotype(df, n_clusters=3, distance_metric="jsd")["statistics"]["variance_explained_pct"]
+        D = _compute_distance_matrix(df.values, metric="jsd")
+        n = D.shape[0]
+        H = np.eye(n) - np.ones((n, n)) / n
+        eig = np.linalg.eigvalsh(-0.5 * H @ (D ** 2) @ H)
+        positive = np.sort(eig[eig > 1e-10])[::-1]
+        assert sum(pct) < 100 - 1e-6
+        np.testing.assert_allclose(pct, 100 * positive[:len(pct)] / positive.sum(), rtol=1e-6)
+
 
 # ── LLM usage billing endpoint ─────────────────────────────────────
 

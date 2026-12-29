@@ -885,6 +885,13 @@ async def analyze_one_shot(
             if files:
                 plan_context["session_files"] = [f.original_name or f.file_path for f in files]
                 plan_context["file_types"] = [f.file_type for f in files if f.file_type]
+                # The planner needs the session's metadata table, as on the plan endpoint: without it the
+                # design-aware adjustments never fire and the grouping default is the demo dataset's
+                # ('Visit'), which the executor then refuses on a session that holds no such column.
+                from app.api.routes.analysis import get_metadata_df
+                metadata_for_planning = get_metadata_df(request.session_id, db)
+                if metadata_for_planning is not None:
+                    plan_context["metadata"] = metadata_for_planning
         except Exception:
             pass
         plan = await planner.plan(request.query, plan_context)
