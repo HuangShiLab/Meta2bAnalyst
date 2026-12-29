@@ -23,7 +23,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, UploadCloud, Database, FlaskConical, FolderOpen, X, Pencil, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { api, createSession, uploadFile } from "@/utils/api";
+import { api, createSession, listAllSessions, uploadFile } from "@/utils/api";
 import { useAuthStore } from "@/stores/authStore";
 import { DEMO_DATASETS, loadDemoDataset, type DemoDataset } from "@/lib/demoDatasets";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -185,12 +185,10 @@ export function DataSourceSelector({ requires, sessionId, onSessionReady, varian
   const refreshMySessions = useCallback(() => {
     if (!token) return;
     setMineLoading(true);
-    api
-      .get("/sessions")
-      .then((r) => {
-        const list = r.data?.sessions ?? r.data ?? [];
-        setMySessions(Array.isArray(list) ? list : []);
-      })
+    // every page of the list: one page read once left a dataset created after the account's first
+    // hundred unselectable here (e2e/my_data_paging.spec.ts)
+    listAllSessions<SessionSummary>()
+      .then(setMySessions)
       .catch(() => setMineError("Failed to load the dataset list"))
       .finally(() => setMineLoading(false));
   }, [token]);

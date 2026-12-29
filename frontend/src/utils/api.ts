@@ -54,6 +54,23 @@ api.interceptors.response.use(
 
 export default api;
 
+/**
+ * Every session the caller can see. The list endpoint answers one page of a hundred at a time,
+ * oldest first, and a caller that reads one page never sees a dataset created after the account's
+ * first hundred (2026-12-29: the data source selector and the account page both did).
+ */
+export async function listAllSessions<T = unknown>(): Promise<T[]> {
+  const PAGE = 100;
+  const all: T[] = [];
+  for (let skip = 0; ; skip += PAGE) {
+    const r = await api.get("/sessions", { params: { skip, limit: PAGE } });
+    const page = (r.data?.sessions ?? r.data ?? []) as T[];
+    all.push(...(Array.isArray(page) ? page : []));
+    const total = typeof r.data?.total === "number" ? r.data.total : all.length;
+    if (page.length < PAGE || all.length >= total) return all;
+  }
+}
+
 // For bare fetch() call sites (Agent SSE, demo loader, workflow builder):
 // merges the Bearer token into a headers object the same way the axios
 // request interceptor does.

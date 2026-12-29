@@ -76,6 +76,9 @@ def upload(sid, fname, content, ftype):
         return r2.status
 
 
+SESSIONS: list = []   # the sessions this run creates, removed in main() once the results are printed
+
+
 def run_dataset(name, files, query):
     """files: list of (path, file_type). Returns True if validator+analysis pass."""
     s, sess = call("POST", "/sessions", {"name": f"accept-{name}"})
@@ -83,6 +86,7 @@ def run_dataset(name, files, query):
     if not sid:
         RESULTS.append((name, False, f"session create {s}"))
         return
+    SESSIONS.append(sid)
     for path, ftype in files:
         with open(path, "rb") as f:
             content = f.read()
@@ -202,6 +206,10 @@ def main():
     print(f"=== 样例数据验收：{ok}/{len(RESULTS)} 通过 ===")
     for name, passed, detail in RESULTS:
         print(("PASS  " if passed else "FAIL  ") + name + "  | " + detail[:150])
+    # every session of this run is removed: each used to stay in the account, and an account that
+    # holds a hundred datasets cannot see a new one in "My Data" (the list is paged, oldest first)
+    removed = sum(1 for sid in SESSIONS if call("DELETE", f"/sessions/{sid}", timeout=60)[0] in (200, 204))
+    print(f"sessions removed: {removed} of {len(SESSIONS)}")
 
 
 if __name__ == "__main__":

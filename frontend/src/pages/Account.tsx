@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Copy, Database, Eye, EyeOff, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import api from "@/utils/api";
+import api, { listAllSessions } from "@/utils/api";
 import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,12 +50,11 @@ export function Account() {
     setLoading(true);
     setError(null);
     try {
-      const [usageRes, sessionsRes] = await Promise.all([
+      const [usageRes, all] = await Promise.all([
         api.get("/auth/me/usage"),
-        api.get("/sessions"),
+        listAllSessions<SessionItem>(),
       ]);
       setUsage(usageRes.data as UsageInfo);
-      const all = (sessionsRes.data.sessions ?? []) as SessionItem[];
       // Students: the backend already returns only own + shared sessions;
       // keep the shared (demo) ones out of the deletable list.
       setSessions(all.filter((s) => s.file_count >= 0));
