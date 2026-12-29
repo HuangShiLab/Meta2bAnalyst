@@ -47,7 +47,7 @@ test.describe('My Data (live stack)', () => {
     const active = await make(`e2e-my-data-paging-active-${Date.now()}`, true);
     for (let i = 0; i < 100; i++) await make(`e2e-my-data-paging-${i}`);
     const targetName = `e2e-my-data-paging-target-${Date.now()}`;
-    const target = await make(targetName, true);
+    await make(targetName, true);
     await ctx.dispose();
 
     try {
